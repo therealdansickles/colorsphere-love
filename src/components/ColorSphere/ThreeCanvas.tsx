@@ -247,7 +247,9 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
           roughness: 0.2,
           clearcoat: 1.0,
           transparent: true,
-          opacity: 0.9
+          opacity: 0.9,
+          emissive: new THREE.Color(color),
+          emissiveIntensity: 0.3
         });
 
         const mesh = new THREE.Mesh(geometry, material);
@@ -298,14 +300,15 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
           transparent: true,
           opacity: 0.8 - layer * 0.1,
           emissive: new THREE.Color(color),
-          emissiveIntensity: 0.1,
-          depthWrite: true
+          emissiveIntensity: 0.3,
+          depthWrite: false,
+          side: THREE.DoubleSide
         });
 
         const mesh = new THREE.Mesh(geometry, material);
         mesh.rotation.z = angle;
-        // Significantly increased z-spacing to prevent flickering
-        mesh.position.z = layer * 0.3 + sym * 0.002;
+        // Much larger z-spacing to eliminate flickering
+        mesh.position.z = layer * 0.8 + sym * 0.05;
         group.add(mesh);
       }
     });
