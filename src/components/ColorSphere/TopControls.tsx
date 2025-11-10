@@ -21,7 +21,7 @@ const TopControls = ({ onSettingsClick }: TopControlsProps) => {
   };
 
   return (
-    <div className="fixed top-8 right-8 flex gap-4 z-[100]">
+    <div className="fixed top-24 right-8 flex gap-4 z-[100]">
       <Button
         onClick={onSettingsClick}
         className="w-11 h-11 bg-[hsl(var(--button-bg))] border border-border rounded-full hover:bg-[hsl(var(--button-bg))] hover:scale-105 backdrop-blur-3xl"
