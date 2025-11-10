@@ -161,7 +161,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     if (mode === 'mandala') {
       rotationStateRef.current.current = { x: 0, y: 0 };
       rotationStateRef.current.velocity = { x: 0, y: 0 };
-      meshGroup.rotation.set(0, 0, 0);
+      meshGroup.rotation.set(0, Math.PI, 0);
     }
   }, [text, mode, settings.innerGlow, settings.spacing]);
 
