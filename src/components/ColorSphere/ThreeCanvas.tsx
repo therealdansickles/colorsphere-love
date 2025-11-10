@@ -23,7 +23,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
   
   const rotationStateRef = useRef<{ current: RotationState; velocity: RotationState }>({
     current: { x: 0, y: 0 },
-    velocity: { x: 0.01, y: 0 }
+    velocity: { x: 0, y: 0 }
   });
   const isDraggingRef = useRef(false);
   const previousMouseRef = useRef({ x: 0, y: 0 });
@@ -156,6 +156,13 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     }
 
     sceneRef.current.add(meshGroup);
+
+    // Ensure Mandala starts facing front and remains still until user interaction
+    if (mode === 'mandala') {
+      rotationStateRef.current.current = { x: 0, y: 0 };
+      rotationStateRef.current.velocity = { x: 0, y: 0 };
+      meshGroup.rotation.set(0, 0, 0);
+    }
   }, [text, mode, settings.innerGlow, settings.spacing]);
 
   // Update layer opacities
@@ -392,6 +399,54 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
       canvas.removeEventListener('touchstart', handleTouchStart);
       canvas.removeEventListener('touchmove', handleTouchMove);
       canvas.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, []);
+
+  // Zoom handlers (wheel + pinch) for all modes
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !cameraRef.current) return;
+
+    let prevDist: number | null = null;
+
+    const clampZ = (z: number) => Math.max(2, Math.min(10, z));
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (!cameraRef.current) return;
+      cameraRef.current.position.z = clampZ(cameraRef.current.position.z + e.deltaY * 0.005);
+    };
+
+    const handleTouchMovePinch = (e: TouchEvent) => {
+      if (e.touches.length === 2 && cameraRef.current) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        if (prevDist != null) {
+          const delta = prevDist - dist; // pinch out -> negative delta
+          cameraRef.current.position.z = clampZ(cameraRef.current.position.z + delta * 0.01);
+        }
+        prevDist = dist;
+      } else {
+        prevDist = null;
+      }
+    };
+
+    const handleTouchEndPinch = () => {
+      prevDist = null;
+    };
+
+    canvas.addEventListener('wheel', handleWheel, { passive: false });
+    canvas.addEventListener('touchmove', handleTouchMovePinch, { passive: false });
+    canvas.addEventListener('touchend', handleTouchEndPinch);
+    canvas.addEventListener('touchcancel', handleTouchEndPinch);
+
+    return () => {
+      canvas.removeEventListener('wheel', handleWheel as any);
+      canvas.removeEventListener('touchmove', handleTouchMovePinch as any);
+      canvas.removeEventListener('touchend', handleTouchEndPinch as any);
+      canvas.removeEventListener('touchcancel', handleTouchEndPinch as any);
     };
   }, []);
 
