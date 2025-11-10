@@ -27,6 +27,10 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
   });
   const isDraggingRef = useRef(false);
   const previousMouseRef = useRef({ x: 0, y: 0 });
+  
+  // Refs to track latest mode and speed for reliable auto-rotation
+  const modeRef = useRef(mode);
+  const speedRef = useRef(settings.rotationSpeed);
 
   // Initialize Three.js scene
   useEffect(() => {
@@ -77,8 +81,8 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         velocity.y *= 0.98;
 
         // Auto-rotate for sphere and token modes only
-        if (mode === 'sphere' || mode === 'token') {
-          current.y += 0.003 * settings.rotationSpeed;
+        if (modeRef.current === 'sphere' || modeRef.current === 'token') {
+          current.y += 0.003 * speedRef.current;
         }
 
         meshGroupRef.current.rotation.x = current.x;
@@ -110,6 +114,15 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
       renderer.dispose();
     };
   }, []);
+
+  // Keep refs in sync with props
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  useEffect(() => {
+    speedRef.current = settings.rotationSpeed;
+  }, [settings.rotationSpeed]);
 
   // Update lighting
   useEffect(() => {
@@ -159,7 +172,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
 
     // Ensure Mandala starts facing front and remains still until user interaction
     if (mode === 'mandala') {
-      rotationStateRef.current.current = { x: 0, y: 0 };
+      rotationStateRef.current.current = { x: 0, y: Math.PI };
       rotationStateRef.current.velocity = { x: 0, y: 0 };
       meshGroup.rotation.set(0, Math.PI, 0);
     }
