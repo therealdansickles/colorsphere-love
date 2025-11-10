@@ -76,7 +76,10 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         velocity.x *= 0.98;
         velocity.y *= 0.98;
 
-        current.y += 0.003 * settings.rotationSpeed;
+        // Only auto-rotate for sphere and token modes, not mandala
+        if (mode !== 'mandala') {
+          current.y += 0.003 * settings.rotationSpeed;
+        }
 
         meshGroupRef.current.rotation.x = current.x;
         meshGroupRef.current.rotation.y = current.y;
