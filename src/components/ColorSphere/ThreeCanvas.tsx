@@ -1,0 +1,395 @@
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { textToColors, parseTextToWords } from '@/lib/cipher';
+import { VisualizationMode, VisualizationSettings, RotationState } from './types';
+
+interface ThreeCanvasProps {
+  text: string;
+  mode: VisualizationMode;
+  settings: VisualizationSettings;
+  layerOpacities: number[];
+  onLayerOpacitiesInit: (opacities: number[]) => void;
+}
+
+const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesInit }: ThreeCanvasProps) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const meshGroupRef = useRef<THREE.Group | null>(null);
+  const layerMeshesRef = useRef<THREE.Mesh[]>([]);
+  const ambientLightRef = useRef<THREE.AmbientLight | null>(null);
+  const directionalLightRef = useRef<THREE.DirectionalLight | null>(null);
+  
+  const rotationStateRef = useRef<{ current: RotationState; velocity: RotationState }>({
+    current: { x: 0, y: 0 },
+    velocity: { x: 0.01, y: 0 }
+  });
+  const isDraggingRef = useRef(false);
+  const previousMouseRef = useRef({ x: 0, y: 0 });
+
+  // Initialize Three.js scene
+  useEffect(() => {
+    if (!canvasRef.current) return;
+
+    const scene = new THREE.Scene();
+    sceneRef.current = scene;
+
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+    camera.position.z = 5;
+    cameraRef.current = camera;
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasRef.current,
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 3));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.4;
+    rendererRef.current = renderer;
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, settings.ambientLight);
+    scene.add(ambientLight);
+    ambientLightRef.current = ambientLight;
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(5, 5, 5);
+    scene.add(directionalLight);
+    directionalLightRef.current = directionalLight;
+
+    const backLight = new THREE.DirectionalLight(0x6666ff, 0.3);
+    backLight.position.set(-5, -5, -5);
+    scene.add(backLight);
+
+    // Animation loop
+    const animate = () => {
+      requestAnimationFrame(animate);
+
+      if (meshGroupRef.current && !isDraggingRef.current) {
+        const { current, velocity } = rotationStateRef.current;
+        current.x += velocity.x;
+        current.y += velocity.y;
+
+        velocity.x *= 0.98;
+        velocity.y *= 0.98;
+
+        current.y += 0.003 * settings.rotationSpeed;
+
+        meshGroupRef.current.rotation.x = current.x;
+        meshGroupRef.current.rotation.y = current.y;
+      }
+
+      if (rendererRef.current && cameraRef.current && sceneRef.current) {
+        rendererRef.current.render(sceneRef.current, cameraRef.current);
+      }
+    };
+    animate();
+
+    // Resize handler
+    const handleResize = () => {
+      if (!canvasRef.current || !cameraRef.current || !rendererRef.current) return;
+      const container = canvasRef.current.parentElement;
+      if (!container) return;
+
+      const size = Math.min(container.clientWidth, container.clientHeight);
+      cameraRef.current.aspect = 1;
+      cameraRef.current.updateProjectionMatrix();
+      rendererRef.current.setSize(size, size);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      renderer.dispose();
+    };
+  }, []);
+
+  // Update lighting
+  useEffect(() => {
+    if (ambientLightRef.current) {
+      ambientLightRef.current.intensity = settings.ambientLight;
+    }
+  }, [settings.ambientLight]);
+
+  // Update visualization
+  useEffect(() => {
+    if (!sceneRef.current) return;
+
+    // Clear existing meshes
+    if (meshGroupRef.current) {
+      sceneRef.current.remove(meshGroupRef.current);
+      meshGroupRef.current.traverse(child => {
+        if (child instanceof THREE.Mesh) {
+          child.geometry.dispose();
+          if (Array.isArray(child.material)) {
+            child.material.forEach(m => m.dispose());
+          } else {
+            child.material.dispose();
+          }
+        }
+      });
+    }
+
+    const meshGroup = new THREE.Group();
+    meshGroupRef.current = meshGroup;
+    layerMeshesRef.current = [];
+
+    const words = parseTextToWords(text);
+    
+    // Initialize layer opacities
+    const opacities = words.map((_, index) => Math.max(0.3, 0.9 - (index * 0.15)));
+    onLayerOpacitiesInit(opacities);
+
+    if (mode === 'sphere') {
+      createAdditiveSpheres(words, meshGroup, opacities);
+    } else if (mode === 'token') {
+      createToken(words, meshGroup);
+    } else if (mode === 'mandala') {
+      createMandala(text, meshGroup);
+    }
+
+    sceneRef.current.add(meshGroup);
+  }, [text, mode, settings.innerGlow, settings.spacing]);
+
+  // Update layer opacities
+  useEffect(() => {
+    layerMeshesRef.current.forEach((mesh, index) => {
+      if (mesh.material && layerOpacities[index] !== undefined) {
+        (mesh.material as THREE.Material & { opacity: number }).opacity = layerOpacities[index];
+      }
+    });
+  }, [layerOpacities]);
+
+  const createAdditiveSpheres = (words: Array<{ text: string }>, group: THREE.Group, opacities: number[]) => {
+    words.forEach((wordObj, index) => {
+      const colors = textToColors(wordObj.text);
+      const radius = 1.5 - (index * 0.2 * settings.spacing);
+      const segments = Math.max(colors.length * 2, 64);
+
+      const geometry = new THREE.SphereGeometry(radius, segments, segments);
+      const vertexColors = new Float32Array(geometry.attributes.position.count * 3);
+
+      for (let i = 0; i < geometry.attributes.position.count; i++) {
+        const colorIndex = Math.floor((i / geometry.attributes.position.count) * colors.length);
+        const color = new THREE.Color(colors[colorIndex]);
+        vertexColors[i * 3] = color.r;
+        vertexColors[i * 3 + 1] = color.g;
+        vertexColors[i * 3 + 2] = color.b;
+      }
+
+      geometry.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
+
+      const material = new THREE.MeshPhysicalMaterial({
+        vertexColors: true,
+        metalness: 0.6,
+        roughness: 0.3,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: opacities[index],
+        side: THREE.DoubleSide,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: settings.innerGlow
+      });
+
+      const mesh = new THREE.Mesh(geometry, material);
+      layerMeshesRef.current.push(mesh);
+      group.add(mesh);
+    });
+  };
+
+  const createToken = (words: Array<{ text: string }>, group: THREE.Group) => {
+    const maxRadius = 2;
+    const thickness = 0.2;
+
+    words.forEach((wordObj, index) => {
+      const innerRadius = (index * maxRadius) / Math.max(words.length, 1);
+      const outerRadius = ((index + 1) * maxRadius) / Math.max(words.length, 1);
+      const colors = textToColors(wordObj.text);
+
+      colors.forEach((color, colorIndex) => {
+        const angleStart = (colorIndex / colors.length) * Math.PI * 2;
+        const angleEnd = ((colorIndex + 1) / colors.length) * Math.PI * 2;
+
+        const shape = new THREE.Shape();
+        const segments = 64;
+
+        for (let i = 0; i <= segments; i++) {
+          const angle = angleStart + (angleEnd - angleStart) * (i / segments);
+          const x = Math.cos(angle) * outerRadius;
+          const y = Math.sin(angle) * outerRadius;
+          if (i === 0) shape.moveTo(x, y);
+          else shape.lineTo(x, y);
+        }
+
+        for (let i = segments; i >= 0; i--) {
+          const angle = angleStart + (angleEnd - angleStart) * (i / segments);
+          const x = Math.cos(angle) * innerRadius;
+          const y = Math.sin(angle) * innerRadius;
+          shape.lineTo(x, y);
+        }
+
+        const geometry = new THREE.ExtrudeGeometry(shape, {
+          depth: thickness,
+          bevelEnabled: true,
+          bevelThickness: 0.02,
+          bevelSize: 0.02,
+          bevelSegments: 5
+        });
+
+        const material = new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(color),
+          metalness: 0.7,
+          roughness: 0.2,
+          clearcoat: 1.0,
+          transparent: true,
+          opacity: 0.9
+        });
+
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.z = -thickness / 2;
+        group.add(mesh);
+      });
+    });
+  };
+
+  const createMandala = (textInput: string, group: THREE.Group) => {
+    const allColors = textToColors(textInput.replace(/ /g, ''));
+    const symmetry = 8;
+
+    allColors.forEach((color, index) => {
+      const layer = Math.floor(index / symmetry);
+      const petalIndex = index % symmetry;
+      const radius = 0.5 + layer * 0.3;
+      const baseAngle = (petalIndex / symmetry) * Math.PI * 2;
+
+      for (let sym = 0; sym < symmetry; sym++) {
+        const angle = baseAngle + (sym / symmetry) * Math.PI * 2;
+
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.bezierCurveTo(
+          radius * 0.3, radius * 0.2,
+          radius * 0.6, radius * 0.8,
+          0, radius
+        );
+        shape.bezierCurveTo(
+          -radius * 0.6, radius * 0.8,
+          -radius * 0.3, radius * 0.2,
+          0, 0
+        );
+
+        const geometry = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.05 + layer * 0.02,
+          bevelEnabled: true,
+          bevelThickness: 0.01,
+          bevelSize: 0.005
+        });
+
+        const material = new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(color),
+          metalness: 0.5,
+          roughness: 0.3,
+          transparent: true,
+          opacity: 0.8 - layer * 0.1,
+          emissive: new THREE.Color(color),
+          emissiveIntensity: 0.1
+        });
+
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.rotation.z = angle;
+        mesh.position.z = layer * 0.05;
+        group.add(mesh);
+      }
+    });
+  };
+
+  // Mouse/touch interaction
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const handleMouseDown = (e: MouseEvent) => {
+      isDraggingRef.current = true;
+      previousMouseRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current) return;
+
+      const deltaX = e.clientX - previousMouseRef.current.x;
+      const deltaY = e.clientY - previousMouseRef.current.y;
+
+      rotationStateRef.current.velocity.x = deltaY * 0.001;
+      rotationStateRef.current.velocity.y = deltaX * 0.001;
+
+      rotationStateRef.current.current.x += deltaY * 0.01;
+      rotationStateRef.current.current.y += deltaX * 0.01;
+
+      previousMouseRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handleMouseUp = () => {
+      isDraggingRef.current = false;
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      isDraggingRef.current = true;
+      previousMouseRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+      };
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!isDraggingRef.current) return;
+
+      const deltaX = e.touches[0].clientX - previousMouseRef.current.x;
+      const deltaY = e.touches[0].clientY - previousMouseRef.current.y;
+
+      rotationStateRef.current.velocity.x = deltaY * 0.001;
+      rotationStateRef.current.velocity.y = deltaX * 0.001;
+
+      rotationStateRef.current.current.x += deltaY * 0.01;
+      rotationStateRef.current.current.y += deltaX * 0.01;
+
+      previousMouseRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+      };
+    };
+
+    const handleTouchEnd = () => {
+      isDraggingRef.current = false;
+    };
+
+    canvas.addEventListener('mousedown', handleMouseDown);
+    canvas.addEventListener('mousemove', handleMouseMove);
+    canvas.addEventListener('mouseup', handleMouseUp);
+    canvas.addEventListener('mouseleave', handleMouseUp);
+    canvas.addEventListener('touchstart', handleTouchStart);
+    canvas.addEventListener('touchmove', handleTouchMove);
+    canvas.addEventListener('touchend', handleTouchEnd);
+
+    return () => {
+      canvas.removeEventListener('mousedown', handleMouseDown);
+      canvas.removeEventListener('mousemove', handleMouseMove);
+      canvas.removeEventListener('mouseup', handleMouseUp);
+      canvas.removeEventListener('mouseleave', handleMouseUp);
+      canvas.removeEventListener('touchstart', handleTouchStart);
+      canvas.removeEventListener('touchmove', handleTouchMove);
+      canvas.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, []);
+
+  return (
+    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(70vh,70vw)] h-[min(70vh,70vw)] flex items-center justify-center cursor-grab active:cursor-grabbing">
+      <canvas ref={canvasRef} className="w-full h-full" />
+    </div>
+  );
+};
+
+export default ThreeCanvas;
