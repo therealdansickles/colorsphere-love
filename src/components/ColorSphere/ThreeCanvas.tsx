@@ -191,6 +191,8 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         transparent: true,
         opacity: opacities[index],
         side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
         emissiveIntensity: settings.innerGlow * 0.3
       });
 
@@ -258,11 +260,12 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
   const createMandala = (textInput: string, group: THREE.Group) => {
     const allColors = textToColors(textInput.replace(/ /g, ''));
     const symmetry = 8;
+    const scale = 2.5; // Increased scale for larger mandala
 
     allColors.forEach((color, index) => {
       const layer = Math.floor(index / symmetry);
       const petalIndex = index % symmetry;
-      const radius = 0.5 + layer * 0.3;
+      const radius = (0.5 + layer * 0.3) * scale;
       const baseAngle = (petalIndex / symmetry) * Math.PI * 2;
 
       for (let sym = 0; sym < symmetry; sym++) {
@@ -295,12 +298,14 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
           transparent: true,
           opacity: 0.8 - layer * 0.1,
           emissive: new THREE.Color(color),
-          emissiveIntensity: 0.1
+          emissiveIntensity: 0.1,
+          depthWrite: true
         });
 
         const mesh = new THREE.Mesh(geometry, material);
         mesh.rotation.z = angle;
-        mesh.position.z = layer * 0.05;
+        // Better z-spacing to prevent flickering
+        mesh.position.z = layer * 0.15 + sym * 0.001;
         group.add(mesh);
       }
     });
