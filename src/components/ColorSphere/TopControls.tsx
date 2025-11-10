@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Wallet, Sun, Moon, Settings } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import { Wallet, Settings } from 'lucide-react';
 
 interface TopControlsProps {
   onSettingsClick: () => void;
@@ -9,7 +8,6 @@ interface TopControlsProps {
 
 const TopControls = ({ onSettingsClick }: TopControlsProps) => {
   const [walletConnected, setWalletConnected] = useState(false);
-  const { theme, setTheme } = useTheme();
 
   const handleWalletClick = () => {
     if (!walletConnected) {
@@ -24,6 +22,14 @@ const TopControls = ({ onSettingsClick }: TopControlsProps) => {
 
   return (
     <div className="fixed top-8 right-8 flex gap-4 z-[100]">
+      <Button
+        onClick={onSettingsClick}
+        className="w-11 h-11 bg-[hsl(var(--button-bg))] border border-border rounded-full hover:bg-[hsl(var(--button-bg))] hover:scale-105 backdrop-blur-3xl"
+        size="icon"
+      >
+        <Settings className="w-5 h-5 text-muted-foreground" />
+      </Button>
+
       <Button
         onClick={handleWalletClick}
         className={`h-11 px-6 rounded-full flex items-center gap-2 text-sm transition-all backdrop-blur-3xl ${
@@ -45,26 +51,6 @@ const TopControls = ({ onSettingsClick }: TopControlsProps) => {
             <span className="hidden md:inline">Connect</span>
           </>
         )}
-      </Button>
-
-      <Button
-        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-        className="w-11 h-11 bg-[hsl(var(--button-bg))] border border-border rounded-full hover:bg-[hsl(var(--button-bg))] hover:scale-105 backdrop-blur-3xl"
-        size="icon"
-      >
-        {theme === 'dark' ? (
-          <Sun className="w-5 h-5 text-muted-foreground" />
-        ) : (
-          <Moon className="w-5 h-5 text-muted-foreground" />
-        )}
-      </Button>
-
-      <Button
-        onClick={onSettingsClick}
-        className="w-11 h-11 bg-[hsl(var(--button-bg))] border border-border rounded-full hover:bg-[hsl(var(--button-bg))] hover:scale-105 backdrop-blur-3xl"
-        size="icon"
-      >
-        <Settings className="w-5 h-5 text-muted-foreground" />
       </Button>
     </div>
   );

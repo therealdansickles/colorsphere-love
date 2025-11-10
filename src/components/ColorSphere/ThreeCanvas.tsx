@@ -203,8 +203,8 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
   };
 
   const createToken = (words: Array<{ text: string }>, group: THREE.Group) => {
-    const maxRadius = 2;
-    const thickness = 0.2;
+    const maxRadius = 1.5; // Match sphere size
+    const thickness = 0.15;
 
     words.forEach((wordObj, index) => {
       const innerRadius = (index * maxRadius) / Math.max(words.length, 1);
@@ -260,7 +260,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
   const createMandala = (textInput: string, group: THREE.Group) => {
     const allColors = textToColors(textInput.replace(/ /g, ''));
     const symmetry = 8;
-    const scale = 2.5; // Increased scale for larger mandala
+    const scale = 1.8; // Match sphere size
 
     allColors.forEach((color, index) => {
       const layer = Math.floor(index / symmetry);
@@ -304,8 +304,8 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
 
         const mesh = new THREE.Mesh(geometry, material);
         mesh.rotation.z = angle;
-        // Better z-spacing to prevent flickering
-        mesh.position.z = layer * 0.15 + sym * 0.001;
+        // Significantly increased z-spacing to prevent flickering
+        mesh.position.z = layer * 0.3 + sym * 0.002;
         group.add(mesh);
       }
     });

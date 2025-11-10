@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { X, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, ChevronDown, ChevronUp, Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { VisualizationSettings } from './types';
 import { colorCipher } from '@/lib/cipher';
+import { useTheme } from 'next-themes';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ const SettingsPanel = ({
   textInput
 }: SettingsPanelProps) => {
   const [showAnalysis, setShowAnalysis] = useState(false);
+  const { theme, setTheme } = useTheme();
 
   const getCharacterAnalysis = () => {
     const charCount: Record<string, number> = {};
@@ -74,6 +76,24 @@ const SettingsPanel = ({
           >
             <X className="w-4 h-4 text-muted-foreground" />
           </Button>
+        </div>
+
+        {/* Appearance */}
+        <div className="p-6 border-b border-border">
+          <div className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4">
+            Appearance
+          </div>
+          <div className="flex items-center justify-between p-3.5 bg-input rounded-lg">
+            <span className="text-sm">Theme</span>
+            <Button
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              size="icon"
+              variant="ghost"
+              className="w-8 h-8 rounded-full hover:bg-[hsl(var(--button-bg))]"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </Button>
+          </div>
         </div>
 
         {/* Visual Controls */}
