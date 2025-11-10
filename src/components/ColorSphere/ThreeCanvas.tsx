@@ -47,7 +47,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 3));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.4;
+    renderer.toneMappingExposure = 1.0;
     rendererRef.current = renderer;
 
     // Lights
@@ -185,14 +185,13 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
 
       const material = new THREE.MeshPhysicalMaterial({
         vertexColors: true,
-        metalness: 0.6,
-        roughness: 0.3,
-        clearcoat: 1.0,
+        metalness: 0.3,
+        roughness: 0.4,
+        clearcoat: 0.8,
         transparent: true,
         opacity: opacities[index],
         side: THREE.DoubleSide,
-        emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: settings.innerGlow
+        emissiveIntensity: settings.innerGlow * 0.3
       });
 
       const mesh = new THREE.Mesh(geometry, material);
