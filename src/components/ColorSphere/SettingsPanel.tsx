@@ -130,7 +130,7 @@ const SettingsPanel = ({
                   value={[settings.sphere.innerGlow]}
                   onValueChange={([value]) => onSettingsChange({ ...settings, sphere: { ...settings.sphere, innerGlow: value } })}
                   min={0}
-                  max={1}
+                  max={1.5}
                   step={0.05}
                 />
               </div>

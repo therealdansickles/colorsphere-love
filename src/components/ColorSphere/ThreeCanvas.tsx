@@ -203,9 +203,12 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
       for (let i = 0; i < geometry.attributes.position.count; i++) {
         const colorIndex = Math.floor((i / geometry.attributes.position.count) * colors.length);
         const color = new THREE.Color(colors[colorIndex]);
-        vertexColors[i * 3] = color.r;
-        vertexColors[i * 3 + 1] = color.g;
-        vertexColors[i * 3 + 2] = color.b;
+        
+        // Reduce brightness to prevent white washout in center
+        const brightnessFactor = 0.6;
+        vertexColors[i * 3] = color.r * brightnessFactor;
+        vertexColors[i * 3 + 1] = color.g * brightnessFactor;
+        vertexColors[i * 3 + 2] = color.b * brightnessFactor;
       }
 
       geometry.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
@@ -216,11 +219,11 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         roughness: 0.4,
         clearcoat: 0.8,
         transparent: true,
-        opacity: opacities[index],
+        opacity: opacities[index] * (1.0 - (index * 0.08)),
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-        emissiveIntensity: sphereSettings.innerGlow * 0.3
+        emissiveIntensity: sphereSettings.innerGlow * 0.1
       });
 
       const mesh = new THREE.Mesh(geometry, material);

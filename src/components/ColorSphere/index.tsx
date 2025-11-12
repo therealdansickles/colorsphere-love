@@ -17,7 +17,7 @@ const ColorSphere = () => {
   const [settings, setSettings] = useState<VisualizationSettings>({
     sphere: {
       rotationSpeed: 1.0,
-      innerGlow: 0.5,
+      innerGlow: 0.3,
       spacing: 0.8,
       ambientLight: 0.5
     },
