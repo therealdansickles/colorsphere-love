@@ -77,12 +77,12 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         current.x += velocity.x;
         current.y += velocity.y;
 
-        velocity.x *= 0.98;
-        velocity.y *= 0.98;
+        velocity.x *= 0.95;
+        velocity.y *= 0.95;
 
         // Auto-rotate for sphere and token modes only
         if (modeRef.current === 'sphere' || modeRef.current === 'token') {
-          current.y += 0.003 * speedRef.current;
+          current.y += 0.005 * speedRef.current;
         }
 
         meshGroupRef.current.rotation.x = current.x;
@@ -235,8 +235,10 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
       const colors = textToColors(wordObj.text);
 
       colors.forEach((color, colorIndex) => {
-        const angleStart = (colorIndex / colors.length) * Math.PI * 2;
-        const angleEnd = ((colorIndex + 1) / colors.length) * Math.PI * 2;
+        // Add small gap between segments to prevent color bleeding
+        const angleGap = (0.5 * Math.PI) / 180; // 0.5 degree gap
+        const angleStart = (colorIndex / colors.length) * Math.PI * 2 + angleGap / 2;
+        const angleEnd = ((colorIndex + 1) / colors.length) * Math.PI * 2 - angleGap / 2;
 
         const shape = new THREE.Shape();
         const segments = 64;
@@ -258,21 +260,18 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
 
         const geometry = new THREE.ExtrudeGeometry(shape, {
           depth: thickness,
-          bevelEnabled: true,
-          bevelThickness: 0.02,
-          bevelSize: 0.02,
-          bevelSegments: 5
+          bevelEnabled: false // Disable bevel to prevent color bleeding
         });
 
         const material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(color),
-          metalness: 0.7,
-          roughness: 0.2,
-          clearcoat: 1.0,
-          transparent: true,
-          opacity: 0.9,
+          metalness: 0.5,
+          roughness: 0.3,
+          clearcoat: 0.7,
+          transparent: false,
+          opacity: 1.0,
           emissive: new THREE.Color(color),
-          emissiveIntensity: 0.3
+          emissiveIntensity: 0.2
         });
 
         const mesh = new THREE.Mesh(geometry, material);
@@ -321,17 +320,17 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
           metalness: 0.5,
           roughness: 0.3,
           transparent: true,
-          opacity: 0.8 - layer * 0.1,
+          opacity: Math.max(0.85, 0.95 - layer * 0.08),
           emissive: new THREE.Color(color),
           emissiveIntensity: 0.3,
-          depthWrite: false,
-          side: THREE.DoubleSide
+          depthWrite: true,
+          side: THREE.FrontSide
         });
 
         const mesh = new THREE.Mesh(geometry, material);
         mesh.rotation.z = angle;
-        // Much larger z-spacing to eliminate flickering
         mesh.position.z = layer * 0.8 + sym * 0.05;
+        mesh.renderOrder = layer * 100 + sym; // Explicit render ordering
         group.add(mesh);
       }
     });
