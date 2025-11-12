@@ -317,20 +317,20 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
 
         const material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(color),
-          metalness: 0.5,
-          roughness: 0.3,
+          metalness: 0.3,
+          roughness: 0.5,
           transparent: true,
-          opacity: Math.max(0.85, 0.95 - layer * 0.08),
+          opacity: layer === 0 ? 1.0 : Math.max(0.88, 0.98 - layer * 0.06),
           emissive: new THREE.Color(color),
-          emissiveIntensity: 0.3,
+          emissiveIntensity: 0.2,
           depthWrite: true,
-          side: THREE.FrontSide
+          side: THREE.DoubleSide
         });
 
         const mesh = new THREE.Mesh(geometry, material);
         mesh.rotation.z = angle;
-        mesh.position.z = layer * 0.8 + sym * 0.05;
-        mesh.renderOrder = layer * 100 + sym; // Explicit render ordering
+        mesh.position.z = layer * 1.0 + sym * 0.08;
+        mesh.renderOrder = layer * 100 + sym;
         group.add(mesh);
       }
     });
