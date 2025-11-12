@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { X, ChevronDown, ChevronUp, Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { VisualizationSettings } from './types';
+import { Switch } from '@/components/ui/switch';
+import { VisualizationSettings, VisualizationMode } from './types';
 import { colorCipher } from '@/lib/cipher';
 import { useTheme } from 'next-themes';
 
 interface SettingsPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  mode: VisualizationMode;
   settings: VisualizationSettings;
   onSettingsChange: (settings: VisualizationSettings) => void;
   layerOpacities: number[];
@@ -20,6 +22,7 @@ interface SettingsPanelProps {
 const SettingsPanel = ({
   isOpen,
   onClose,
+  mode,
   settings,
   onSettingsChange,
   layerOpacities,
@@ -96,71 +99,244 @@ const SettingsPanel = ({
           </div>
         </div>
 
-        {/* Visual Controls */}
-        <div className="p-6 border-b border-border">
-          <div className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4">
-            Visual Controls
+        {/* Sphere Controls */}
+        {mode === 'sphere' && (
+          <div className="p-6 border-b border-border">
+            <div className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4">
+              Sphere Controls
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Rotation Speed</span>
+                  <span className="text-muted-foreground font-mono">{settings.sphere.rotationSpeed.toFixed(1)}</span>
+                </div>
+                <Slider
+                  value={[settings.sphere.rotationSpeed]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, sphere: { ...settings.sphere, rotationSpeed: value } })}
+                  min={0}
+                  max={3}
+                  step={0.1}
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Inner Glow</span>
+                  <span className="text-muted-foreground font-mono">{settings.sphere.innerGlow.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.sphere.innerGlow]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, sphere: { ...settings.sphere, innerGlow: value } })}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Layer Spacing</span>
+                  <span className="text-muted-foreground font-mono">{settings.sphere.spacing.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.sphere.spacing]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, sphere: { ...settings.sphere, spacing: value } })}
+                  min={0.5}
+                  max={1.5}
+                  step={0.05}
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Ambient Light</span>
+                  <span className="text-muted-foreground font-mono">{settings.sphere.ambientLight.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.sphere.ambientLight]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, sphere: { ...settings.sphere, ambientLight: value } })}
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                />
+              </div>
+            </div>
           </div>
+        )}
 
-          <div className="space-y-6">
-            <div>
-              <div className="flex justify-between mb-2 text-sm">
-                <span>Rotation Speed</span>
-                <span className="text-muted-foreground font-mono">{settings.rotationSpeed.toFixed(1)}</span>
-              </div>
-              <Slider
-                value={[settings.rotationSpeed]}
-                onValueChange={([value]) => onSettingsChange({ ...settings, rotationSpeed: value })}
-                min={0}
-                max={3}
-                step={0.1}
-                className="w-full"
-              />
+        {/* Token Controls */}
+        {mode === 'token' && (
+          <div className="p-6 border-b border-border">
+            <div className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4">
+              Token Controls
             </div>
 
-            <div>
-              <div className="flex justify-between mb-2 text-sm">
-                <span>Inner Glow</span>
-                <span className="text-muted-foreground font-mono">{settings.innerGlow.toFixed(2)}</span>
+            <div className="space-y-6">
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Rotation Speed</span>
+                  <span className="text-muted-foreground font-mono">{settings.token.rotationSpeed.toFixed(1)}</span>
+                </div>
+                <Slider
+                  value={[settings.token.rotationSpeed]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, token: { ...settings.token, rotationSpeed: value } })}
+                  min={0}
+                  max={3}
+                  step={0.1}
+                />
               </div>
-              <Slider
-                value={[settings.innerGlow]}
-                onValueChange={([value]) => onSettingsChange({ ...settings, innerGlow: value })}
-                min={0}
-                max={1}
-                step={0.05}
-              />
-            </div>
 
-            <div>
-              <div className="flex justify-between mb-2 text-sm">
-                <span>Layer Spacing</span>
-                <span className="text-muted-foreground font-mono">{settings.spacing.toFixed(2)}</span>
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Token Thickness</span>
+                  <span className="text-muted-foreground font-mono">{settings.token.tokenThickness.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.token.tokenThickness]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, token: { ...settings.token, tokenThickness: value } })}
+                  min={0.05}
+                  max={0.4}
+                  step={0.01}
+                />
               </div>
-              <Slider
-                value={[settings.spacing]}
-                onValueChange={([value]) => onSettingsChange({ ...settings, spacing: value })}
-                min={0.5}
-                max={1.5}
-                step={0.05}
-              />
-            </div>
 
-            <div>
-              <div className="flex justify-between mb-2 text-sm">
-                <span>Ambient Light</span>
-                <span className="text-muted-foreground font-mono">{settings.ambientLight.toFixed(2)}</span>
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Metalness</span>
+                  <span className="text-muted-foreground font-mono">{settings.token.metalness.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.token.metalness]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, token: { ...settings.token, metalness: value } })}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                />
               </div>
-              <Slider
-                value={[settings.ambientLight]}
-                onValueChange={([value]) => onSettingsChange({ ...settings, ambientLight: value })}
-                min={0.1}
-                max={1}
-                step={0.05}
-              />
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Glow Intensity</span>
+                  <span className="text-muted-foreground font-mono">{settings.token.glowIntensity.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.token.glowIntensity]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, token: { ...settings.token, glowIntensity: value } })}
+                  min={0}
+                  max={0.5}
+                  step={0.05}
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Ambient Light</span>
+                  <span className="text-muted-foreground font-mono">{settings.token.ambientLight.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.token.ambientLight]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, token: { ...settings.token, ambientLight: value } })}
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
+
+        {/* Mandala Controls */}
+        {mode === 'mandala' && (
+          <div className="p-6 border-b border-border">
+            <div className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4">
+              Mandala Controls
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Layer Spacing</span>
+                  <span className="text-muted-foreground font-mono">{settings.mandala.layerSpacing.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.mandala.layerSpacing]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, mandala: { ...settings.mandala, layerSpacing: value } })}
+                  min={0.3}
+                  max={2.0}
+                  step={0.05}
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between p-3.5 bg-input rounded-lg">
+                  <span className="text-sm">Outline Mode</span>
+                  <Switch
+                    checked={settings.mandala.outlineMode}
+                    onCheckedChange={(checked) => onSettingsChange({ ...settings, mandala: { ...settings.mandala, outlineMode: checked } })}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Petal Scale</span>
+                  <span className="text-muted-foreground font-mono">{settings.mandala.petalScale.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.mandala.petalScale]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, mandala: { ...settings.mandala, petalScale: value } })}
+                  min={0.8}
+                  max={2.5}
+                  step={0.05}
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Metalness</span>
+                  <span className="text-muted-foreground font-mono">{settings.mandala.metalness.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.mandala.metalness]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, mandala: { ...settings.mandala, metalness: value } })}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Roughness</span>
+                  <span className="text-muted-foreground font-mono">{settings.mandala.roughness.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.mandala.roughness]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, mandala: { ...settings.mandala, roughness: value } })}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-2 text-sm">
+                  <span>Ambient Light</span>
+                  <span className="text-muted-foreground font-mono">{settings.mandala.ambientLight.toFixed(2)}</span>
+                </div>
+                <Slider
+                  value={[settings.mandala.ambientLight]}
+                  onValueChange={([value]) => onSettingsChange({ ...settings, mandala: { ...settings.mandala, ambientLight: value } })}
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Layer Transparency */}
         {words.length > 0 && (

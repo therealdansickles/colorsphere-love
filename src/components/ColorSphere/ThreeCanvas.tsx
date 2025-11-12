@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { textToColors, parseTextToWords } from '@/lib/cipher';
-import { VisualizationMode, VisualizationSettings, RotationState } from './types';
+import { VisualizationMode, VisualizationSettings, RotationState, SphereSettings, TokenSettings, MandalaSettings } from './types';
 
 interface ThreeCanvasProps {
   text: string;
@@ -30,7 +30,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
   
   // Refs to track latest mode and speed for reliable auto-rotation
   const modeRef = useRef(mode);
-  const speedRef = useRef(settings.rotationSpeed);
+  const speedRef = useRef(mode === 'sphere' ? settings.sphere.rotationSpeed : mode === 'token' ? settings.token.rotationSpeed : 0);
 
   // Initialize Three.js scene
   useEffect(() => {
@@ -55,7 +55,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     rendererRef.current = renderer;
 
     // Lights
-    const ambientLight = new THREE.AmbientLight(0xffffff, settings.ambientLight);
+    const ambientLight = new THREE.AmbientLight(0xffffff, settings.sphere.ambientLight);
     scene.add(ambientLight);
     ambientLightRef.current = ambientLight;
 
@@ -121,15 +121,16 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
   }, [mode]);
 
   useEffect(() => {
-    speedRef.current = settings.rotationSpeed;
-  }, [settings.rotationSpeed]);
+    speedRef.current = mode === 'sphere' ? settings.sphere.rotationSpeed : mode === 'token' ? settings.token.rotationSpeed : 0;
+  }, [settings.sphere.rotationSpeed, settings.token.rotationSpeed, mode]);
 
   // Update lighting
   useEffect(() => {
     if (ambientLightRef.current) {
-      ambientLightRef.current.intensity = settings.ambientLight;
+      const ambientLight = mode === 'sphere' ? settings.sphere.ambientLight : mode === 'token' ? settings.token.ambientLight : settings.mandala.ambientLight;
+      ambientLightRef.current.intensity = ambientLight;
     }
-  }, [settings.ambientLight]);
+  }, [settings.sphere.ambientLight, settings.token.ambientLight, settings.mandala.ambientLight, mode]);
 
   // Update visualization
   useEffect(() => {
@@ -161,11 +162,11 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     onLayerOpacitiesInit(opacities);
 
     if (mode === 'sphere') {
-      createAdditiveSpheres(words, meshGroup, opacities);
+      createAdditiveSpheres(words, meshGroup, opacities, settings.sphere);
     } else if (mode === 'token') {
-      createToken(words, meshGroup);
+      createToken(words, meshGroup, settings.token);
     } else if (mode === 'mandala') {
-      createMandala(text, meshGroup);
+      createMandala(text, meshGroup, settings.mandala);
     }
 
     sceneRef.current.add(meshGroup);
@@ -176,7 +177,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
       rotationStateRef.current.velocity = { x: 0, y: 0 };
       meshGroup.rotation.set(0, Math.PI, 0);
     }
-  }, [text, mode, settings.innerGlow, settings.spacing]);
+  }, [text, mode, settings]);
 
   // Update layer opacities
   useEffect(() => {
@@ -187,10 +188,10 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     });
   }, [layerOpacities]);
 
-  const createAdditiveSpheres = (words: Array<{ text: string }>, group: THREE.Group, opacities: number[]) => {
+  const createAdditiveSpheres = (words: Array<{ text: string }>, group: THREE.Group, opacities: number[], sphereSettings: SphereSettings) => {
     words.forEach((wordObj, index) => {
       const colors = textToColors(wordObj.text);
-      const radius = 1.5 - (index * 0.2 * settings.spacing);
+      const radius = 1.5 - (index * 0.2 * sphereSettings.spacing);
       const segments = Math.max(colors.length * 2, 64);
 
       const geometry = new THREE.SphereGeometry(radius, segments, segments);
@@ -216,7 +217,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-        emissiveIntensity: settings.innerGlow * 0.3
+        emissiveIntensity: sphereSettings.innerGlow * 0.3
       });
 
       const mesh = new THREE.Mesh(geometry, material);
@@ -225,9 +226,9 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     });
   };
 
-  const createToken = (words: Array<{ text: string }>, group: THREE.Group) => {
+  const createToken = (words: Array<{ text: string }>, group: THREE.Group, tokenSettings: TokenSettings) => {
     const maxRadius = 1.5; // Match sphere size
-    const thickness = 0.15;
+    const thickness = tokenSettings.tokenThickness;
 
     words.forEach((wordObj, index) => {
       const innerRadius = (index * maxRadius) / Math.max(words.length, 1);
@@ -265,13 +266,13 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
 
         const material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(color),
-          metalness: 0.5,
+          metalness: tokenSettings.metalness,
           roughness: 0.3,
           clearcoat: 0.7,
           transparent: false,
           opacity: 1.0,
           emissive: new THREE.Color(color),
-          emissiveIntensity: 0.2
+          emissiveIntensity: tokenSettings.glowIntensity
         });
 
         const mesh = new THREE.Mesh(geometry, material);
@@ -281,13 +282,13 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     });
   };
 
-  const createMandala = (textInput: string, group: THREE.Group) => {
+  const createMandala = (textInput: string, group: THREE.Group, mandalaSettings: MandalaSettings) => {
     const colors = textToColors(textInput.replace(/ /g, ''));
     const symmetry = 8;
-    const scale = 1.8; // Match sphere size
+    const scale = mandalaSettings.petalScale;
 
     const layers = Math.ceil(colors.length / symmetry);
-    const layerSpacing = 0.9; // keep layers distinct without stair-stepping per petal
+    const layerSpacing = mandalaSettings.layerSpacing;
 
     for (let layer = 0; layer < layers; layer++) {
       const radius = (0.5 + layer * 0.3) * scale;
@@ -319,13 +320,14 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         const color = colors[idx];
         const material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(color),
-          metalness: 0.3,
-          roughness: 0.6,
+          metalness: mandalaSettings.metalness,
+          roughness: mandalaSettings.roughness,
           clearcoat: 0.25,
           transparent: false,
           depthWrite: true,
           depthTest: true,
           side: THREE.DoubleSide,
+          wireframe: mandalaSettings.outlineMode,
           emissive: new THREE.Color(0x000000),
           emissiveIntensity: 0.0
         });

@@ -15,10 +15,27 @@ const ColorSphere = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
   const [settings, setSettings] = useState<VisualizationSettings>({
-    rotationSpeed: 1.0,
-    innerGlow: 0.5,
-    spacing: 0.8,
-    ambientLight: 0.5
+    sphere: {
+      rotationSpeed: 1.0,
+      innerGlow: 0.5,
+      spacing: 0.8,
+      ambientLight: 0.5
+    },
+    token: {
+      rotationSpeed: 1.0,
+      tokenThickness: 0.15,
+      metalness: 0.5,
+      glowIntensity: 0.2,
+      ambientLight: 0.5
+    },
+    mandala: {
+      layerSpacing: 0.9,
+      outlineMode: false,
+      petalScale: 1.8,
+      metalness: 0.3,
+      roughness: 0.6,
+      ambientLight: 0.5
+    }
   });
 
   const words = parseTextToWords(text);
@@ -47,6 +64,7 @@ const ColorSphere = () => {
       <SettingsPanel
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        mode={mode}
         settings={settings}
         onSettingsChange={setSettings}
         layerOpacities={layerOpacities}
