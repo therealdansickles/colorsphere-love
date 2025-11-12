@@ -238,9 +238,9 @@ const SettingsPanel = ({
                 <Slider
                   value={[settings.token.ambientLight]}
                   onValueChange={([value]) => onSettingsChange({ ...settings, token: { ...settings.token, ambientLight: value } })}
-                  min={0.1}
-                  max={1}
-                  step={0.05}
+                  min={0.2}
+                  max={2.0}
+                  step={0.1}
                 />
               </div>
             </div>
@@ -316,8 +316,8 @@ const SettingsPanel = ({
                   value={[settings.mandala.roughness]}
                   onValueChange={([value]) => onSettingsChange({ ...settings, mandala: { ...settings.mandala, roughness: value } })}
                   min={0}
-                  max={1}
-                  step={0.05}
+                  max={2}
+                  step={0.1}
                 />
               </div>
 
@@ -329,9 +329,9 @@ const SettingsPanel = ({
                 <Slider
                   value={[settings.mandala.ambientLight]}
                   onValueChange={([value]) => onSettingsChange({ ...settings, mandala: { ...settings.mandala, ambientLight: value } })}
-                  min={0.1}
-                  max={1}
-                  step={0.05}
+                  min={0.2}
+                  max={2.0}
+                  step={0.1}
                 />
               </div>
             </div>

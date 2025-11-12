@@ -26,15 +26,15 @@ const ColorSphere = () => {
       tokenThickness: 0.15,
       metalness: 0.5,
       glowIntensity: 0.2,
-      ambientLight: 0.5
+      ambientLight: 0.8
     },
     mandala: {
       layerSpacing: 0.9,
       outlineMode: false,
       petalScale: 1.8,
       metalness: 0.3,
-      roughness: 0.6,
-      ambientLight: 0.5
+      roughness: 0.8,
+      ambientLight: 0.8
     }
   });
 

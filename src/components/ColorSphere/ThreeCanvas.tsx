@@ -51,7 +51,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 3));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.3;
     rendererRef.current = renderer;
 
     // Lights
@@ -59,10 +59,13 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     scene.add(ambientLight);
     ambientLightRef.current = ambientLight;
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
     directionalLight.position.set(5, 5, 5);
     scene.add(directionalLight);
     directionalLightRef.current = directionalLight;
+
+    const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+    scene.add(hemisphereLight);
 
     const backLight = new THREE.DirectionalLight(0x6666ff, 0.3);
     backLight.position.set(-5, -5, -5);
@@ -267,12 +270,14 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         const material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(color),
           metalness: tokenSettings.metalness,
-          roughness: 0.3,
-          clearcoat: 0.7,
-          transparent: false,
-          opacity: 1.0,
+          roughness: 0.2,
+          clearcoat: 0.9,
+          clearcoatRoughness: 0.1,
+          transparent: true,
+          opacity: layerOpacities[index] || 1.0,
           emissive: new THREE.Color(color),
-          emissiveIntensity: tokenSettings.glowIntensity
+          emissiveIntensity: tokenSettings.glowIntensity,
+          side: THREE.DoubleSide
         });
 
         const mesh = new THREE.Mesh(geometry, material);
@@ -322,14 +327,17 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
           color: new THREE.Color(color),
           metalness: mandalaSettings.metalness,
           roughness: mandalaSettings.roughness,
-          clearcoat: 0.25,
-          transparent: false,
+          clearcoat: 0.5,
+          clearcoatRoughness: mandalaSettings.roughness * 0.5,
+          reflectivity: 0.8,
+          transparent: true,
+          opacity: layerOpacities[layer] || 1.0,
           depthWrite: true,
           depthTest: true,
           side: THREE.DoubleSide,
           wireframe: mandalaSettings.outlineMode,
-          emissive: new THREE.Color(0x000000),
-          emissiveIntensity: 0.0
+          emissive: new THREE.Color(color).multiplyScalar(0.05),
+          emissiveIntensity: 0.3
         });
 
         const mesh = new THREE.Mesh(geometry, material);
