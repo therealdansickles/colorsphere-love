@@ -353,11 +353,17 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
       const deltaX = e.clientX - previousMouseRef.current.x;
       const deltaY = e.clientY - previousMouseRef.current.y;
 
-      rotationStateRef.current.velocity.x = deltaY * 0.001;
-      rotationStateRef.current.velocity.y = deltaX * 0.001;
+      rotationStateRef.current.velocity.x = 0;
+      rotationStateRef.current.velocity.y = 0;
 
-      rotationStateRef.current.current.x += deltaY * 0.01;
-      rotationStateRef.current.current.y += deltaX * 0.01;
+      rotationStateRef.current.current.x += deltaY * 0.02;
+      rotationStateRef.current.current.y += deltaX * 0.02;
+
+      // Apply rotation immediately for instant feedback
+      if (meshGroupRef.current) {
+        meshGroupRef.current.rotation.x = rotationStateRef.current.current.x;
+        meshGroupRef.current.rotation.y = rotationStateRef.current.current.y;
+      }
 
       previousMouseRef.current = { x: e.clientX, y: e.clientY };
     };
@@ -380,11 +386,17 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
       const deltaX = e.touches[0].clientX - previousMouseRef.current.x;
       const deltaY = e.touches[0].clientY - previousMouseRef.current.y;
 
-      rotationStateRef.current.velocity.x = deltaY * 0.001;
-      rotationStateRef.current.velocity.y = deltaX * 0.001;
+      rotationStateRef.current.velocity.x = 0;
+      rotationStateRef.current.velocity.y = 0;
 
-      rotationStateRef.current.current.x += deltaY * 0.01;
-      rotationStateRef.current.current.y += deltaX * 0.01;
+      rotationStateRef.current.current.x += deltaY * 0.02;
+      rotationStateRef.current.current.y += deltaX * 0.02;
+
+      // Apply rotation immediately for instant feedback
+      if (meshGroupRef.current) {
+        meshGroupRef.current.rotation.x = rotationStateRef.current.current.x;
+        meshGroupRef.current.rotation.y = rotationStateRef.current.current.y;
+      }
 
       previousMouseRef.current = {
         x: e.touches[0].clientX,
