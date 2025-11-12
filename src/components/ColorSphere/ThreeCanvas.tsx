@@ -51,7 +51,7 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 3));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.3;
+    renderer.toneMappingExposure = 1.0;
     rendererRef.current = renderer;
 
     // Lights
@@ -204,8 +204,8 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         const colorIndex = Math.floor((i / geometry.attributes.position.count) * colors.length);
         const color = new THREE.Color(colors[colorIndex]);
         
-        // Reduce brightness to prevent white washout in center
-        const brightnessFactor = 0.6;
+        // Inner Glow controls brightness factor (range: 0.3-0.6)
+        const brightnessFactor = 0.3 + (sphereSettings.innerGlow * 0.3);
         vertexColors[i * 3] = color.r * brightnessFactor;
         vertexColors[i * 3 + 1] = color.g * brightnessFactor;
         vertexColors[i * 3 + 2] = color.b * brightnessFactor;
@@ -219,11 +219,11 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
         roughness: 0.4,
         clearcoat: 0.8,
         transparent: true,
-        opacity: opacities[index] * (1.0 - (index * 0.08)),
+        opacity: opacities[index] * Math.pow(0.85, index),
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-        emissiveIntensity: sphereSettings.innerGlow * 0.1
+        emissiveIntensity: 0
       });
 
       const mesh = new THREE.Mesh(geometry, material);
