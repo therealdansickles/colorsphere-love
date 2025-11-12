@@ -282,58 +282,62 @@ const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesIni
   };
 
   const createMandala = (textInput: string, group: THREE.Group) => {
-    const allColors = textToColors(textInput.replace(/ /g, ''));
+    const colors = textToColors(textInput.replace(/ /g, ''));
     const symmetry = 8;
     const scale = 1.8; // Match sphere size
 
-    allColors.forEach((color, index) => {
-      const layer = Math.floor(index / symmetry);
-      const petalIndex = index % symmetry;
+    const layers = Math.ceil(colors.length / symmetry);
+    const layerSpacing = 0.9; // keep layers distinct without stair-stepping per petal
+
+    for (let layer = 0; layer < layers; layer++) {
       const radius = (0.5 + layer * 0.3) * scale;
-      const baseAngle = (petalIndex / symmetry) * Math.PI * 2;
 
-      for (let sym = 0; sym < symmetry; sym++) {
-        const angle = baseAngle + (sym / symmetry) * Math.PI * 2;
+      // Build one shared petal geometry per layer for stability and perf
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.bezierCurveTo(
+        radius * 0.3, radius * 0.2,
+        radius * 0.6, radius * 0.8,
+        0, radius
+      );
+      shape.bezierCurveTo(
+        -radius * 0.6, radius * 0.8,
+        -radius * 0.3, radius * 0.2,
+        0, 0
+      );
 
-        const shape = new THREE.Shape();
-        shape.moveTo(0, 0);
-        shape.bezierCurveTo(
-          radius * 0.3, radius * 0.2,
-          radius * 0.6, radius * 0.8,
-          0, radius
-        );
-        shape.bezierCurveTo(
-          -radius * 0.6, radius * 0.8,
-          -radius * 0.3, radius * 0.2,
-          0, 0
-        );
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.06 + layer * 0.02,
+        bevelEnabled: false
+      });
+      geometry.computeVertexNormals();
 
-        const geometry = new THREE.ExtrudeGeometry(shape, {
-          depth: 0.05 + layer * 0.02,
-          bevelEnabled: true,
-          bevelThickness: 0.01,
-          bevelSize: 0.005
-        });
+      for (let p = 0; p < symmetry; p++) {
+        const idx = layer * symmetry + p;
+        if (idx >= colors.length) break;
 
+        const color = colors[idx];
         const material = new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(color),
           metalness: 0.3,
-          roughness: 0.5,
-          transparent: true,
-          opacity: layer === 0 ? 1.0 : Math.max(0.88, 0.98 - layer * 0.06),
-          emissive: new THREE.Color(color),
-          emissiveIntensity: 0.2,
+          roughness: 0.6,
+          clearcoat: 0.25,
+          transparent: false,
           depthWrite: true,
-          side: THREE.DoubleSide
+          depthTest: true,
+          side: THREE.DoubleSide,
+          emissive: new THREE.Color(0x000000),
+          emissiveIntensity: 0.0
         });
 
         const mesh = new THREE.Mesh(geometry, material);
-        mesh.rotation.z = angle;
-        mesh.position.z = layer * 1.0 + sym * 0.08;
-        mesh.renderOrder = layer * 100 + sym;
+        mesh.rotation.z = (p / symmetry) * Math.PI * 2;
+        // Only per-layer z, with tiny epsilon to avoid exact z-fighting at extreme angles
+        mesh.position.z = layer * layerSpacing + p * 0.0002;
+        mesh.renderOrder = layer; // depthWrite handles most ordering
         group.add(mesh);
       }
-    });
+    }
   };
 
   // Mouse/touch interaction
