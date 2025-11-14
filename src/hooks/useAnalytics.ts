@@ -1,6 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { VisualizationMode } from '@/components/ColorSphere/types';
+import { z } from 'zod';
+
+// Validation schemas
+const textInputSchema = z.object({
+  text: z.string().max(10000, 'Text input exceeds maximum length of 10000 characters'),
+  wordCount: z.number().min(0),
+  characterCount: z.number().min(0).max(10000),
+});
+
+const exportTypeSchema = z.enum(['png', 'glb', 'mp4', 'url']);
+
+const modeSchema = z.enum(['sphere', 'mandala', 'tokens']);
+
+const eventDataSchema = z.record(z.any()).optional();
 
 let sessionId: string | null = null;
 
@@ -53,6 +67,14 @@ export const useAnalytics = () => {
     const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
     const characterCount = text.length;
 
+    // Validate input
+    try {
+      textInputSchema.parse({ text, wordCount, characterCount });
+    } catch (error) {
+      console.error('Invalid text input:', error);
+      return;
+    }
+
     // Track in text_submissions
     await supabase.from('text_submissions').insert({
       text_input: text,
@@ -85,6 +107,15 @@ export const useAnalytics = () => {
 
   const trackModeChange = async (mode: VisualizationMode) => {
     const sid = getSessionId();
+    
+    // Validate mode
+    try {
+      modeSchema.parse(mode);
+    } catch (error) {
+      console.error('Invalid mode:', error);
+      return;
+    }
+
     await supabase.from('analytics_events').insert({
       event_type: 'mode_change',
       event_data: { mode },
@@ -114,6 +145,21 @@ export const useAnalytics = () => {
     settings: any
   ) => {
     const sid = getSessionId();
+    
+    // Validate inputs
+    try {
+      exportTypeSchema.parse(type);
+      modeSchema.parse(mode);
+      textInputSchema.parse({ 
+        text, 
+        wordCount: text.trim().split(/\s+/).filter(Boolean).length,
+        characterCount: text.length 
+      });
+      eventDataSchema.parse(settings);
+    } catch (error) {
+      console.error('Invalid export data:', error);
+      return;
+    }
     
     // Track export event
     await supabase.from('export_events').insert({
@@ -149,6 +195,15 @@ export const useAnalytics = () => {
 
   const trackSettingsChange = async (setting: string, value: any) => {
     const sid = getSessionId();
+    
+    // Validate event data
+    try {
+      eventDataSchema.parse({ setting, value });
+    } catch (error) {
+      console.error('Invalid settings data:', error);
+      return;
+    }
+
     await supabase.from('analytics_events').insert({
       event_type: 'settings_change',
       event_data: { setting, value },
