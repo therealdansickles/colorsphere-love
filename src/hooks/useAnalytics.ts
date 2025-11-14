@@ -18,9 +18,11 @@ const eventDataSchema = z.record(z.any()).optional();
 
 let sessionId: string | null = null;
 
-const getSessionId = () => {
+const getSessionId = async () => {
   if (!sessionId) {
-    sessionId = crypto.randomUUID();
+    // Try to get authenticated user ID first
+    const { data: { user } } = await supabase.auth.getUser();
+    sessionId = user?.id || crypto.randomUUID();
   }
   return sessionId;
 };
@@ -30,8 +32,11 @@ export const useAnalytics = () => {
 
   useEffect(() => {
     // Initialize session on mount
-    sessionRef.current = getSessionId();
-    initSession();
+    const initialize = async () => {
+      sessionRef.current = await getSessionId();
+      initSession();
+    };
+    initialize();
 
     // End session on unmount
     return () => {
@@ -40,7 +45,7 @@ export const useAnalytics = () => {
   }, []);
 
   const initSession = async () => {
-    const sid = getSessionId();
+    const sid = await getSessionId();
     const { error } = await supabase
       .from('visualization_sessions')
       .insert({ id: sid, session_start: new Date().toISOString() });
@@ -51,7 +56,7 @@ export const useAnalytics = () => {
   };
 
   const endSession = async () => {
-    const sid = getSessionId();
+    const sid = await getSessionId();
     const { error } = await supabase
       .from('visualization_sessions')
       .update({ session_end: new Date().toISOString() })
@@ -63,7 +68,7 @@ export const useAnalytics = () => {
   };
 
   const trackTextInput = async (text: string) => {
-    const sid = getSessionId();
+    const sid = await getSessionId();
     const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
     const characterCount = text.length;
 
@@ -106,7 +111,7 @@ export const useAnalytics = () => {
   };
 
   const trackModeChange = async (mode: VisualizationMode) => {
-    const sid = getSessionId();
+    const sid = await getSessionId();
     
     // Validate mode
     try {
@@ -144,7 +149,7 @@ export const useAnalytics = () => {
     mode: string,
     settings: any
   ) => {
-    const sid = getSessionId();
+    const sid = await getSessionId();
     
     // Validate inputs
     try {
@@ -194,7 +199,7 @@ export const useAnalytics = () => {
   };
 
   const trackSettingsChange = async (setting: string, value: any) => {
-    const sid = getSessionId();
+    const sid = await getSessionId();
     
     // Validate event data
     try {

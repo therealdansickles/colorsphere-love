@@ -230,7 +230,11 @@ const AdminDashboard = () => {
                 {recentTexts.map((text) => (
                   <TableRow key={text.id}>
                     <TableCell className="text-sm">{formatDate(text.timestamp)}</TableCell>
-                    <TableCell className="font-medium">{text.text_input}</TableCell>
+                    <TableCell className="font-medium max-w-md truncate">
+                      {text.text_input.length > 50 
+                        ? `${text.text_input.substring(0, 50)}...` 
+                        : text.text_input}
+                    </TableCell>
                     <TableCell>{text.word_count}</TableCell>
                   </TableRow>
                 ))}
@@ -261,7 +265,11 @@ const AdminDashboard = () => {
                     <TableCell className="text-sm">{formatDate(exp.timestamp)}</TableCell>
                     <TableCell className="font-medium">{exp.export_type}</TableCell>
                     <TableCell>{exp.mode}</TableCell>
-                    <TableCell className="text-sm">{exp.text_input}</TableCell>
+                    <TableCell className="text-sm max-w-md truncate">
+                      {exp.text_input && exp.text_input.length > 50 
+                        ? `${exp.text_input.substring(0, 50)}...` 
+                        : exp.text_input}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
