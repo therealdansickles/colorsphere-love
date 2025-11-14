@@ -6,6 +6,8 @@ import { Switch } from '@/components/ui/switch';
 import { VisualizationSettings, VisualizationMode } from './types';
 import { colorCipher } from '@/lib/cipher';
 import { useTheme } from 'next-themes';
+import { useAnalytics } from '@/hooks/useAnalytics';
+import { useToast } from '@/hooks/use-toast';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -32,6 +34,8 @@ const SettingsPanel = ({
 }: SettingsPanelProps) => {
   const [showAnalysis, setShowAnalysis] = useState(false);
   const { theme, setTheme } = useTheme();
+  const { trackExport } = useAnalytics();
+  const { toast } = useToast();
 
   const getCharacterAnalysis = () => {
     const charCount: Record<string, number> = {};
@@ -46,13 +50,20 @@ const SettingsPanel = ({
   const charAnalysis = getCharacterAnalysis();
 
   const handleExport = (type: string) => {
-    const alerts = {
+    // Track the export
+    trackExport(type, textInput, mode, settings);
+    
+    const messages = {
       png: 'PNG export ready! Screenshot captured.',
       glb: 'GLB export coming soon! This will allow you to use your Colorsphere in 3D applications.',
       mp4: 'Video export coming soon! This will create a rotating animation of your Colorsphere.',
       url: 'Share URL copied to clipboard!'
     };
-    alert(alerts[type as keyof typeof alerts]);
+    
+    toast({
+      title: 'Export',
+      description: messages[type as keyof typeof messages],
+    });
   };
 
   return (

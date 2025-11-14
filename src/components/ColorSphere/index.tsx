@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { parseTextToWords } from '@/lib/cipher';
 import { VisualizationMode, VisualizationSettings } from './types';
+import { useAnalytics } from '@/hooks/useAnalytics';
 import Header from './Header';
 import TextInput from './TextInput';
 import ThreeCanvas from './ThreeCanvas';
@@ -14,6 +15,8 @@ const ColorSphere = () => {
   const [mode, setMode] = useState<VisualizationMode>('sphere');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
+  const { trackTextInput, trackModeChange } = useAnalytics();
+  const textDebounceRef = useRef<NodeJS.Timeout>();
   const [settings, setSettings] = useState<VisualizationSettings>({
     sphere: {
       rotationSpeed: 1.0,
@@ -39,6 +42,30 @@ const ColorSphere = () => {
   });
 
   const words = parseTextToWords(text);
+
+  // Track text changes with debounce
+  useEffect(() => {
+    if (textDebounceRef.current) {
+      clearTimeout(textDebounceRef.current);
+    }
+    
+    textDebounceRef.current = setTimeout(() => {
+      if (text && text !== 'Hello World') {
+        trackTextInput(text);
+      }
+    }, 2000);
+
+    return () => {
+      if (textDebounceRef.current) {
+        clearTimeout(textDebounceRef.current);
+      }
+    };
+  }, [text, trackTextInput]);
+
+  // Track mode changes
+  useEffect(() => {
+    trackModeChange(mode);
+  }, [mode, trackModeChange]);
 
   const handleLayerOpacityChange = (index: number, value: number) => {
     setLayerOpacities(prev => {
