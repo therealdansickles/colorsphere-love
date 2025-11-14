@@ -101,7 +101,7 @@ const ColorSphere = () => {
       />
       <FullscreenButton />
       
-      <div className="fixed bottom-4 left-4 text-xs text-text-tertiary opacity-50 hover:opacity-100 transition-opacity">
+      <div className="fixed bottom-4 left-4 text-xs text-text-tertiary opacity-50 hover:opacity-100 transition-opacity hidden sm:block">
         Press ? for shortcuts
       </div>
     </div>

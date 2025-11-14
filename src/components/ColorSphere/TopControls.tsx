@@ -21,10 +21,10 @@ const TopControls = ({ onSettingsClick }: TopControlsProps) => {
   };
 
   return (
-    <div className="fixed top-6 right-8 flex gap-4 z-[100]">
+    <div className="fixed top-4 sm:top-6 right-4 sm:right-8 flex gap-2 sm:gap-4 z-[100]">
       <Button
         onClick={onSettingsClick}
-        className="w-11 h-11 bg-[hsl(var(--button-bg))] border border-border rounded-full hover:bg-[hsl(var(--button-bg))] hover:scale-105 backdrop-blur-3xl"
+        className="w-11 h-11 min-h-[44px] min-w-[44px] bg-[hsl(var(--button-bg))] border border-border rounded-full hover:bg-[hsl(var(--button-bg))] hover:scale-105 backdrop-blur-3xl touch-manipulation"
         size="icon"
       >
         <Settings className="w-5 h-5 text-muted-foreground" />
@@ -32,7 +32,7 @@ const TopControls = ({ onSettingsClick }: TopControlsProps) => {
 
       <Button
         onClick={handleWalletClick}
-        className={`h-11 px-6 rounded-full flex items-center gap-2 text-sm transition-all backdrop-blur-3xl ${
+        className={`h-11 min-h-[44px] px-4 sm:px-6 rounded-full flex items-center gap-2 text-sm transition-all backdrop-blur-3xl touch-manipulation ${
           walletConnected
             ? 'bg-[hsl(var(--button-bg))] border border-border text-foreground hover:bg-[hsl(var(--button-bg))]'
             : 'gradient-primary text-white hover:scale-105 hover:shadow-lg hover:shadow-primary/30'

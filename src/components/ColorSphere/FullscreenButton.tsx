@@ -25,7 +25,7 @@ const FullscreenButton = () => {
   return (
     <Button
       onClick={toggleFullscreen}
-      className="fixed bottom-12 right-8 w-11 h-11 bg-[hsl(var(--button-bg))] border border-border rounded-full hover:bg-[hsl(var(--button-bg))] hover:scale-105 backdrop-blur-3xl z-10"
+      className="fixed bottom-8 sm:bottom-12 right-4 sm:right-8 w-11 h-11 min-w-[44px] min-h-[44px] bg-[hsl(var(--button-bg))] border border-border rounded-full hover:bg-[hsl(var(--button-bg))] hover:scale-105 backdrop-blur-3xl z-10 touch-manipulation"
       size="icon"
     >
       {isFullscreen ? (
