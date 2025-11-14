@@ -14,16 +14,153 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      analytics_events: {
+        Row: {
+          event_data: Json | null
+          event_type: string
+          id: string
+          session_id: string
+          timestamp: string
+          user_fingerprint: string | null
+        }
+        Insert: {
+          event_data?: Json | null
+          event_type: string
+          id?: string
+          session_id: string
+          timestamp?: string
+          user_fingerprint?: string | null
+        }
+        Update: {
+          event_data?: Json | null
+          event_type?: string
+          id?: string
+          session_id?: string
+          timestamp?: string
+          user_fingerprint?: string | null
+        }
+        Relationships: []
+      }
+      export_events: {
+        Row: {
+          export_type: string
+          id: string
+          mode: string | null
+          session_id: string
+          settings: Json | null
+          text_input: string | null
+          timestamp: string
+        }
+        Insert: {
+          export_type: string
+          id?: string
+          mode?: string | null
+          session_id: string
+          settings?: Json | null
+          text_input?: string | null
+          timestamp?: string
+        }
+        Update: {
+          export_type?: string
+          id?: string
+          mode?: string | null
+          session_id?: string
+          settings?: Json | null
+          text_input?: string | null
+          timestamp?: string
+        }
+        Relationships: []
+      }
+      text_submissions: {
+        Row: {
+          character_count: number
+          id: string
+          session_id: string
+          text_input: string
+          timestamp: string
+          word_count: number
+        }
+        Insert: {
+          character_count: number
+          id?: string
+          session_id: string
+          text_input: string
+          timestamp?: string
+          word_count: number
+        }
+        Update: {
+          character_count?: number
+          id?: string
+          session_id?: string
+          text_input?: string
+          timestamp?: string
+          word_count?: number
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      visualization_sessions: {
+        Row: {
+          exports_count: number | null
+          id: string
+          session_end: string | null
+          session_start: string
+          total_interactions: number | null
+          unique_texts_created: number | null
+        }
+        Insert: {
+          exports_count?: number | null
+          id?: string
+          session_end?: string | null
+          session_start?: string
+          total_interactions?: number | null
+          unique_texts_created?: number | null
+        }
+        Update: {
+          exports_count?: number | null
+          id?: string
+          session_end?: string | null
+          session_start?: string
+          total_interactions?: number | null
+          unique_texts_created?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +287,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
