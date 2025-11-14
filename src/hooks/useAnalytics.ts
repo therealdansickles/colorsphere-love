@@ -37,11 +37,6 @@ export const useAnalytics = () => {
       initSession();
     };
     initialize();
-
-    // End session on unmount
-    return () => {
-      endSession();
-    };
   }, []);
 
   const initSession = async () => {
@@ -55,17 +50,6 @@ export const useAnalytics = () => {
     }
   };
 
-  const endSession = async () => {
-    const sid = await getSessionId();
-    const { error } = await supabase
-      .from('visualization_sessions')
-      .update({ session_end: new Date().toISOString() })
-      .eq('id', sid);
-    
-    if (error) {
-      console.error('Error ending session:', error);
-    }
-  };
 
   const trackTextInput = async (text: string) => {
     const sid = await getSessionId();
@@ -95,19 +79,6 @@ export const useAnalytics = () => {
       session_id: sid,
     });
 
-    // Update session stats
-    const { data: sessionData } = await supabase
-      .from('visualization_sessions')
-      .select('unique_texts_created')
-      .eq('id', sid)
-      .single();
-    
-    if (sessionData) {
-      await supabase
-        .from('visualization_sessions')
-        .update({ unique_texts_created: (sessionData.unique_texts_created || 0) + 1 })
-        .eq('id', sid);
-    }
   };
 
   const trackModeChange = async (mode: VisualizationMode) => {
@@ -127,20 +98,6 @@ export const useAnalytics = () => {
       session_id: sid,
     });
 
-    // Update total interactions
-    await supabase
-      .from('visualization_sessions')
-      .select('total_interactions')
-      .eq('id', sid)
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          supabase
-            .from('visualization_sessions')
-            .update({ total_interactions: (data.total_interactions || 0) + 1 })
-            .eq('id', sid);
-        }
-      });
   };
 
   const trackExport = async (
@@ -182,20 +139,6 @@ export const useAnalytics = () => {
       session_id: sid,
     });
 
-    // Update session export count
-    await supabase
-      .from('visualization_sessions')
-      .select('exports_count')
-      .eq('id', sid)
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          supabase
-            .from('visualization_sessions')
-            .update({ exports_count: (data.exports_count || 0) + 1 })
-            .eq('id', sid);
-        }
-      });
   };
 
   const trackSettingsChange = async (setting: string, value: any) => {
