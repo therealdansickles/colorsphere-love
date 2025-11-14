@@ -21,7 +21,6 @@ export type Database = {
           id: string
           session_id: string
           timestamp: string
-          user_fingerprint: string | null
         }
         Insert: {
           event_data?: Json | null
@@ -29,7 +28,6 @@ export type Database = {
           id?: string
           session_id: string
           timestamp?: string
-          user_fingerprint?: string | null
         }
         Update: {
           event_data?: Json | null
@@ -37,7 +35,6 @@ export type Database = {
           id?: string
           session_id?: string
           timestamp?: string
-          user_fingerprint?: string | null
         }
         Relationships: []
       }
