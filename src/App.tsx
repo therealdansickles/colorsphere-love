@@ -27,35 +27,33 @@ const queryClient = new QueryClient({
 
 console.log('[App] rendering');
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <PrivyProvider
-      appId={privyConfig.appId}
-      config={privyConfig.config}
-    >
-      <WagmiProvider config={wagmiConfig}>
-        <QueryClientProvider client={queryClient}>
+  <AppErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <PrivyProvider
+        appId={privyConfig.appId}
+        config={privyConfig.config}
+      >
+        <WagmiProvider config={wagmiConfig}>
           <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
             <TooltipProvider>
               <Toaster />
               <Sonner />
               <BrowserRouter>
-                <AppErrorBoundary>
-                  <Routes>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/my-phrases" element={<MyPhrases />} />
-                    <Route path="/admin/login" element={<AdminLogin />} />
-                    <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-                    {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </AppErrorBoundary>
+                <Routes>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/my-phrases" element={<MyPhrases />} />
+                  <Route path="/admin/login" element={<AdminLogin />} />
+                  <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+                  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
               </BrowserRouter>
             </TooltipProvider>
           </ThemeProvider>
-        </QueryClientProvider>
-      </WagmiProvider>
-    </PrivyProvider>
-  </QueryClientProvider>
+        </WagmiProvider>
+      </PrivyProvider>
+    </QueryClientProvider>
+  </AppErrorBoundary>
 );
 
 export default App;
