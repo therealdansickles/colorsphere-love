@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { usePrivy, useWallets } from '@privy-io/react-auth';
+import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -9,6 +10,8 @@ import { useWaitForTransactionReceipt } from 'wagmi';
 import { keccak256, toBytes, formatEther } from 'viem';
 import { canonicalizePhrase } from '@/lib/web3/canonicalize';
 import { useToast } from '@/hooks/use-toast';
+import { useSaveCipher } from '@/hooks/useUserCiphers';
+import { textToColors } from '@/lib/cipher';
 
 interface RegistrationModalProps {
   open: boolean;
@@ -28,6 +31,7 @@ export default function RegistrationModal({
   const { authenticated } = usePrivy();
   const { wallets } = useWallets();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [step, setStep] = useState<Step>('commit');
   const [secret, setSecret] = useState<`0x${string}`>();
   const [commitment, setCommitment] = useState<`0x${string}`>();
@@ -35,6 +39,7 @@ export default function RegistrationModal({
 
   const { commit, hash: commitHash, isPending: isCommitting } = useCommitToRegister();
   const { register, hash: registerHash, isPending: isRegistering } = useRegisterPhrase();
+  const { mutateAsync: saveCipher } = useSaveCipher();
 
   const { isLoading: isCommitConfirming, isSuccess: isCommitSuccess } =
     useWaitForTransactionReceipt({ hash: commitHash });
@@ -78,14 +83,44 @@ export default function RegistrationModal({
   }, [isCommitSuccess]);
 
   useEffect(() => {
-    if (isRegisterSuccess) {
-      setStep('success');
-      toast({
-        title: 'Registration Successful! 🎉',
-        description: `"${phrase}" is now yours`,
+    if (isRegisterSuccess && registerHash && activeWallet?.address) {
+      // Save to database
+      const canonical = canonicalizePhrase(phrase);
+      const phraseHash = keccak256(toBytes(canonical));
+      const colors = textToColors(phrase);
+      const duration = 31536000; // 1 year in seconds
+      const expiryDate = new Date(Date.now() + duration * 1000);
+
+      saveCipher({
+        wallet_address: activeWallet.address,
+        phrase,
+        phrase_hash: phraseHash,
+        colors: {
+          primary: colors[0] || '#808080',
+          secondary: colors[1] || '#808080',
+          tertiary: colors[2] || '#808080',
+        },
+        expiry_at: expiryDate.toISOString(),
+        duration_seconds: duration,
+        price_paid: formatEther(price),
+        tx_hash: registerHash,
+      }).then(() => {
+        setStep('success');
+        toast({
+          title: 'Cipher Minted! 🎉',
+          description: `"${phrase}" is now in your collection`,
+        });
+      }).catch((error) => {
+        console.error('Failed to save cipher:', error);
+        // Still show success since blockchain tx succeeded
+        setStep('success');
+        toast({
+          title: 'Registration Successful! 🎉',
+          description: `"${phrase}" is now yours`,
+        });
       });
     }
-  }, [isRegisterSuccess, phrase, toast]);
+  }, [isRegisterSuccess, registerHash, phrase, price, activeWallet?.address, saveCipher, toast]);
 
   const handleCommit = async () => {
     if (!commitment || !authenticated) return;

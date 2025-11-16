@@ -95,6 +95,48 @@ export type Database = {
         }
         Relationships: []
       }
+      user_ciphers: {
+        Row: {
+          colors: Json
+          created_at: string
+          duration_seconds: number
+          expiry_at: string
+          id: string
+          minted_at: string
+          phrase: string
+          phrase_hash: string
+          price_paid: string
+          tx_hash: string | null
+          wallet_address: string
+        }
+        Insert: {
+          colors: Json
+          created_at?: string
+          duration_seconds: number
+          expiry_at: string
+          id?: string
+          minted_at?: string
+          phrase: string
+          phrase_hash: string
+          price_paid: string
+          tx_hash?: string | null
+          wallet_address: string
+        }
+        Update: {
+          colors?: Json
+          created_at?: string
+          duration_seconds?: number
+          expiry_at?: string
+          id?: string
+          minted_at?: string
+          phrase?: string
+          phrase_hash?: string
+          price_paid?: string
+          tx_hash?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
