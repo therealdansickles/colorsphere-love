@@ -116,18 +116,23 @@ async function main() {
   fs.writeFileSync(deploymentPath, JSON.stringify(deploymentData, null, 2));
 
   console.log('\n🎉 Deployment complete!');
-  console.log('=====================================');
-  console.log('Address summary:');
-  console.log('  PriceOracle         :', priceOracle.address);
-  console.log('  PhraseRegistry      :', registry.address);
-  console.log('  Controller          :', controller.address);
-  console.log('  ENSBridge           :', ensBridge.address);
-  console.log('  SoulboundColorsphere:', soulbound.address);
-  console.log('  CipherRegistry      :', cipherRegistry.address);
-  console.log('=====================================');
+  console.log('═══════════════════════════════════════════════════════════');
+  console.log('📊 Deployed Contract Addresses:');
+  console.log('═══════════════════════════════════════════════════════════');
+  console.log('PriceOracle:         ', priceOracle.address);
+  console.log('PhraseRegistry:      ', registry.address);
+  console.log('Controller:          ', controller.address);
+  console.log('ENSBridge:           ', ensBridge.address);
+  console.log('SoulboundColorsphere:', soulbound.address);
+  console.log('CipherRegistry:      ', cipherRegistry.address);
+  console.log('═══════════════════════════════════════════════════════════');
   console.log('\n💾 Deployment data saved to:', deploymentPath);
   console.log('\n🔍 Verify contracts on BaseScan:');
   console.log('https://sepolia.basescan.org/address/' + controller.address);
+  console.log('\n🔄 Next steps:');
+  console.log('  1. Copy ABIs:    node contracts/scripts/copy-abis.js');
+  console.log('  2. Update addrs: node contracts/scripts/update-frontend-addresses.js');
+  console.log('  3. Test at:      /mint in your app');
 }
 
 main().catch((error) => {
