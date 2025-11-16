@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { CipherCard } from '@/components/Cipher/CipherCard';
+import { MainNav } from '@/components/Navigation/MainNav';
 
 export default function MyPhrases() {
   const { authenticated } = usePrivy();
@@ -15,7 +16,10 @@ export default function MyPhrases() {
   const { data: ciphers, isLoading } = useUserCiphers(activeWallet?.address);
 
   return (
-    <div className="min-h-screen bg-[hsl(var(--background-charcoal))] relative overflow-hidden">
+    <>
+      <MainNav variant="dark" />
+      
+      <div className="min-h-screen bg-[hsl(var(--background-charcoal))] relative overflow-hidden pt-16">
       {/* Vignette overlay */}
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,hsl(var(--background-charcoal))_100%)] pointer-events-none" />
 
@@ -93,5 +97,6 @@ export default function MyPhrases() {
         )}
       </div>
     </div>
+    </>
   );
 }

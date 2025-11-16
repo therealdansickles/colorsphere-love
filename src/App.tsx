@@ -12,6 +12,7 @@ import { privyConfig } from './lib/web3/privy-config';
 import { wagmiConfig } from './lib/web3/wagmi-config';
 import Index from './pages/Index';
 import MintLab from './pages/MintLab';
+import MyPhrases from './pages/MyPhrases';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60 * 1000 } },
@@ -30,6 +31,7 @@ const App = () => (
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/mint" element={<MintLab />} />
+                  <Route path="/my-phrases" element={<MyPhrases />} />
                 </Routes>
               </BrowserRouter>
             </TooltipProvider>
