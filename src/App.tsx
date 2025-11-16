@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
+import { WagmiProvider } from 'wagmi';
+import { wagmiConfig } from './lib/web3/wagmi-config';
 import Index from './pages/Index';
 
 const queryClient = new QueryClient({
@@ -20,11 +22,13 @@ const App = () => (
           <Toaster />
           <Sonner />
           <div style={{ padding: 12, color: '#0ff' }}>Provider baseline mounted</div>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Index />} />
-            </Routes>
-          </BrowserRouter>
+          <WagmiProvider config={wagmiConfig}>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Index />} />
+              </Routes>
+            </BrowserRouter>
+          </WagmiProvider>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>
