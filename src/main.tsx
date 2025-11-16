@@ -4,9 +4,7 @@ import App from './App.tsx'
 import './index.css'
 
 console.log('[main.tsx] Script executing');
-alert('[main.tsx] About to mount React');
-
-const rootEl = document.getElementById("root");
+const rootEl = document.getElementById('root');
 console.log('[main.tsx] Root element:', rootEl);
 
 if (rootEl) {
