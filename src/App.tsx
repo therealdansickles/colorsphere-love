@@ -24,15 +24,13 @@ const App = () => (
           <Toaster />
           <Sonner />
           <div style={{ padding: 12, color: '#0ff' }}>Provider baseline mounted</div>
-          <PrivyProvider appId={privyConfig.appId} config={privyConfig.config}>
-            <WagmiProvider config={wagmiConfig}>
-              <BrowserRouter>
-                <Routes>
-                  <Route path="/" element={<Index />} />
-                </Routes>
-              </BrowserRouter>
-            </WagmiProvider>
-          </PrivyProvider>
+          <WagmiProvider config={wagmiConfig}>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/" element={<Index />} />
+              </Routes>
+            </BrowserRouter>
+          </WagmiProvider>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>
