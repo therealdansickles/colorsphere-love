@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { usePrivy } from '@privy-io/react-auth';
+import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
