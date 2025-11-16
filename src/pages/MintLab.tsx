@@ -32,37 +32,22 @@ export default function MintLab() {
             />
           </div>
 
-          {!privyReady ? (
-            <div className="w-full py-3 text-center text-sm text-muted-foreground">
-              Loading wallet connection...
-            </div>
-          ) : !authenticated ? (
-            <div className="space-y-2">
-              <PrivyAuthButton />
-              <p className="text-xs text-center text-muted-foreground">
-                Connect your wallet to mint
-              </p>
-            </div>
-          ) : (
-            <>
-              <Button
-                className="w-full"
-                disabled={!contractsReady || !phrase.trim()}
-                onClick={() => {
-                  console.log('Mint clicked:', phrase);
-                  // Registration flow will be added in next step
-                }}
-              >
-                {contractsReady ? 'Mint Cipher' : 'Contracts Not Deployed'}
-              </Button>
+          <Button
+            className="w-full"
+            disabled={!contractsReady || !phrase.trim()}
+            onClick={() => {
+              console.log('Mint clicked:', phrase);
+              // Registration flow will be added in next step
+            }}
+          >
+            {contractsReady ? 'Mint Cipher' : 'Contracts Not Deployed'}
+          </Button>
 
-              <div className="text-center">
-                <p className="text-xs text-muted-foreground">
-                  {getContractStatus()}
-                </p>
-              </div>
-            </>
-          )}
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground">
+              {getContractStatus()}
+            </p>
+          </div>
         </div>
 
         <div className="text-center">
