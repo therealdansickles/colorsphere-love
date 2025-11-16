@@ -16,6 +16,10 @@ module.exports = {
       }
     }
   },
+  // Point Hardhat to use this directory for Solidity sources
+  paths: {
+    sources: './',
+  },
   networks: {
     hardhat: {},
     // Base Sepolia Testnet
