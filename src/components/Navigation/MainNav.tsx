@@ -28,6 +28,15 @@ export function MainNav({ variant = 'dark' }: MainNavProps) {
 
         {/* Nav Links + Auth */}
         <div className="flex items-center gap-4">
+          <Link to="/explore">
+            <Button 
+              variant="ghost" 
+              className={`${textColor} font-medium`}
+            >
+              Explore
+            </Button>
+          </Link>
+
           <Link to="/mint">
             <Button 
               variant="ghost" 
