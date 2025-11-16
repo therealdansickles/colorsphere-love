@@ -38,6 +38,8 @@ export function textToColors(text: string): string[] {
   return colors;
 }
 
+import { keccak256, toBytes } from 'viem';
+
 export function parseTextToWords(text: string): Array<{ text: string; type: string }> {
   const parts = text.split(' ');
   return parts.filter(p => p).map(word => ({
@@ -50,18 +52,7 @@ export function parseTextToWords(text: string): Array<{ text: string; type: stri
  * Hash a phrase to get its unique identifier (keccak256)
  * This matches the smart contract's phrase ID generation
  */
-export function hashPhrase(phrase: string): string {
-  // Simple hash for now - will use proper keccak256 when web3 utils are available
-  // For now, return a placeholder that shows the concept
-  const encoder = new TextEncoder();
-  const data = encoder.encode(phrase.toLowerCase());
-  
-  // Create a simple hash (this will be replaced with proper keccak256)
-  let hash = '0x';
-  for (let i = 0; i < 32; i++) {
-    const byte = data[i % data.length] ^ (i * 7);
-    hash += byte.toString(16).padStart(2, '0');
-  }
-  
-  return hash;
+export function hashPhrase(phrase: string): `0x${string}` {
+  const normalized = phrase.toLowerCase().trim();
+  return keccak256(toBytes(normalized));
 }
