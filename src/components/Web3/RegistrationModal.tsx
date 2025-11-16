@@ -1,0 +1,224 @@
+import { useState, useEffect } from 'react';
+import { usePrivy, useWallets } from '@privy-io/react-auth';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { CheckCircle2, Clock, Loader2 } from 'lucide-react';
+import { useCommitToRegister, useRegisterPhrase } from '@/hooks/useColorsphereController';
+import { useWaitForTransactionReceipt } from 'wagmi';
+import { keccak256, toBytes, formatEther } from 'viem';
+import { canonicalizePhrase } from '@/lib/web3/canonicalize';
+import { useToast } from '@/hooks/use-toast';
+
+interface RegistrationModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  phrase: string;
+  price: bigint;
+}
+
+type Step = 'commit' | 'waiting' | 'register' | 'success';
+
+export default function RegistrationModal({
+  open,
+  onOpenChange,
+  phrase,
+  price,
+}: RegistrationModalProps) {
+  const { authenticated } = usePrivy();
+  const { wallets } = useWallets();
+  const { toast } = useToast();
+  const [step, setStep] = useState<Step>('commit');
+  const [secret, setSecret] = useState<`0x${string}`>();
+  const [commitment, setCommitment] = useState<`0x${string}`>();
+  const [waitProgress, setWaitProgress] = useState(0);
+
+  const { commit, hash: commitHash, isPending: isCommitting } = useCommitToRegister();
+  const { register, hash: registerHash, isPending: isRegistering } = useRegisterPhrase();
+
+  const { isLoading: isCommitConfirming, isSuccess: isCommitSuccess } =
+    useWaitForTransactionReceipt({ hash: commitHash });
+
+  const { isLoading: isRegisterConfirming, isSuccess: isRegisterSuccess } =
+    useWaitForTransactionReceipt({ hash: registerHash });
+
+  const activeWallet = wallets[0];
+
+  useEffect(() => {
+    if (open && step === 'commit') {
+      // Generate random secret
+      const randomSecret = keccak256(toBytes(Math.random().toString()));
+      setSecret(randomSecret);
+
+      // Generate commitment: keccak256(phraseId + owner + secret)
+      const canonical = canonicalizePhrase(phrase);
+      const phraseId = keccak256(toBytes(canonical));
+      const owner = activeWallet?.address || '0x';
+      const commitmentData = phraseId + owner.slice(2) + randomSecret.slice(2);
+      const commitmentHash = keccak256(toBytes(commitmentData));
+      setCommitment(commitmentHash);
+    }
+  }, [open, phrase, activeWallet, step]);
+
+  useEffect(() => {
+    if (isCommitSuccess) {
+      setStep('waiting');
+      // Start 60 second countdown
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += 100 / 60; // 60 seconds
+        setWaitProgress(progress);
+        if (progress >= 100) {
+          clearInterval(interval);
+          setStep('register');
+        }
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [isCommitSuccess]);
+
+  useEffect(() => {
+    if (isRegisterSuccess) {
+      setStep('success');
+      toast({
+        title: 'Registration Successful! 🎉',
+        description: `"${phrase}" is now yours`,
+      });
+    }
+  }, [isRegisterSuccess, phrase, toast]);
+
+  const handleCommit = async () => {
+    if (!commitment || !authenticated) return;
+    await commit(commitment);
+  };
+
+  const handleRegister = async () => {
+    if (!secret || !activeWallet?.address) return;
+    const canonical = canonicalizePhrase(phrase);
+    const duration = 31536000n; // 1 year in seconds
+    await register(canonical, activeWallet.address as `0x${string}`, duration, secret, price);
+  };
+
+  const handleClose = () => {
+    setStep('commit');
+    setWaitProgress(0);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-2xl">Register Phrase</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-6 py-4">
+          <div className="p-4 rounded-lg bg-muted/50 border border-border">
+            <p className="text-lg font-medium mb-1">{phrase}</p>
+            <p className="text-sm text-muted-foreground">
+              Price: {formatEther(price)} ETH
+            </p>
+          </div>
+
+          {step === 'commit' && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
+                <Clock className="w-5 h-5 text-primary mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-medium mb-1">Step 1: Commit</p>
+                  <p className="text-sm text-muted-foreground">
+                    Submit your commitment to register this phrase. This prevents front-running.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                onClick={handleCommit}
+                disabled={isCommitting || isCommitConfirming || !authenticated}
+                className="w-full"
+                size="lg"
+              >
+                {isCommitting || isCommitConfirming ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Committing...
+                  </>
+                ) : (
+                  'Commit Transaction'
+                )}
+              </Button>
+            </div>
+          )}
+
+          {step === 'waiting' && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
+                <Clock className="w-5 h-5 text-primary mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-medium mb-1">Step 2: Wait 60 seconds</p>
+                  <p className="text-sm text-muted-foreground">
+                    Required waiting period for commit-reveal security.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Progress value={waitProgress} className="h-2" />
+                <p className="text-center text-sm text-muted-foreground">
+                  {Math.ceil((100 - waitProgress) * 0.6)} seconds remaining
+                </p>
+              </div>
+            </div>
+          )}
+
+          {step === 'register' && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
+                <CheckCircle2 className="w-5 h-5 text-primary mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-medium mb-1">Step 3: Complete Registration</p>
+                  <p className="text-sm text-muted-foreground">
+                    Finalize your registration and pay {formatEther(price)} ETH.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                onClick={handleRegister}
+                disabled={isRegistering || isRegisterConfirming}
+                className="w-full"
+                size="lg"
+              >
+                {isRegistering || isRegisterConfirming ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Registering...
+                  </>
+                ) : (
+                  'Register & Pay'
+                )}
+              </Button>
+            </div>
+          )}
+
+          {step === 'success' && (
+            <div className="space-y-4 text-center">
+              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8 text-primary" />
+              </div>
+              <div>
+                <p className="font-medium text-lg mb-1">Registration Complete!</p>
+                <p className="text-sm text-muted-foreground">
+                  Your phrase is now registered on the blockchain.
+                </p>
+              </div>
+              <Button onClick={handleClose} className="w-full" size="lg">
+                Done
+              </Button>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
