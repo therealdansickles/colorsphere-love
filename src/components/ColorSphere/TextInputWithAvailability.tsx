@@ -38,6 +38,9 @@ const TextInputWithAvailability = ({ value, onChange }: TextInputProps) => {
     validation.valid ? value : undefined
   );
 
+  // Check if contracts are deployed
+  const contractsDeployed = price !== undefined || isAvailable !== undefined;
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedValue(value);
@@ -87,7 +90,15 @@ const TextInputWithAvailability = ({ value, onChange }: TextInputProps) => {
             )}
           </div>
 
-          {showAvailability && (
+          {showAvailability && !contractsDeployed && (
+            <div className="bg-[hsl(var(--panel-bg))] border border-border rounded-2xl p-4 backdrop-blur-3xl">
+              <p className="text-xs text-muted-foreground text-center">
+                Minting will be available once contracts are deployed to Base Sepolia
+              </p>
+            </div>
+          )}
+
+          {showAvailability && contractsDeployed && (
             <div className="bg-[hsl(var(--panel-bg))] border border-border rounded-2xl p-4 backdrop-blur-3xl">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
