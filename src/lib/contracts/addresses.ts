@@ -2,43 +2,36 @@
 // This file will be auto-populated after deployment
 
 export interface ContractAddresses {
-  PriceOracle: string;
-  PhraseRegistry: string;
-  Controller: string;
-  ENSBridge: string;
-  SoulboundColorsphere: string;
-  CipherRegistry: string;
+  priceOracle: `0x${string}`;
+  phraseRegistry: `0x${string}`;
+  controller: `0x${string}`;
+  ensBridge: `0x${string}`;
+  soulboundColorsphere: `0x${string}`;
+  cipherRegistry: `0x${string}`;
 }
 
-export const CONTRACT_ADDRESSES: Record<number, ContractAddresses> = {
-  // Base Sepolia (testnet)
-  84532: {
-    PriceOracle: '',
-    PhraseRegistry: '',
-    Controller: '',
-    ENSBridge: '',
-    SoulboundColorsphere: '',
-    CipherRegistry: '',
+// Placeholder addresses - will be replaced after deployment
+export const CONTRACT_ADDRESSES = {
+  baseSepolia: {
+    priceOracle: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    phraseRegistry: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    controller: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    ensBridge: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    soulboundColorsphere: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    cipherRegistry: '0x0000000000000000000000000000000000000000' as `0x${string}`,
   },
-  // Base Mainnet (for future production deployment)
-  8453: {
-    PriceOracle: '',
-    PhraseRegistry: '',
-    Controller: '',
-    ENSBridge: '',
-    SoulboundColorsphere: '',
-    CipherRegistry: '',
+  base: {
+    priceOracle: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    phraseRegistry: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    controller: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    ensBridge: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    soulboundColorsphere: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    cipherRegistry: '0x0000000000000000000000000000000000000000' as `0x${string}`,
   },
-};
+} as const;
 
 export function getContractAddresses(chainId: number): ContractAddresses | null {
-  return CONTRACT_ADDRESSES[chainId] || null;
-}
-
-export function getContractAddress(
-  chainId: number,
-  contractName: keyof ContractAddresses
-): string | null {
-  const addresses = getContractAddresses(chainId);
-  return addresses ? addresses[contractName] : null;
+  if (chainId === 84532) return CONTRACT_ADDRESSES.baseSepolia;
+  if (chainId === 8453) return CONTRACT_ADDRESSES.base;
+  return null;
 }
