@@ -59,20 +59,24 @@ export default function MintLab() {
   };
 
   return (
-    <main className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
+    <main className="min-h-screen relative dark">
+      {/* Background gradient handled by global styles */}
+      
+      <div className="container mx-auto px-4 py-12 relative z-10">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Mint Your Cipher</h1>
-          <p className="text-muted-foreground">
+        <div className="text-center mb-12">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[0.12em] uppercase gradient-canonical-text mb-3">
+            Mint Your Cipher
+          </h1>
+          <p className="text-muted-foreground text-lg">
             Enter a phrase to mint your unique Colorsphere cipher
           </p>
         </div>
 
         {/* Main Content Grid */}
-        <div className="grid lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
+        <div className="grid lg:grid-cols-2 gap-12 max-w-7xl mx-auto">
           {/* Left: 3D Preview */}
-          <div className="relative aspect-square bg-card rounded-lg border border-border overflow-hidden">
+          <div className="relative aspect-square glass-panel-subtle rounded-2xl overflow-hidden">
             <ThreeCanvas
               text={phrase || 'Hello'}
               mode="sphere"
@@ -83,10 +87,10 @@ export default function MintLab() {
           </div>
 
           {/* Right: Form */}
-          <div className="space-y-6">
-            <div className="space-y-4 bg-card p-6 rounded-lg border border-border">
-              <div className="space-y-2">
-                <label htmlFor="phrase" className="text-sm font-medium text-foreground">
+          <div className="space-y-8">
+            <div className="space-y-6 glass-panel-subtle p-8 rounded-2xl backdrop-blur-xl">
+              <div className="space-y-3">
+                <label htmlFor="phrase" className="text-sm font-medium text-foreground uppercase tracking-wider">
                   Cipher Phrase
                 </label>
                 <Input
@@ -95,27 +99,33 @@ export default function MintLab() {
                   placeholder="Enter your phrase..."
                   value={phrase}
                   onChange={(e) => setPhrase(e.target.value)}
-                  className="w-full"
+                  className="w-full h-14 px-6 rounded-full glass-panel text-base focus:ring-2 focus:ring-[hsl(var(--gradient-cyan))] transition-all"
                 />
                 
                 {/* Contract state display */}
                 {contractsReady && phrase.trim() && (
-                  <div className="space-y-1 text-xs">
+                  <div className="space-y-2 p-4 rounded-xl glass-panel">
                     {isPriceLoading || isAvailabilityLoading ? (
-                      <p className="text-muted-foreground">Checking blockchain...</p>
+                      <p className="text-sm text-muted-foreground">Checking blockchain...</p>
                     ) : (
-                      <>
-                        {isAvailable !== undefined && (
-                          <p className={isAvailable ? "text-green-600" : "text-red-600"}>
-                            {isAvailable ? "✓ Available" : "✗ Already registered"}
-                          </p>
-                        )}
-                        {price !== undefined && (
-                          <p className="text-muted-foreground">
-                            Price: {formatEther(price)} ETH
-                          </p>
-                        )}
-                      </>
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="space-y-1">
+                          {isAvailable !== undefined && (
+                            <p className="text-muted-foreground">
+                              Status: <span className={`font-medium ${isAvailable ? "text-[hsl(var(--gradient-green))]" : "text-[hsl(var(--gradient-yellow))]"}`}>
+                                {isAvailable ? "Available" : "Already registered"}
+                              </span>
+                            </p>
+                          )}
+                          {price !== undefined && (
+                            <p className="text-muted-foreground">
+                              Price: <span className="text-foreground font-semibold">
+                                {formatEther(price)} ETH
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}
@@ -126,15 +136,17 @@ export default function MintLab() {
                   Loading wallet connection...
                 </div>
               ) : !authenticated ? (
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <PrivyAuthButton />
-                  <p className="text-xs text-center text-muted-foreground">
+                  <p className="text-sm text-center text-muted-foreground">
                     Connect your wallet to mint
                   </p>
                 </div>
               ) : (
                 <>
                   <Button
+                    variant="gradient"
+                    size="lg"
                     className="w-full"
                     disabled={
                       !contractsReady || 
@@ -145,24 +157,28 @@ export default function MintLab() {
                     }
                     onClick={handleMintClick}
                   >
-                    {!contractsReady 
-                      ? 'Contracts Not Deployed'
-                      : isAvailable === false
-                      ? 'Already Registered'
-                      : 'Mint Cipher'}
+                    <span>
+                      {!contractsReady 
+                        ? 'Contracts Not Deployed'
+                        : isAvailable === false
+                        ? 'Already Registered'
+                        : 'Mint This Language'}
+                    </span>
                   </Button>
 
-                  <div className="text-center">
-                    <p className="text-xs text-muted-foreground">
-                      {getContractStatus()}
-                    </p>
-                  </div>
+                  {!contractsReady && (
+                    <div className="text-center">
+                      <p className="text-xs text-muted-foreground">
+                        {getContractStatus()}
+                      </p>
+                    </div>
+                  )}
                 </>
               )}
             </div>
 
-            <div className="text-center">
-              <a href="/" className="text-sm text-primary hover:underline">
+            <div className="text-center pt-4">
+              <a href="/" className="text-sm gradient-canonical-text hover:opacity-80 transition-opacity">
                 ← Back to Home
               </a>
             </div>
