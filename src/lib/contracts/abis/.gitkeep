@@ -1,0 +1,2 @@
+# ABIs will be placed here after contract compilation
+# Copy from artifacts/contracts/ after running: npx hardhat compile
