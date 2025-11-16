@@ -8,6 +8,8 @@ import { ThemeProvider } from "next-themes";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { WagmiProvider } from 'wagmi';
 import { wagmiConfig } from './lib/web3/wagmi-config';
+import Index from './pages/Index';
+import NotFound from './pages/NotFound';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60 * 1000 } },
@@ -23,7 +25,8 @@ const App = () => (
             <Sonner />
             <BrowserRouter>
               <Routes>
-                <Route path="/" element={<div className="p-8 text-foreground">Loading ColorSphere…</div>} />
+                <Route path="/" element={<Index />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>
           </TooltipProvider>
