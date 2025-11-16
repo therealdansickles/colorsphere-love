@@ -13,6 +13,7 @@ import { wagmiConfig } from './lib/web3/wagmi-config';
 import Index from './pages/Index';
 import MintLab from './pages/MintLab';
 import MyPhrases from './pages/MyPhrases';
+import Explore from './pages/Explore';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60 * 1000 } },
@@ -32,6 +33,7 @@ const App = () => (
                   <Route path="/" element={<Index />} />
                   <Route path="/mint" element={<MintLab />} />
                   <Route path="/my-phrases" element={<MyPhrases />} />
+                  <Route path="/explore" element={<Explore />} />
                 </Routes>
               </BrowserRouter>
             </TooltipProvider>

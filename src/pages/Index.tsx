@@ -44,13 +44,13 @@ export default function Index() {
               <span className="relative z-10 text-white">Encode Your Cipher</span>
             </Link>
             
-            <Link 
-              to="/smoke"
-              className="group inline-flex items-center justify-center px-8 py-4 rounded-full font-medium text-base border-2 transition-all duration-300 hover:scale-105 glass-panel"
-              style={{ borderImage: 'linear-gradient(90deg, hsl(var(--gradient-magenta)), hsl(var(--gradient-cyan))) 1' }}
-            >
-              <span className="gradient-canonical-text">Explore the Canvas</span>
-            </Link>
+          <Link 
+            to="/explore"
+            className="group inline-flex items-center justify-center px-8 py-4 rounded-full font-medium text-base border-2 transition-all duration-300 hover:scale-105 glass-panel"
+            style={{ borderImage: 'linear-gradient(90deg, hsl(var(--gradient-magenta)), hsl(var(--gradient-cyan))) 1' }}
+          >
+            <span className="gradient-canonical-text">Explore Gallery</span>
+          </Link>
           </div>
 
         {/* Feature hints */}
