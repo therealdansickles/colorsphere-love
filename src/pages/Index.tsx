@@ -1,51 +1,57 @@
+import { Link } from 'react-router-dom';
+import { MainNav } from '@/components/Navigation/MainNav';
+
 export default function Index() {
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden">
-      {/* Subtle background texture */}
-      <div className="absolute inset-0 opacity-[0.015] pointer-events-none">
-        <div className="absolute inset-0" style={{ 
-          backgroundImage: 'radial-gradient(circle at 2px 2px, hsl(var(--foreground)) 1px, transparent 1px)',
-          backgroundSize: '32px 32px'
-        }} />
-      </div>
+    <>
+      <MainNav variant="light" />
+      
+      <main className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden">
+        {/* Subtle background texture */}
+        <div className="absolute inset-0 opacity-[0.015] pointer-events-none">
+          <div className="absolute inset-0" style={{ 
+            backgroundImage: 'radial-gradient(circle at 2px 2px, hsl(var(--foreground)) 1px, transparent 1px)',
+            backgroundSize: '32px 32px'
+          }} />
+        </div>
 
-      {/* Main content */}
-      <div className="relative z-10 max-w-4xl mx-auto text-center space-y-12">
-        {/* Hero section */}
-        <div className="space-y-6">
-          <h1 className="font-display font-bold text-6xl sm:text-7xl md:text-8xl tracking-[0.12em] uppercase gradient-canonical-text">
-            Colorsphere
-          </h1>
-          
-          <div className="space-y-3 max-w-2xl mx-auto">
-            <p className="text-xl sm:text-2xl font-medium text-foreground/90">
-              A Language of Color Encoded from Text
-            </p>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              A scientific instrument made by artists. Transform your words into unique, 
-              on-chain color visualizations—a canvas for creators and a gallery for collectors.
-            </p>
+        {/* Main content */}
+        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-12">
+          {/* Hero section */}
+          <div className="space-y-6">
+            <h1 className="font-display font-bold text-6xl sm:text-7xl md:text-8xl tracking-[0.12em] uppercase gradient-canonical-text">
+              Colorsphere
+            </h1>
+            
+            <div className="space-y-3 max-w-2xl mx-auto">
+              <p className="text-xl sm:text-2xl font-medium text-foreground/90">
+                A Language of Color Encoded from Text
+              </p>
+              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
+                A scientific instrument made by artists. Transform your words into unique, 
+                on-chain color visualizations—a canvas for creators and a gallery for collectors.
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* CTAs */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <a 
-            href="/mint"
-            className="group relative inline-flex items-center justify-center px-8 py-4 rounded-full font-medium text-base overflow-hidden transition-all duration-300 hover:scale-105"
-          >
-            <div className="absolute inset-0 gradient-canonical animate-gradient-drift" />
-            <span className="relative z-10 text-white">Encode Your Cipher</span>
-          </a>
-          
-          <a 
-            href="/smoke"
-            className="group inline-flex items-center justify-center px-8 py-4 rounded-full font-medium text-base border-2 transition-all duration-300 hover:scale-105 glass-panel"
-            style={{ borderImage: 'linear-gradient(90deg, hsl(var(--gradient-magenta)), hsl(var(--gradient-cyan))) 1' }}
-          >
-            <span className="gradient-canonical-text">Explore the Canvas</span>
-          </a>
-        </div>
+          {/* CTAs */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link 
+              to="/mint"
+              className="group relative inline-flex items-center justify-center px-8 py-4 rounded-full font-medium text-base overflow-hidden transition-all duration-300 hover:scale-105"
+            >
+              <div className="absolute inset-0 gradient-canonical animate-gradient-drift" />
+              <span className="relative z-10 text-white">Encode Your Cipher</span>
+            </Link>
+            
+            <Link 
+              to="/smoke"
+              className="group inline-flex items-center justify-center px-8 py-4 rounded-full font-medium text-base border-2 transition-all duration-300 hover:scale-105 glass-panel"
+              style={{ borderImage: 'linear-gradient(90deg, hsl(var(--gradient-magenta)), hsl(var(--gradient-cyan))) 1' }}
+            >
+              <span className="gradient-canonical-text">Explore the Canvas</span>
+            </Link>
+          </div>
 
         {/* Feature hints */}
         <div className="grid sm:grid-cols-3 gap-6 max-w-3xl mx-auto pt-12">
@@ -75,6 +81,7 @@ export default function Index() {
         </div>
       </div>
     </main>
+    </>
   );
 }
 

@@ -11,6 +11,7 @@ import { useCheckAvailability } from '@/hooks/usePhraseRegistry';
 import { hashPhrase } from '@/lib/cipher';
 import { formatEther } from 'viem';
 import type { VisualizationSettings } from '@/components/ColorSphere/types';
+import { MainNav } from '@/components/Navigation/MainNav';
 
 const defaultSettings: VisualizationSettings = {
   sphere: {
@@ -59,10 +60,13 @@ export default function MintLab() {
   };
 
   return (
-    <main className="min-h-screen relative dark">
-      {/* Background gradient handled by global styles */}
+    <>
+      <MainNav variant="dark" />
       
-      <div className="container mx-auto px-4 py-12 relative z-10">
+      <main className="min-h-screen relative dark pt-16">
+        {/* Background gradient handled by global styles */}
+        
+        <div className="container mx-auto px-4 py-12 relative z-10">
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[0.12em] uppercase gradient-canonical-text mb-3">
@@ -196,5 +200,6 @@ export default function MintLab() {
         />
       )}
     </main>
+    </>
   );
 }
