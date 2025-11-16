@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isContractsConfigured, getContractStatus } from '@/lib/contracts/isDeployed';
+import { useSafePrivy } from '@/components/Web3/useSafePrivy';
+import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 
 export default function MintLab() {
   const [phrase, setPhrase] = useState('');
   const contractsReady = isContractsConfigured();
+  const { ready: privyReady, authenticated } = useSafePrivy();
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-background">
@@ -32,22 +35,51 @@ export default function MintLab() {
             />
           </div>
 
-          <Button
-            className="w-full"
-            disabled={!contractsReady || !phrase.trim()}
-            onClick={() => {
-              console.log('Mint clicked:', phrase);
-              // Registration flow will be added in next step
-            }}
-          >
-            {contractsReady ? 'Mint Cipher' : 'Contracts Not Deployed'}
-          </Button>
-
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground">
-              {getContractStatus()}
-            </p>
+          <div className="space-y-2">
+            <label htmlFor="phrase" className="text-sm font-medium text-foreground">
+              Cipher Phrase
+            </label>
+            <Input
+              id="phrase"
+              type="text"
+              placeholder="Enter your phrase..."
+              value={phrase}
+              onChange={(e) => setPhrase(e.target.value)}
+              className="w-full"
+            />
           </div>
+
+          {!privyReady ? (
+            <div className="w-full py-3 text-center text-sm text-muted-foreground">
+              Loading wallet connection...
+            </div>
+          ) : !authenticated ? (
+            <div className="space-y-2">
+              <PrivyAuthButton />
+              <p className="text-xs text-center text-muted-foreground">
+                Connect your wallet to mint
+              </p>
+            </div>
+          ) : (
+            <>
+              <Button
+                className="w-full"
+                disabled={!contractsReady || !phrase.trim()}
+                onClick={() => {
+                  console.log('Mint clicked:', phrase);
+                  // Registration flow will be added in next step
+                }}
+              >
+                {contractsReady ? 'Mint Cipher' : 'Contracts Not Deployed'}
+              </Button>
+
+              <div className="text-center">
+                <p className="text-xs text-muted-foreground">
+                  {getContractStatus()}
+                </p>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="text-center">
