@@ -3,15 +3,28 @@ import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
 
-console.log('[main.tsx] Script executing');
+// BootShield: Detect mount failures and show fallback
+console.log('[BootShield] Script executing');
+(window as any).__APP_MOUNTED = false;
+
+setTimeout(() => {
+  if (!(window as any).__APP_MOUNTED) {
+    console.warn('[BootShield] React did not mount within 1500ms');
+    const el = document.getElementById('root');
+    if (el) {
+      el.innerHTML = '<div style="color:#0ff;padding:24px;font-family:monospace;">⚠️ Booting… If this persists, check console for errors.</div>';
+    }
+  }
+}, 1500);
+
 const rootEl = document.getElementById('root');
-console.log('[main.tsx] Root element:', rootEl);
+console.log('[BootShield] Root element:', rootEl);
 
 if (rootEl) {
   createRoot(rootEl).render(<App />);
-  console.log('[main.tsx] React mounted');
+  (window as any).__APP_MOUNTED = true;
+  console.log('[BootShield] React mounted successfully');
 } else {
-  console.error('[main.tsx] Root element not found!');
-  alert('ERROR: Root element not found!');
+  console.error('[BootShield] Root element not found!');
 }
 
