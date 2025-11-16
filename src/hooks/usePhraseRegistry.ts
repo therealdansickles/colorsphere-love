@@ -27,13 +27,15 @@ const REGISTRY_ABI = [
 ] as const;
 
 export function useCheckAvailability(phraseId: `0x${string}` | undefined) {
+  const isContractDeployed = CONTRACT_ADDRESSES.baseSepolia.phraseRegistry !== '0x0000000000000000000000000000000000000000';
+  
   return useReadContract({
     address: CONTRACT_ADDRESSES.baseSepolia.phraseRegistry,
     abi: REGISTRY_ABI,
     functionName: 'isAvailable',
     args: phraseId ? [phraseId] : undefined,
     query: {
-      enabled: !!phraseId,
+      enabled: !!phraseId && isContractDeployed,
       refetchInterval: 5000, // Refetch every 5 seconds
     },
   });
