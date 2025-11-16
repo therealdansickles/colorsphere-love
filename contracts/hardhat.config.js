@@ -18,7 +18,7 @@ module.exports = {
   },
   // Point Hardhat to use this directory for Solidity sources
   paths: {
-    sources: './',
+    sources: require('path').join(__dirname, '.'),
   },
   networks: {
     hardhat: {},
