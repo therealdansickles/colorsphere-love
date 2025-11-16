@@ -1,14 +1,7 @@
-import React, { useEffect } from "react";
+import ColorSphere from "@/components/ColorSphere";
 
 const Index = () => {
-  useEffect(() => {
-    console.log('[Index] Mounted');
-  }, []);
-  return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'magenta' }}>
-      <h1 style={{ color: 'black', fontSize: 48 }}>DEBUG: Index mounted</h1>
-    </div>
-  );
+  return <ColorSphere />;
 };
 
 export default Index;
