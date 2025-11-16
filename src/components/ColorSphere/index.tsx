@@ -10,6 +10,7 @@ import TopControls from './TopControls';
 import SettingsPanel from './SettingsPanel';
 import FullscreenButton from './FullscreenButton';
 
+console.log('[ColorSphere] component loaded');
 const ColorSphere = () => {
   const [text, setText] = useState('Hello World');
   const [mode, setMode] = useState<VisualizationMode>('sphere');
