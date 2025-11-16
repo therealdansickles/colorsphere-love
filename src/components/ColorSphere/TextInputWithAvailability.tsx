@@ -22,7 +22,7 @@ const presets = [
 ];
 
 const TextInputWithAvailability = ({ value, onChange }: TextInputProps) => {
-  const { authenticated } = usePrivy();
+  const { authenticated } = useSafePrivy();
   const [showPresets, setShowPresets] = useState(false);
   const [showRegistration, setShowRegistration] = useState(false);
   const [debouncedValue, setDebouncedValue] = useState(value);

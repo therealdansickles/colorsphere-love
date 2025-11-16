@@ -3,7 +3,7 @@ import { parseTextToWords } from '@/lib/cipher';
 import { VisualizationMode, VisualizationSettings } from './types';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import Header from './Header';
-import TextInputWithAvailability from './TextInputWithAvailability';
+import TextInputSimple from './TextInputSimple';
 import ThreeCanvas from './ThreeCanvas';
 import ModeSwitcher from './ModeSwitcher';
 import TopControls from './TopControls';
@@ -12,6 +12,7 @@ import FullscreenButton from './FullscreenButton';
 
 console.log('[ColorSphere] component loaded');
 const ColorSphere = () => {
+  console.log('[ColorSphere] rendering');
   const [text, setText] = useState('Hello World');
   const [mode, setMode] = useState<VisualizationMode>('sphere');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -79,7 +80,7 @@ const ColorSphere = () => {
   return (
     <div className="min-h-screen overflow-hidden relative flex flex-col items-center">
       <Header />
-      <TextInputWithAvailability value={text} onChange={setText} />
+      <TextInputSimple value={text} onChange={setText} />
       <ThreeCanvas
         text={text}
         mode={mode}
