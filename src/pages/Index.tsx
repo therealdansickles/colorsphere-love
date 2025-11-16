@@ -1,9 +1,12 @@
-import React from "react";
+import React, { useEffect } from "react";
 
 const Index = () => {
+  useEffect(() => {
+    console.log('[Index] Mounted');
+  }, []);
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <h1 className="text-4xl font-bold text-foreground">ColorSphere Loading...</h1>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'magenta' }}>
+      <h1 style={{ color: 'black', fontSize: 48 }}>DEBUG: Index mounted</h1>
     </div>
   );
 };
