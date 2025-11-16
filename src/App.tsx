@@ -7,11 +7,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import Index from './pages/Index';
-import NotFound from './pages/NotFound';
-import AdminLogin from './pages/AdminLogin';
-import AdminDashboard from './pages/AdminDashboard';
-import MyPhrases from './pages/MyPhrases';
-import AdminRoute from './components/AdminRoute';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60 * 1000 } },
@@ -24,13 +19,10 @@ const App = () => (
         <TooltipProvider>
           <Toaster />
           <Sonner />
+          <div style={{ padding: 12, color: '#0ff' }}>Provider baseline mounted</div>
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Index />} />
-              <Route path="/my-phrases" element={<MyPhrases />} />
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-              <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
         </TooltipProvider>
