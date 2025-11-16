@@ -18,6 +18,14 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				'display': ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
+				'body': ['Inter', 'system-ui', 'sans-serif'],
+			},
+			spacing: {
+				'128': '32rem',
+				'144': '36rem',
+			},
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
@@ -90,11 +98,21 @@ export default {
 					'0%, 100%': { backgroundPosition: '0% 50%' },
 					'50%': { backgroundPosition: '100% 50%' },
 				},
+				'gradient-drift': {
+					'0%, 100%': { backgroundPosition: '0% 50%' },
+					'50%': { backgroundPosition: '100% 50%' },
+				},
+				'breathing': {
+					'0%, 100%': { transform: 'scale(1)', opacity: '1' },
+					'50%': { transform: 'scale(1.02)', opacity: '0.95' },
+				},
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
-				'rainbow-shift': 'rainbow-shift 5s ease-in-out infinite',
+				'rainbow-shift': 'rainbow-shift 20s ease-in-out infinite',
+				'gradient-drift': 'gradient-drift 15s ease-in-out infinite',
+				'breathing': 'breathing 6s ease-in-out infinite',
 			},
 			backdropBlur: {
 				xs: '2px',

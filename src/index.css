@@ -6,14 +6,14 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 11%;
+    --background: 248 100% 99%;
+    --foreground: 220 15% 7%;
     
-    --card: 0 0% 96%;
-    --card-foreground: 0 0% 11%;
+    --card: 0 0% 98%;
+    --card-foreground: 220 15% 7%;
     
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 11%;
+    --popover-foreground: 220 15% 7%;
     
     --primary: 325 100% 50%;
     --primary-foreground: 0 0% 100%;
@@ -24,21 +24,30 @@
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 53%;
     
-    --accent: 325 100% 50%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 180 100% 50%;
+    --accent-foreground: 220 15% 7%;
     
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     
-    --border: 0 0% 0% / 0.1;
-    --input: 0 0% 0% / 0.03;
+    --border: 0 0% 0% / 0.08;
+    --input: 0 0% 0% / 0.05;
     --ring: 325 100% 50%;
     
-    --radius: 0.5rem;
+    --radius: 0.75rem;
     
     --text-tertiary: 0 0% 60%;
-    --button-bg: 0 0% 0% / 0.05;
+    --button-bg: 0 0% 0% / 0.04;
     --panel-bg: 0 0% 100% / 0.95;
+    
+    /* Canonical gradient colors */
+    --gradient-magenta: 325 100% 50%;
+    --gradient-orange: 30 100% 50%;
+    --gradient-yellow: 45 100% 50%;
+    --gradient-green: 120 100% 50%;
+    --gradient-cyan: 180 100% 50%;
+    --gradient-blue: 210 100% 50%;
+    --gradient-violet: 270 100% 50%;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -51,14 +60,14 @@
   }
 
   .dark {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 100%;
+    --background: 230 20% 3%;
+    --foreground: 0 0% 98%;
     
-    --card: 217 25% 10%;
-    --card-foreground: 0 0% 100%;
+    --card: 230 15% 8%;
+    --card-foreground: 0 0% 98%;
     
-    --popover: 217 25% 10%;
-    --popover-foreground: 0 0% 100%;
+    --popover: 230 15% 8%;
+    --popover-foreground: 0 0% 98%;
     
     --primary: 325 100% 50%;
     --primary-foreground: 0 0% 100%;
@@ -66,22 +75,31 @@
     --secondary: 210 100% 50%;
     --secondary-foreground: 0 0% 100%;
     
-    --muted: 0 0% 20%;
-    --muted-foreground: 0 0% 63%;
+    --muted: 0 0% 18%;
+    --muted-foreground: 0 0% 65%;
     
-    --accent: 325 100% 50%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 180 100% 50%;
+    --accent-foreground: 0 0% 98%;
     
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     
-    --border: 0 0% 100% / 0.1;
-    --input: 0 0% 100% / 0.03;
+    --border: 0 0% 100% / 0.08;
+    --input: 0 0% 100% / 0.05;
     --ring: 325 100% 50%;
     
-    --text-tertiary: 0 0% 40%;
-    --button-bg: 0 0% 100% / 0.05;
-    --panel-bg: 217 20% 6% / 0.95;
+    --text-tertiary: 0 0% 45%;
+    --button-bg: 0 0% 100% / 0.06;
+    --panel-bg: 230 20% 5% / 0.95;
+    
+    /* Canonical gradient colors (same as light mode) */
+    --gradient-magenta: 325 100% 50%;
+    --gradient-orange: 30 100% 50%;
+    --gradient-yellow: 45 100% 50%;
+    --gradient-green: 120 100% 50%;
+    --gradient-cyan: 180 100% 50%;
+    --gradient-blue: 210 100% 50%;
+    --gradient-violet: 270 100% 50%;
 
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
@@ -99,13 +117,63 @@
     @apply border-border;
   }
   body {
-    background: linear-gradient(135deg, hsl(var(--background)), hsl(var(--card)));
     color: hsl(var(--foreground));
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  }
+  
+  body:not(.dark) {
+    background: hsl(var(--background));
+  }
+  
+  .dark body {
+    background: linear-gradient(180deg, hsl(230 20% 3%), hsl(230 15% 5%));
+    position: relative;
+  }
+  
+  .dark body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 0%, hsl(230 20% 2% / 0.6) 100%);
+    pointer-events: none;
+    z-index: 0;
   }
 }
 
 @layer utilities {
+  /* Canonical gradient - warm to cool */
+  .gradient-canonical {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--gradient-magenta)) 0%,
+      hsl(var(--gradient-orange)) 16.66%,
+      hsl(var(--gradient-yellow)) 33.33%,
+      hsl(var(--gradient-green)) 50%,
+      hsl(var(--gradient-cyan)) 66.66%,
+      hsl(var(--gradient-blue)) 83.33%,
+      hsl(var(--gradient-violet)) 100%
+    );
+    background-size: 200% 100%;
+  }
+  
+  .gradient-canonical-text {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--gradient-magenta)) 0%,
+      hsl(var(--gradient-orange)) 16.66%,
+      hsl(var(--gradient-yellow)) 33.33%,
+      hsl(var(--gradient-green)) 50%,
+      hsl(var(--gradient-cyan)) 66.66%,
+      hsl(var(--gradient-blue)) 83.33%,
+      hsl(var(--gradient-violet)) 100%
+    );
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradient-drift 20s ease-in-out infinite;
+  }
+  
   .gradient-primary {
     background: linear-gradient(90deg, hsl(325 100% 50%) 0%, hsl(210 100% 50%) 100%);
   }
@@ -118,9 +186,32 @@
     -webkit-text-fill-color: transparent;
     animation: rainbow-shift 5s ease-in-out infinite;
   }
+  
+  /* Glass panel utilities */
+  .glass-panel {
+    background: hsl(var(--panel-bg));
+    backdrop-filter: blur(12px);
+    border: 1px solid hsl(var(--border));
+  }
+  
+  .glass-panel-subtle {
+    background: hsl(0 0% 100% / 0.03);
+    backdrop-filter: blur(24px);
+    border: 1px solid hsl(0 0% 100% / 0.05);
+  }
+  
+  .dark .glass-panel-subtle {
+    background: hsl(0 0% 100% / 0.04);
+    border: 1px solid hsl(0 0% 100% / 0.06);
+  }
 }
 
 @keyframes rainbow-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes gradient-drift {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }

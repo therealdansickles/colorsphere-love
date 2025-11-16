@@ -14,20 +14,22 @@ const ModeSwitcher = ({ currentMode, onModeChange }: ModeSwitcherProps) => {
   ];
 
   return (
-    <div className="absolute bottom-8 sm:bottom-12 left-1/2 -translate-x-1/2 flex gap-0.5 sm:gap-1 bg-[hsl(var(--button-bg))] p-0.5 sm:p-1 rounded-full backdrop-blur-3xl z-10">
+    <div className="absolute bottom-8 sm:bottom-12 left-1/2 -translate-x-1/2 flex gap-1 glass-panel-subtle p-1.5 rounded-full backdrop-blur-xl z-10">
       {modes.map(({ value, label }) => (
-        <Button
+        <button
           key={value}
           onClick={() => onModeChange(value)}
-          className={`px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 min-h-[44px] rounded-full text-xs sm:text-sm font-normal transition-all touch-manipulation ${
+          className={`relative px-4 sm:px-6 md:px-8 py-2.5 sm:py-3 min-h-[44px] rounded-full text-xs sm:text-sm font-medium transition-all duration-300 touch-manipulation ${
             currentMode === value
-              ? 'gradient-primary text-white'
-              : 'bg-transparent text-muted-foreground hover:text-foreground hover:bg-transparent'
+              ? 'text-white scale-105'
+              : 'text-muted-foreground hover:text-foreground hover:scale-105'
           }`}
-          variant="ghost"
         >
-          {label}
-        </Button>
+          {currentMode === value && (
+            <div className="absolute inset-0 gradient-canonical animate-gradient-drift rounded-full -z-10" />
+          )}
+          <span className="relative z-10">{label}</span>
+        </button>
       ))}
     </div>
   );
