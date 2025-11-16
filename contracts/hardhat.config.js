@@ -1,7 +1,6 @@
 /**
  * @type import('hardhat/config').HardhatUserConfig
  */
-require('@nomiclabs/hardhat-waffle');
 require('@nomicfoundation/hardhat-toolbox');
 
 // Load environment variables from .env (optional)
