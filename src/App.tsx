@@ -8,8 +8,6 @@ import { ThemeProvider } from "next-themes";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { WagmiProvider } from 'wagmi';
 import { wagmiConfig } from './lib/web3/wagmi-config';
-import { PrivyProvider } from '@privy-io/react-auth';
-import { privyConfig } from './lib/web3/privy-config';
 import Index from './pages/Index';
 
 const queryClient = new QueryClient({
