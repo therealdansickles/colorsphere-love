@@ -2,13 +2,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isContractsConfigured, getContractStatus } from '@/lib/contracts/isDeployed';
-import { useSafePrivy } from '@/components/Web3/useSafePrivy';
-import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 
 export default function MintLab() {
   const [phrase, setPhrase] = useState('');
   const contractsReady = isContractsConfigured();
-  const { ready: privyReady, authenticated } = useSafePrivy();
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-background">

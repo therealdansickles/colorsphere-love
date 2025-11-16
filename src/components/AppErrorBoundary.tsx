@@ -23,6 +23,7 @@ export class AppErrorBoundary extends React.Component<Props, State> {
           <pre className="text-xs text-muted-foreground whitespace-pre-wrap text-left max-w-xl mx-auto overflow-auto">
             {String(this.state.error)}
           </pre>
+          <a href="/" className="text-primary underline block mt-4">Return Home</a>
         </div>
       );
     }
