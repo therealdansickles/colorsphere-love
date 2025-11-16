@@ -45,3 +45,23 @@ export function parseTextToWords(text: string): Array<{ text: string; type: stri
     type: 'word'
   }));
 }
+
+/**
+ * Hash a phrase to get its unique identifier (keccak256)
+ * This matches the smart contract's phrase ID generation
+ */
+export function hashPhrase(phrase: string): string {
+  // Simple hash for now - will use proper keccak256 when web3 utils are available
+  // For now, return a placeholder that shows the concept
+  const encoder = new TextEncoder();
+  const data = encoder.encode(phrase.toLowerCase());
+  
+  // Create a simple hash (this will be replaced with proper keccak256)
+  let hash = '0x';
+  for (let i = 0; i < 32; i++) {
+    const byte = data[i % data.length] ^ (i * 7);
+    hash += byte.toString(16).padStart(2, '0');
+  }
+  
+  return hash;
+}
