@@ -3,7 +3,7 @@ import { parseTextToWords } from '@/lib/cipher';
 import { VisualizationMode, VisualizationSettings } from './types';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import Header from './Header';
-import TextInputSimple from './TextInputSimple';
+import TextInputWithAvailability from './TextInputWithAvailability';
 import ThreeCanvas from './ThreeCanvas';
 import ModeSwitcher from './ModeSwitcher';
 import TopControls from './TopControls';
@@ -80,7 +80,7 @@ const ColorSphere = () => {
   return (
     <div className="min-h-screen overflow-hidden relative flex flex-col items-center">
       <Header />
-      <TextInputSimple value={text} onChange={setText} />
+      <TextInputWithAvailability value={text} onChange={setText} />
       <ThreeCanvas
         text={text}
         mode={mode}

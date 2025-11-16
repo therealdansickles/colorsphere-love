@@ -8,6 +8,8 @@ import { ThemeProvider } from "next-themes";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { WagmiProvider } from 'wagmi';
 import { wagmiConfig } from './lib/web3/wagmi-config';
+import { PrivyProvider } from '@privy-io/react-auth';
+import { privyConfig } from './lib/web3/privy-config';
 import Index from './pages/Index';
 
 const queryClient = new QueryClient({
@@ -22,13 +24,15 @@ const App = () => (
           <Toaster />
           <Sonner />
           <div style={{ padding: 12, color: '#0ff' }}>Provider baseline mounted</div>
-          <WagmiProvider config={wagmiConfig}>
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<Index />} />
-              </Routes>
-            </BrowserRouter>
-          </WagmiProvider>
+          <PrivyProvider appId={privyConfig.appId} config={privyConfig.config}>
+            <WagmiProvider config={wagmiConfig}>
+              <BrowserRouter>
+                <Routes>
+                  <Route path="/" element={<Index />} />
+                </Routes>
+              </BrowserRouter>
+            </WagmiProvider>
+          </PrivyProvider>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>
