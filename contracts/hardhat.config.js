@@ -16,9 +16,9 @@ module.exports = {
       }
     }
   },
-  // Point Hardhat to use this directory for Solidity sources
+  // Use default Hardhat paths
   paths: {
-    sources: './src',
+    sources: './contracts',
     artifacts: './artifacts',
     cache: './cache',
   },
