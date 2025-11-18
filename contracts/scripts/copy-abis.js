@@ -15,7 +15,7 @@ const contracts = [
   'SoulboundColorsphere'
 ];
 
-const artifactsDir = path.join(__dirname, '../../artifacts/contracts');
+const artifactsDir = path.join(__dirname, '../artifacts/contracts');
 const abiDir = path.join(__dirname, '../../src/lib/contracts/abis');
 
 // Ensure ABI directory exists
