@@ -6,7 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { CheckCircle2, Clock, Loader2 } from 'lucide-react';
 import { useCommitToRegister, useRegisterPhrase } from '@/hooks/useColorsphereController';
 import { useWaitForTransactionReceipt, useAccount } from 'wagmi';
-import { keccak256, toBytes, formatEther } from 'viem';
+import { keccak256, toBytes, formatEther, encodeAbiParameters, parseAbiParameters } from 'viem';
 import { canonicalizePhrase } from '@/lib/web3/canonicalize';
 import { useToast } from '@/hooks/use-toast';
 import { useSaveCipher } from '@/hooks/useUserCiphers';
@@ -51,11 +51,17 @@ export default function RegistrationModal({
       const randomSecret = keccak256(toBytes(Math.random().toString()));
       setSecret(randomSecret);
 
-      // Generate commitment: keccak256(phraseId + owner + secret)
+      // Generate commitment: keccak256(abi.encode(phraseId, owner, secret))
+      // This must match the contract's makeCommitment function
       const canonical = canonicalizePhrase(phrase);
       const phraseId = keccak256(toBytes(canonical));
-      const commitmentData = phraseId + address.slice(2) + randomSecret.slice(2);
-      const commitmentHash = keccak256(toBytes(commitmentData));
+
+      // Use abi.encode to match Solidity's keccak256(abi.encode(...))
+      const encoded = encodeAbiParameters(
+        parseAbiParameters('bytes32, address, bytes32'),
+        [phraseId, address, randomSecret]
+      );
+      const commitmentHash = keccak256(encoded);
       setCommitment(commitmentHash);
     }
   }, [open, phrase, address, step]);
@@ -164,7 +170,7 @@ export default function RegistrationModal({
 
               <Button
                 onClick={handleCommit}
-                disabled={isCommitting || isCommitConfirming || !isConnected}
+                disabled={isCommitting || isCommitConfirming || !isConnected || !commitment}
                 className="w-full"
                 size="lg"
               >
@@ -172,6 +178,11 @@ export default function RegistrationModal({
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Committing...
+                  </>
+                ) : !commitment ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Preparing...
                   </>
                 ) : (
                   'Commit Transaction'
