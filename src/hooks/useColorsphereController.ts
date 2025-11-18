@@ -1,5 +1,4 @@
-import { useWallets } from '@privy-io/react-auth';
-import { useWriteContract } from 'wagmi';
+import { useWriteContract, useAccount } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
@@ -39,13 +38,11 @@ const CONTROLLER_ABI = [
 
 export function useCommitToRegister() {
   const { toast } = useToast();
-  const { wallets } = useWallets();
+  const { address, isConnected } = useAccount();
   const { writeContract, data: hash, isPending, error } = useWriteContract();
 
   const commit = async (commitment: `0x${string}`) => {
-    const activeWallet = wallets[0];
-    
-    if (!activeWallet) {
+    if (!isConnected || !address) {
       toast({
         title: 'Wallet Required',
         description: 'Please connect your wallet first',
@@ -61,7 +58,7 @@ export function useCommitToRegister() {
         functionName: 'commitToRegister',
         args: [commitment],
         chain: baseSepolia,
-        account: activeWallet.address as `0x${string}`,
+        account: address,
       });
     } catch (err) {
       console.error('Commit error:', err);
@@ -78,7 +75,7 @@ export function useCommitToRegister() {
 
 export function useRegisterPhrase() {
   const { toast } = useToast();
-  const { wallets } = useWallets();
+  const { address, isConnected } = useAccount();
   const { writeContract, data: hash, isPending, error } = useWriteContract();
 
   const register = async (
@@ -88,9 +85,7 @@ export function useRegisterPhrase() {
     secret: `0x${string}`,
     price: bigint
   ) => {
-    const activeWallet = wallets[0];
-    
-    if (!activeWallet) {
+    if (!isConnected || !address) {
       toast({
         title: 'Wallet Required',
         description: 'Please connect your wallet first',
@@ -107,7 +102,7 @@ export function useRegisterPhrase() {
         args: [phrase, owner, duration, secret],
         value: price,
         chain: baseSepolia,
-        account: activeWallet.address as `0x${string}`,
+        account: address,
       });
     } catch (err) {
       console.error('Register error:', err);
@@ -124,13 +119,11 @@ export function useRegisterPhrase() {
 
 export function useRenewPhrase() {
   const { toast } = useToast();
-  const { wallets } = useWallets();
+  const { address, isConnected } = useAccount();
   const { writeContract, data: hash, isPending, error } = useWriteContract();
 
   const renew = async (phraseId: `0x${string}`, duration: bigint, price: bigint) => {
-    const activeWallet = wallets[0];
-    
-    if (!activeWallet) {
+    if (!isConnected || !address) {
       toast({
         title: 'Wallet Required',
         description: 'Please connect your wallet first',
@@ -147,7 +140,7 @@ export function useRenewPhrase() {
         args: [phraseId, duration],
         value: price,
         chain: baseSepolia,
-        account: activeWallet.address as `0x${string}`,
+        account: address,
       });
     } catch (err) {
       console.error('Renew error:', err);
