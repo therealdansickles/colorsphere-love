@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
-import { usePrivy, useWallets } from '@privy-io/react-auth';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { CheckCircle2, Clock, Loader2 } from 'lucide-react';
 import { useCommitToRegister, useRegisterPhrase } from '@/hooks/useColorsphereController';
-import { useWaitForTransactionReceipt } from 'wagmi';
+import { useWaitForTransactionReceipt, useAccount } from 'wagmi';
 import { keccak256, toBytes, formatEther } from 'viem';
 import { canonicalizePhrase } from '@/lib/web3/canonicalize';
 import { useToast } from '@/hooks/use-toast';
@@ -28,8 +27,7 @@ export default function RegistrationModal({
   phrase,
   price,
 }: RegistrationModalProps) {
-  const { authenticated } = usePrivy();
-  const { wallets } = useWallets();
+  const { address, isConnected } = useAccount();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>('commit');
@@ -47,10 +45,8 @@ export default function RegistrationModal({
   const { isLoading: isRegisterConfirming, isSuccess: isRegisterSuccess } =
     useWaitForTransactionReceipt({ hash: registerHash });
 
-  const activeWallet = wallets[0];
-
   useEffect(() => {
-    if (open && step === 'commit') {
+    if (open && step === 'commit' && address) {
       // Generate random secret
       const randomSecret = keccak256(toBytes(Math.random().toString()));
       setSecret(randomSecret);
@@ -58,12 +54,11 @@ export default function RegistrationModal({
       // Generate commitment: keccak256(phraseId + owner + secret)
       const canonical = canonicalizePhrase(phrase);
       const phraseId = keccak256(toBytes(canonical));
-      const owner = activeWallet?.address || '0x';
-      const commitmentData = phraseId + owner.slice(2) + randomSecret.slice(2);
+      const commitmentData = phraseId + address.slice(2) + randomSecret.slice(2);
       const commitmentHash = keccak256(toBytes(commitmentData));
       setCommitment(commitmentHash);
     }
-  }, [open, phrase, activeWallet, step]);
+  }, [open, phrase, address, step]);
 
   useEffect(() => {
     if (isCommitSuccess) {
@@ -83,7 +78,7 @@ export default function RegistrationModal({
   }, [isCommitSuccess]);
 
   useEffect(() => {
-    if (isRegisterSuccess && registerHash && activeWallet?.address) {
+    if (isRegisterSuccess && registerHash && address) {
       // Save to database
       const canonical = canonicalizePhrase(phrase);
       const phraseHash = keccak256(toBytes(canonical));
@@ -92,7 +87,7 @@ export default function RegistrationModal({
       const expiryDate = new Date(Date.now() + duration * 1000);
 
       saveCipher({
-        wallet_address: activeWallet.address,
+        wallet_address: address,
         phrase,
         phrase_hash: phraseHash,
         colors: {
@@ -120,18 +115,18 @@ export default function RegistrationModal({
         });
       });
     }
-  }, [isRegisterSuccess, registerHash, phrase, price, activeWallet?.address, saveCipher, toast]);
+  }, [isRegisterSuccess, registerHash, phrase, price, address, saveCipher, toast]);
 
   const handleCommit = async () => {
-    if (!commitment || !authenticated) return;
+    if (!commitment || !isConnected) return;
     await commit(commitment);
   };
 
   const handleRegister = async () => {
-    if (!secret || !activeWallet?.address) return;
+    if (!secret || !address) return;
     const canonical = canonicalizePhrase(phrase);
     const duration = 31536000n; // 1 year in seconds
-    await register(canonical, activeWallet.address as `0x${string}`, duration, secret, price);
+    await register(canonical, address, duration, secret, price);
   };
 
   const handleClose = () => {
@@ -169,7 +164,7 @@ export default function RegistrationModal({
 
               <Button
                 onClick={handleCommit}
-                disabled={isCommitting || isCommitConfirming || !authenticated}
+                disabled={isCommitting || isCommitConfirming || !isConnected}
                 className="w-full"
                 size="lg"
               >
