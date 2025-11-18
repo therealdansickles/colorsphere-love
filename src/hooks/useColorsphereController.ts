@@ -2,39 +2,9 @@ import { useWriteContract, useAccount } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
+import ControllerABI from '@/lib/contracts/abis/ColorsphereController.json';
 
-// Placeholder ABI - will be replaced after contract compilation
-const CONTROLLER_ABI = [
-  {
-    name: 'commitToRegister',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [{ name: 'commitment', type: 'bytes32' }],
-    outputs: [],
-  },
-  {
-    name: 'register',
-    type: 'function',
-    stateMutability: 'payable',
-    inputs: [
-      { name: 'phrase', type: 'string' },
-      { name: 'owner', type: 'address' },
-      { name: 'duration', type: 'uint256' },
-      { name: 'secret', type: 'bytes32' },
-    ],
-    outputs: [],
-  },
-  {
-    name: 'renew',
-    type: 'function',
-    stateMutability: 'payable',
-    inputs: [
-      { name: 'phraseId', type: 'bytes32' },
-      { name: 'duration', type: 'uint256' },
-    ],
-    outputs: [],
-  },
-] as const;
+const CONTROLLER_ABI = ControllerABI as const;
 
 export function useCommitToRegister() {
   const { toast } = useToast();
@@ -55,7 +25,7 @@ export function useCommitToRegister() {
       writeContract({
         address: CONTRACT_ADDRESSES.baseSepolia.controller,
         abi: CONTROLLER_ABI,
-        functionName: 'commitToRegister',
+        functionName: 'commit',
         args: [commitment],
         chain: baseSepolia,
         account: address,
