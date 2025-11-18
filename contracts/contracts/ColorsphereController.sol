@@ -41,7 +41,7 @@ contract ColorsphereController is Ownable {
     event CommitmentConsumed(bytes32 indexed commitment);
     event FundsWithdrawn(address indexed to, uint256 amount);
 
-    constructor(ColorspherePhraseRegistry _registry, ColorspherePriceOracle _priceOracle) {
+    constructor(ColorspherePhraseRegistry _registry, ColorspherePriceOracle _priceOracle) Ownable(msg.sender) {
         registry = _registry;
         priceOracle = _priceOracle;
     }

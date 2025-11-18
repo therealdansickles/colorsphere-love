@@ -23,7 +23,7 @@ contract SoulboundColorsphere is ERC721, Ownable {
     /// @dev Track whether an address has minted its token.
     mapping(address => bool) private _minted;
 
-    constructor() ERC721("Colorsphere Soulbound", "CSBND") {}
+    constructor() ERC721("Colorsphere Soulbound", "CSBND") Ownable(msg.sender) {}
 
     /**
      * @notice Mint the caller's soulbound token.  Reverts if the caller has
@@ -48,11 +48,16 @@ contract SoulboundColorsphere is ERC721, Ownable {
     }
 
     /**
-     * @dev Override to disable transfers.  Always reverts.
+     * @dev Override _update to disable transfers.  Allows minting and burning but
+     *      reverts on transfers between addresses.
      */
-    function _transfer(address from, address to, uint256 tokenId) internal pure override {
-        from; to; tokenId; // silence unused warnings
-        revert("Soulbound token: non‑transferable");
+    function _update(address to, uint256 tokenId, address auth) internal override returns (address) {
+        address from = _ownerOf(tokenId);
+        // Allow minting (from == 0) and burning (to == 0), but block transfers
+        if (from != address(0) && to != address(0)) {
+            revert("Soulbound token: non-transferable");
+        }
+        return super._update(to, tokenId, auth);
     }
 
     /**

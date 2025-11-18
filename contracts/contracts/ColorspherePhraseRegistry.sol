@@ -47,7 +47,7 @@ contract ColorspherePhraseRegistry is ERC721, Ownable {
     event ControllerChanged(address indexed oldController, address indexed newController);
     event ReservedStatusChanged(bytes32 indexed phraseId, bool reserved);
 
-    constructor(address _controller) ERC721("Colorsphere Phrase", "CSPH") {
+    constructor(address _controller) ERC721("Colorsphere Phrase", "CSPH") Ownable(msg.sender) {
         require(_controller != address(0), "invalid controller");
         controller = _controller;
     }
@@ -88,11 +88,11 @@ contract ColorspherePhraseRegistry is ERC721, Ownable {
      */
     function register(bytes32 phraseId, address owner_, uint256 duration) external onlyController {
         require(owner_ != address(0), "invalid owner");
-        uint256 expiry = _expiries[phraseId];
-        require(expiry + GRACE_PERIOD < block.timestamp, "name not available");
+        uint256 currentExpiry = _expiries[phraseId];
+        require(currentExpiry + GRACE_PERIOD < block.timestamp, "name not available");
         // If the name is currently owned, burn it first.  This ensures the tokenId
         // can be reused without lingering approvals.
-        if (_exists(uint256(phraseId))) {
+        if (_ownerOf(uint256(phraseId)) != address(0)) {
             _burn(uint256(phraseId));
         }
         _mint(owner_, uint256(phraseId));
@@ -107,10 +107,10 @@ contract ColorspherePhraseRegistry is ERC721, Ownable {
      * @param duration Additional duration in seconds.
      */
     function renew(bytes32 phraseId, uint256 duration) external onlyController {
-        require(_exists(uint256(phraseId)), "not registered");
-        uint256 expiry = _expiries[phraseId];
-        require(expiry + GRACE_PERIOD >= block.timestamp, "not within renewal period");
-        uint256 newExpiry = expiry + duration;
+        require(_ownerOf(uint256(phraseId)) != address(0), "not registered");
+        uint256 currentExpiry = _expiries[phraseId];
+        require(currentExpiry + GRACE_PERIOD >= block.timestamp, "not within renewal period");
+        uint256 newExpiry = currentExpiry + duration;
         _expiries[phraseId] = newExpiry;
         emit NameRenewed(phraseId, newExpiry);
     }

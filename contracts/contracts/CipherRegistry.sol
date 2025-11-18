@@ -17,6 +17,8 @@ import "@openzeppelin/contracts/access/Ownable.sol";
  *         register a cipher with a unique ID, supply caps and fee settings.
  */
 contract CipherRegistry is Ownable {
+    constructor() Ownable(msg.sender) {}
+
     struct Cipher {
         uint32 id;                  // Unique identifier
         string name;                // Human‑readable name

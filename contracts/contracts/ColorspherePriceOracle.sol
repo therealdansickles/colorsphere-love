@@ -30,7 +30,7 @@ contract ColorspherePriceOracle is Ownable {
     event WordPricesUpdated(uint256[7] newPrices);
     event PhrasePriceUpdated(uint256 newPrice);
 
-    constructor(uint256[7] memory _wordPrices, uint256 _phrasePricePerSecond) {
+    constructor(uint256[7] memory _wordPrices, uint256 _phrasePricePerSecond) Ownable(msg.sender) {
         wordPrices = _wordPrices;
         phrasePricePerSecond = _phrasePricePerSecond;
     }
@@ -42,7 +42,7 @@ contract ColorspherePriceOracle is Ownable {
      */
     function setWordPrices(uint256[7] calldata _wordPrices) external onlyOwner {
         // ensure one‑letter names are not priced
-        require(_wordPrices[1] == 0, "one‑letter names are reserved");
+        require(_wordPrices[1] == 0, "one-letter names are reserved");
         wordPrices = _wordPrices;
         emit WordPricesUpdated(_wordPrices);
     }
