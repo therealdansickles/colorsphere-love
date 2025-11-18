@@ -47,24 +47,36 @@ export default function RegistrationModal({
 
   useEffect(() => {
     if (open && step === 'commit' && address) {
-      // Generate random secret
-      const randomSecret = keccak256(toBytes(Math.random().toString()));
-      setSecret(randomSecret);
+      try {
+        // Generate random secret
+        const randomBytes = new Uint8Array(32);
+        crypto.getRandomValues(randomBytes);
+        const randomSecret = keccak256(randomBytes) as `0x${string}`;
+        setSecret(randomSecret);
 
-      // Generate commitment: keccak256(abi.encode(phraseId, owner, secret))
-      // This must match the contract's makeCommitment function
-      const canonical = canonicalizePhrase(phrase);
-      const phraseId = keccak256(toBytes(canonical));
+        // Generate commitment: keccak256(abi.encode(phraseId, owner, secret))
+        // This must match the contract's makeCommitment function
+        const canonical = canonicalizePhrase(phrase);
+        const phraseId = keccak256(toBytes(canonical));
 
-      // Use abi.encode to match Solidity's keccak256(abi.encode(...))
-      const encoded = encodeAbiParameters(
-        parseAbiParameters('bytes32, address, bytes32'),
-        [phraseId, address, randomSecret]
-      );
-      const commitmentHash = keccak256(encoded);
-      setCommitment(commitmentHash);
+        // Use abi.encode to match Solidity's keccak256(abi.encode(...))
+        const encoded = encodeAbiParameters(
+          parseAbiParameters('bytes32, address, bytes32'),
+          [phraseId, address, randomSecret]
+        );
+        const commitmentHash = keccak256(encoded);
+        setCommitment(commitmentHash);
+        console.log('Commitment generated:', commitmentHash);
+      } catch (error) {
+        console.error('Error generating commitment:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to prepare commitment. Please try again.',
+          variant: 'destructive',
+        });
+      }
     }
-  }, [open, phrase, address, step]);
+  }, [open, phrase, address, step, toast]);
 
   useEffect(() => {
     if (isCommitSuccess) {
