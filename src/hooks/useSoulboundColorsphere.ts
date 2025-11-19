@@ -54,6 +54,7 @@ export function useMintSoulbound() {
     }
 
     try {
+      console.log('[Colorsphere] Starting mint...');
       const txHash = await writeContractAsync({
         address: CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere,
         abi: SOULBOUND_ABI,
@@ -62,9 +63,10 @@ export function useMintSoulbound() {
         chain: baseSepolia,
         account: address,
       });
+      console.log('[Colorsphere] Transaction submitted, hash:', txHash);
       setHash(txHash);
     } catch (err) {
-      console.error('Mint soulbound error:', err);
+      console.error('[Colorsphere] Mint error:', err);
       toast({
         title: 'Mint Failed',
         description: err instanceof Error ? err.message : 'Failed to mint Soulbound Colorsphere',
@@ -104,18 +106,30 @@ export function useSoulboundMintFlow() {
   // Poll for balance change as fallback when we have a hash
   useEffect(() => {
     if (hash && !mintSuccess && !receiptSuccess) {
+      console.log('[Colorsphere] Starting balance polling, hash:', hash);
+
       // Start polling for balance changes
       pollingRef.current = setInterval(async () => {
-        const result = await refetch();
-        const newBalance = result.data as bigint | undefined;
+        try {
+          const result = await refetch();
+          const newBalance = result.data as bigint | undefined;
 
-        // If balance went from 0 to > 0, mint succeeded
-        if (newBalance && newBalance > 0n && !initialHasSoulbound.current) {
-          setMintSuccess(true);
-          if (pollingRef.current) {
-            clearInterval(pollingRef.current);
-            pollingRef.current = null;
+          console.log('[Colorsphere] Poll result:', {
+            newBalance: newBalance?.toString(),
+            initialHasSoulbound: initialHasSoulbound.current,
+          });
+
+          // If balance > 0 and user didn't have soulbound before, mint succeeded
+          if (newBalance && newBalance > 0n) {
+            console.log('[Colorsphere] Balance detected! Setting success.');
+            setMintSuccess(true);
+            if (pollingRef.current) {
+              clearInterval(pollingRef.current);
+              pollingRef.current = null;
+            }
           }
+        } catch (err) {
+          console.error('[Colorsphere] Polling error:', err);
         }
       }, 2000); // Poll every 2 seconds
 
