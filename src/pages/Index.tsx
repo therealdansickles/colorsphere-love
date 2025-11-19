@@ -60,7 +60,7 @@ export default function Index() {
 
       {/* Main Content - Centered over sphere */}
       <main className="relative z-10 h-full flex flex-col items-center justify-center px-6">
-        <div className="text-center max-w-2xl space-y-6 slide-up">
+        <div className="text-center max-w-2xl space-y-8 slide-up">
 
           {/* Hero Text - overlaid on sphere */}
           <h2 className="text-5xl md:text-7xl font-light tracking-tighter">
@@ -74,6 +74,22 @@ export default function Index() {
             Lease words. Mint Artist Cyphers.<br />
             Build your eternal library.
           </p>
+
+          {/* Enter Button */}
+          <div className="pt-4">
+            <button
+              onClick={() => navigate(hasSoulbound ? '/mint' : '/soulbound')}
+              className="group relative px-8 py-4 bg-white text-black font-bold rounded-full overflow-hidden transition-all hover:scale-105"
+            >
+              <span className="relative z-10 flex items-center gap-2">
+                Enter
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </span>
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-purple-400 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300" />
+            </button>
+          </div>
         </div>
       </main>
     </div>
