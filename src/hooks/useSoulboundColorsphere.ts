@@ -84,34 +84,77 @@ export function useSoulboundMintFlow() {
   const { mint, hash, isPending: isMinting, error: mintError } = useMintSoulbound();
   const { toast } = useToast();
   const hasRefetched = useRef(false);
+  const [mintSuccess, setMintSuccess] = useState(false);
+  const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const initialHasSoulbound = useRef<boolean | null>(null);
 
-  const { isLoading: isConfirming, isSuccess, isError: isTxError } = useWaitForTransactionReceipt({
+  const { isLoading: isConfirming, isSuccess: receiptSuccess, isError: isTxError } = useWaitForTransactionReceipt({
     hash,
     chainId: baseSepolia.id,
-    pollingInterval: 1000, // Poll every second for faster detection
+    pollingInterval: 1000,
   });
 
-  // Refetch ownership status when mint succeeds (only once)
+  // Store initial soulbound status when mint starts
   useEffect(() => {
-    if (isSuccess && !hasRefetched.current) {
+    if (hash && initialHasSoulbound.current === null) {
+      initialHasSoulbound.current = hasSoulbound;
+    }
+  }, [hash, hasSoulbound]);
+
+  // Poll for balance change as fallback when we have a hash
+  useEffect(() => {
+    if (hash && !mintSuccess && !receiptSuccess) {
+      // Start polling for balance changes
+      pollingRef.current = setInterval(async () => {
+        const result = await refetch();
+        const newBalance = result.data as bigint | undefined;
+
+        // If balance went from 0 to > 0, mint succeeded
+        if (newBalance && newBalance > 0n && !initialHasSoulbound.current) {
+          setMintSuccess(true);
+          if (pollingRef.current) {
+            clearInterval(pollingRef.current);
+            pollingRef.current = null;
+          }
+        }
+      }, 2000); // Poll every 2 seconds
+
+      return () => {
+        if (pollingRef.current) {
+          clearInterval(pollingRef.current);
+          pollingRef.current = null;
+        }
+      };
+    }
+  }, [hash, mintSuccess, receiptSuccess, refetch]);
+
+  // Handle receipt success
+  useEffect(() => {
+    if (receiptSuccess && !hasRefetched.current) {
       hasRefetched.current = true;
+      setMintSuccess(true);
       refetch();
     }
-  }, [isSuccess, refetch]);
+  }, [receiptSuccess, refetch]);
 
-  // Reset the ref when a new transaction starts
+  // Reset state when a new transaction starts
   useEffect(() => {
     if (hash) {
       hasRefetched.current = false;
+      setMintSuccess(false);
+      initialHasSoulbound.current = null;
     }
   }, [hash]);
+
+  // Combined success state (either receipt or balance polling detected success)
+  const isSuccess = mintSuccess || receiptSuccess;
 
   return {
     hasSoulbound,
     isCheckingOwnership,
     mint,
     isMinting,
-    isConfirming,
+    isConfirming: hash ? (isConfirming && !isSuccess) : false,
     isSuccess,
     isTxError,
     mintError,
