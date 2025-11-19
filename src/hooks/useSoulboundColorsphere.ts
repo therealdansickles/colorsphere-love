@@ -60,8 +60,6 @@ export function useMintSoulbound() {
         abi: SOULBOUND_ABI,
         functionName: 'mint',
         args: [],
-        chain: baseSepolia,
-        account: address,
       });
       console.log('[Colorsphere] Transaction submitted, hash:', txHash);
       setHash(txHash);
