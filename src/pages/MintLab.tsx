@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { isContractsConfigured } from '@/lib/contracts/isDeployed';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
@@ -11,16 +11,18 @@ import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { hashPhrase } from '@/lib/cipher';
 import { formatEther } from 'viem';
-import { Loader2, Lock, Search, Plus } from 'lucide-react';
+import { Loader2, Lock, Search, Plus, Layers, Compass } from 'lucide-react';
 import { useAccount } from 'wagmi';
 import { differenceInDays } from 'date-fns';
 
-// Duration options in seconds
+// Duration options in seconds with ENS-style pricing multipliers
 const DURATION_OPTIONS = [
-  { label: '1 Year', value: '31536000', years: 1 },
-  { label: '2 Years', value: '63072000', years: 2 },
-  { label: '3 Years', value: '94608000', years: 3 },
-  { label: '5 Years', value: '157680000', years: 5 },
+  { label: '1 Year', value: '31536000', years: 1, discount: 0 },
+  { label: '2 Years', value: '63072000', years: 2, discount: 5 },
+  { label: '3 Years', value: '94608000', years: 3, discount: 10 },
+  { label: '5 Years', value: '157680000', years: 5, discount: 15 },
+  { label: '7 Years', value: '220752000', years: 7, discount: 20 },
+  { label: '10 Years', value: '315360000', years: 10, discount: 25 },
 ];
 
 export default function MintLab() {
@@ -29,6 +31,7 @@ export default function MintLab() {
   const [phrase, setPhrase] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [durationSeconds, setDurationSeconds] = useState('31536000');
+  const [visualMode, setVisualMode] = useState<'sphere' | 'token' | 'mandala'>('sphere');
   const contractsReady = isContractsConfigured();
   const { ready: privyReady, authenticated } = useSafePrivy();
 
@@ -67,25 +70,47 @@ export default function MintLab() {
     <div className="h-screen w-screen relative overflow-hidden bg-[#050505]">
 
       {/* Full-screen 3D Background */}
-      <ImmersiveBackground seed={phrase || 'colorsphere'} shape="sphere" />
+      <ImmersiveBackground seed={phrase || 'colorsphere'} shape={visualMode} />
 
       {/* Header */}
       <header className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-20">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 border border-white/30 rounded-full flex items-center justify-center">
-            <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
-          </div>
-          <h1 className="text-lg font-bold tracking-widest uppercase">
-            Colorsphere
-          </h1>
+        <div className="flex items-center gap-6">
+          <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <div className="w-8 h-8 border border-white/30 rounded-full flex items-center justify-center">
+              <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+            </div>
+            <h1 className="text-lg font-bold tracking-widest uppercase">
+              Colorsphere
+            </h1>
+          </Link>
+
+          {/* Navigation Links */}
+          <nav className="hidden sm:flex items-center gap-4">
+            <Link
+              to="/explore"
+              className="flex items-center gap-1.5 text-xs font-mono text-gray-400 hover:text-white transition-colors"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              Explore
+            </Link>
+            <Link
+              to="/my-phrases"
+              className="flex items-center gap-1.5 text-xs font-mono text-gray-400 hover:text-white transition-colors"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              My Ciphers
+            </Link>
+          </nav>
         </div>
 
         {/* Wallet Status */}
-        {address && (
-          <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
-            <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {address && (
+            <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
+              <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Main Content */}
@@ -135,7 +160,46 @@ export default function MintLab() {
                 <label className="text-xs font-mono text-blue-400 uppercase tracking-widest">
                   Colorsphere Marketplace
                 </label>
-                <span className="text-[10px] text-gray-500 font-mono">ENS-STYLE LEASING</span>
+
+                {/* Mode Switcher */}
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setVisualMode('sphere')}
+                    className={`p-1.5 rounded transition-all ${
+                      visualMode === 'sphere' ? 'bg-blue-500/20 text-blue-400' : 'text-gray-500 hover:text-white'
+                    }`}
+                    title="Sphere"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M2 12h20" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setVisualMode('token')}
+                    className={`p-1.5 rounded transition-all ${
+                      visualMode === 'token' ? 'bg-purple-500/20 text-purple-400' : 'text-gray-500 hover:text-white'
+                    }`}
+                    title="Token"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <circle cx="12" cy="12" r="4" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setVisualMode('mandala')}
+                    className={`p-1.5 rounded transition-all ${
+                      visualMode === 'mandala' ? 'bg-green-500/20 text-green-400' : 'text-gray-500 hover:text-white'
+                    }`}
+                    title="Mandala"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2v20M2 12h20" />
+                    </svg>
+                  </button>
+                </div>
               </div>
               <div className="glass-panel rounded-2xl p-2 flex items-center gap-2 neon-border transition-all">
                 <div className="pl-4 text-gray-500 font-mono text-sm">WORD:</div>
@@ -158,34 +222,66 @@ export default function MintLab() {
 
               {/* Action Bar */}
               {phrase.trim() && (
-                <div className="flex justify-between items-center px-2 h-8">
-                  <div className="text-xs text-gray-500 font-mono flex gap-4">
-                    {isPriceLoading || isAvailabilityLoading ? (
-                      <span>Checking...</span>
-                    ) : (
-                      <>
+                <div className="space-y-3 mt-2">
+                  {/* Status and Duration Selector Row */}
+                  <div className="flex justify-between items-center px-2">
+                    <div className="text-xs text-gray-500 font-mono">
+                      {isPriceLoading || isAvailabilityLoading ? (
+                        <span>Checking...</span>
+                      ) : (
                         <span>
                           STATUS: <span className={isAvailable ? 'text-green-400' : 'text-orange-400'}>
                             {isAvailable ? 'AVAILABLE' : 'TAKEN'}
                           </span>
                         </span>
-                        {price && (
-                          <span>
-                            LEASE: <span className="text-white">{formatEther(price)} ETH / YR</span>
-                          </span>
-                        )}
-                      </>
+                      )}
+                    </div>
+
+                    {/* Duration Selector */}
+                    {isAvailable && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-gray-500 font-mono">DURATION:</span>
+                        <select
+                          value={durationSeconds}
+                          onChange={(e) => setDurationSeconds(e.target.value)}
+                          className="bg-black/40 border border-white/20 rounded px-2 py-1 text-xs font-mono text-white focus:border-blue-400 focus:outline-none"
+                        >
+                          {DURATION_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label} {option.discount > 0 && `(-${option.discount}%)`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     )}
                   </div>
-                  {isAvailable && contractsReady && (
-                    <button
-                      onClick={handleMintClick}
-                      disabled={!price || isPriceLoading}
-                      className="font-mono text-[10px] border border-white/20 px-4 py-2 rounded hover:bg-white hover:text-black transition-all uppercase disabled:opacity-50"
-                    >
-                      [ Lease "{phrase.toUpperCase()}" ]
-                    </button>
-                  )}
+
+                  {/* Price and Lease Button Row */}
+                  <div className="flex justify-between items-center px-2">
+                    <div className="text-xs text-gray-500 font-mono">
+                      {price && (
+                        <span>
+                          TOTAL: <span className="text-white">{formatEther(price)} ETH</span>
+                          {(() => {
+                            const option = DURATION_OPTIONS.find(o => o.value === durationSeconds);
+                            if (option && option.discount > 0) {
+                              return <span className="text-green-400 ml-2">({option.discount}% OFF)</span>;
+                            }
+                            return null;
+                          })()}
+                        </span>
+                      )}
+                    </div>
+                    {isAvailable && contractsReady && (
+                      <button
+                        onClick={handleMintClick}
+                        disabled={!price || isPriceLoading}
+                        className="font-mono text-[10px] border border-white/20 px-4 py-2 rounded hover:bg-white hover:text-black transition-all uppercase disabled:opacity-50"
+                      >
+                        [ Lease "{phrase.toUpperCase()}" ]
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

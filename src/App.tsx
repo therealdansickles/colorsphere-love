@@ -15,6 +15,11 @@ import SoulboundMint from './pages/SoulboundMint';
 import MintLab from './pages/MintLab';
 import MyPhrases from './pages/MyPhrases';
 import Explore from './pages/Explore';
+import AdminLogin from './pages/AdminLogin';
+import AdminDashboard from './pages/AdminDashboard';
+import Smoke from './pages/Smoke';
+import NotFound from './pages/NotFound';
+import AdminRoute from './components/AdminRoute';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60 * 1000 } },
@@ -36,6 +41,10 @@ const App = () => (
                   <Route path="/mint" element={<MintLab />} />
                   <Route path="/my-phrases" element={<MyPhrases />} />
                   <Route path="/explore" element={<Explore />} />
+                  <Route path="/admin/login" element={<AdminLogin />} />
+                  <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+                  <Route path="/smoke" element={<Smoke />} />
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </BrowserRouter>
             </TooltipProvider>

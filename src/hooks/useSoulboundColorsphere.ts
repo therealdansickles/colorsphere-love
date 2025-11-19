@@ -2,6 +2,7 @@ import { useReadContract, useWriteContract, useAccount, useWaitForTransactionRec
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
+import { useEffect, useRef } from 'react';
 import SoulboundABI from '@/lib/contracts/abis/SoulboundColorsphere.json';
 
 const SOULBOUND_ABI = SoulboundABI as const;
@@ -80,13 +81,24 @@ export function useSoulboundMintFlow() {
   const { hasSoulbound, isLoading: isCheckingOwnership, refetch } = useHasSoulbound();
   const { mint, hash, isPending: isMinting, error: mintError } = useMintSoulbound();
   const { toast } = useToast();
+  const hasRefetched = useRef(false);
 
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
-  // Show success toast and refetch when mint succeeds
-  if (isSuccess) {
-    refetch();
-  }
+  // Refetch ownership status when mint succeeds (only once)
+  useEffect(() => {
+    if (isSuccess && !hasRefetched.current) {
+      hasRefetched.current = true;
+      refetch();
+    }
+  }, [isSuccess, refetch]);
+
+  // Reset the ref when a new transaction starts
+  useEffect(() => {
+    if (hash) {
+      hasRefetched.current = false;
+    }
+  }, [hash]);
 
   return {
     hasSoulbound,

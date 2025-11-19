@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Lock, Loader2, CheckCircle2 } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Lock, Loader2, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { useAccount } from 'wagmi';
 import { useSoulboundMintFlow } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
@@ -56,13 +56,22 @@ export default function SoulboundMint() {
 
       {/* Header */}
       <header className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-20">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 border border-white/30 rounded-full flex items-center justify-center">
-            <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+        <div className="flex items-center gap-4">
+          <Link
+            to="/"
+            className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="text-xs font-mono hidden sm:inline">Back</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 border border-white/30 rounded-full flex items-center justify-center">
+              <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+            </div>
+            <h1 className="text-lg font-bold tracking-widest uppercase">
+              Colorsphere
+            </h1>
           </div>
-          <h1 className="text-lg font-bold tracking-widest uppercase">
-            Colorsphere
-          </h1>
         </div>
 
         {/* Wallet Status */}
@@ -133,51 +142,82 @@ export default function SoulboundMint() {
           </div>
         </div>
 
-        {/* Visualization Toggles */}
-        <div className="flex justify-center gap-2 mt-6">
-          <button
-            onClick={() => setVisualMode('sphere')}
-            className={`p-3 rounded-full border transition-all ${
-              visualMode === 'sphere'
-                ? 'bg-white text-black border-white'
-                : 'bg-black/40 text-white border-white/20 hover:border-white'
-            }`}
-            title="Sphere View"
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M2 12h20" />
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            </svg>
-          </button>
-          <button
-            onClick={() => setVisualMode('token')}
-            className={`p-3 rounded-full border transition-all ${
-              visualMode === 'token'
-                ? 'bg-white text-black border-white'
-                : 'bg-black/40 text-white border-white/20 hover:border-white'
-            }`}
-            title="Token View"
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <circle cx="12" cy="12" r="4" />
-            </svg>
-          </button>
-          <button
-            onClick={() => setVisualMode('mandala')}
-            className={`p-3 rounded-full border transition-all ${
-              visualMode === 'mandala'
-                ? 'bg-white text-black border-white'
-                : 'bg-black/40 text-white border-white/20 hover:border-white'
-            }`}
-            title="Mandala View"
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
-            </svg>
-          </button>
+        {/* 3-Mode Preview Grid */}
+        <div className="mt-6 space-y-3">
+          <div className="text-[10px] font-mono text-gray-500 text-center uppercase tracking-widest">
+            Preview Your Identity in 3 Modes
+          </div>
+          <div className="flex justify-center gap-3">
+            {/* Sphere Preview */}
+            <button
+              onClick={() => setVisualMode('sphere')}
+              className={`relative group flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
+                visualMode === 'sphere'
+                  ? 'bg-white/10 border-white scale-105'
+                  : 'bg-black/40 border-white/20 hover:border-white/50 hover:bg-black/60'
+              }`}
+            >
+              <div className="w-12 h-12 rounded-lg overflow-hidden bg-black/40">
+                <svg className="w-full h-full p-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <circle cx="12" cy="12" r="10" className={visualMode === 'sphere' ? 'stroke-blue-400' : 'stroke-gray-400'} />
+                  <path d="M2 12h20" className={visualMode === 'sphere' ? 'stroke-blue-400' : 'stroke-gray-400'} />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" className={visualMode === 'sphere' ? 'stroke-blue-400' : 'stroke-gray-400'} />
+                </svg>
+              </div>
+              <span className={`text-[10px] font-mono ${visualMode === 'sphere' ? 'text-white' : 'text-gray-500'}`}>
+                Sphere
+              </span>
+              {visualMode === 'sphere' && (
+                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-blue-400 rounded-full" />
+              )}
+            </button>
+
+            {/* Token Preview */}
+            <button
+              onClick={() => setVisualMode('token')}
+              className={`relative group flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
+                visualMode === 'token'
+                  ? 'bg-white/10 border-white scale-105'
+                  : 'bg-black/40 border-white/20 hover:border-white/50 hover:bg-black/60'
+              }`}
+            >
+              <div className="w-12 h-12 rounded-lg overflow-hidden bg-black/40">
+                <svg className="w-full h-full p-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <circle cx="12" cy="12" r="10" className={visualMode === 'token' ? 'stroke-purple-400' : 'stroke-gray-400'} />
+                  <circle cx="12" cy="12" r="4" className={visualMode === 'token' ? 'stroke-purple-400' : 'stroke-gray-400'} />
+                </svg>
+              </div>
+              <span className={`text-[10px] font-mono ${visualMode === 'token' ? 'text-white' : 'text-gray-500'}`}>
+                Token
+              </span>
+              {visualMode === 'token' && (
+                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-purple-400 rounded-full" />
+              )}
+            </button>
+
+            {/* Mandala Preview */}
+            <button
+              onClick={() => setVisualMode('mandala')}
+              className={`relative group flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
+                visualMode === 'mandala'
+                  ? 'bg-white/10 border-white scale-105'
+                  : 'bg-black/40 border-white/20 hover:border-white/50 hover:bg-black/60'
+              }`}
+            >
+              <div className="w-12 h-12 rounded-lg overflow-hidden bg-black/40">
+                <svg className="w-full h-full p-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <circle cx="12" cy="12" r="10" className={visualMode === 'mandala' ? 'stroke-green-400' : 'stroke-gray-400'} />
+                  <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" className={visualMode === 'mandala' ? 'stroke-green-400' : 'stroke-gray-400'} />
+                </svg>
+              </div>
+              <span className={`text-[10px] font-mono ${visualMode === 'mandala' ? 'text-white' : 'text-gray-500'}`}>
+                Mandala
+              </span>
+              {visualMode === 'mandala' && (
+                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-green-400 rounded-full" />
+              )}
+            </button>
+          </div>
         </div>
       </main>
     </div>
