@@ -83,7 +83,7 @@ export function useSoulboundMintFlow() {
   const { toast } = useToast();
   const hasRefetched = useRef(false);
 
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
+  const { isLoading: isConfirming, isSuccess, isError: isTxError } = useWaitForTransactionReceipt({ hash });
 
   // Refetch ownership status when mint succeeds (only once)
   useEffect(() => {
@@ -107,6 +107,7 @@ export function useSoulboundMintFlow() {
     isMinting,
     isConfirming,
     isSuccess,
+    isTxError,
     mintError,
     txHash: hash,
   };

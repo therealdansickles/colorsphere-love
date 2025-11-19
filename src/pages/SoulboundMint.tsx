@@ -14,6 +14,7 @@ export default function SoulboundMint() {
   const { address } = useAccount();
   const { ready: privyReady, authenticated } = useSafePrivy();
   const [visualMode, setVisualMode] = useState<'sphere' | 'token' | 'mandala'>('sphere');
+  const [hasStartedMint, setHasStartedMint] = useState(false);
 
   const {
     hasSoulbound,
@@ -22,7 +23,21 @@ export default function SoulboundMint() {
     isMinting,
     isConfirming,
     isSuccess,
+    isTxError,
+    mintError,
   } = useSoulboundMintFlow();
+
+  // Handle transaction errors
+  useEffect(() => {
+    if (isTxError || mintError) {
+      setHasStartedMint(false);
+      toast({
+        title: 'Mint Failed',
+        description: mintError?.message || 'Transaction failed. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  }, [isTxError, mintError, toast]);
 
   // Show success toast and redirect when mint succeeds
   useEffect(() => {
@@ -38,15 +53,17 @@ export default function SoulboundMint() {
   }, [isSuccess, toast, navigate]);
 
   const handleMint = async () => {
+    setHasStartedMint(true);
     await mint();
   };
 
   // If user already has soulbound, redirect to mint lab
+  // But only if they haven't just started minting (to allow success state to show)
   useEffect(() => {
-    if (hasSoulbound && !isCheckingOwnership) {
+    if (hasSoulbound && !isCheckingOwnership && !hasStartedMint && !isSuccess) {
       navigate('/mint');
     }
-  }, [hasSoulbound, isCheckingOwnership, navigate]);
+  }, [hasSoulbound, isCheckingOwnership, hasStartedMint, isSuccess, navigate]);
 
   return (
     <div className="h-screen w-screen relative overflow-hidden bg-[#050505]">
