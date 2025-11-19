@@ -1,9 +1,11 @@
 import { useReadContract, useWriteContract, useAccount, useWaitForTransactionReceipt } from 'wagmi';
+import { readContract } from 'wagmi/actions';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useRef, useState } from 'react';
 import SoulboundABI from '@/lib/contracts/abis/SoulboundColorsphere.json';
+import { wagmiConfig } from '@/lib/web3/wagmi-config';
 
 const SOULBOUND_ABI = SoulboundABI as const;
 
@@ -102,23 +104,28 @@ export function useSoulboundMintFlow() {
   }, [hash, hasSoulbound]);
 
   // Poll for balance change as fallback when we have a hash
+  // Use readContract directly to bypass caching
+  const { address } = useAccount();
+
   useEffect(() => {
-    if (hash && !mintSuccess && !receiptSuccess) {
+    if (hash && !mintSuccess && !receiptSuccess && address) {
       console.log('[Colorsphere] Starting balance polling, hash:', hash);
 
-      // Start polling for balance changes
+      // Start polling for balance changes using direct blockchain query
       pollingRef.current = setInterval(async () => {
         try {
-          const result = await refetch();
-          const newBalance = result.data as bigint | undefined;
-
-          console.log('[Colorsphere] Poll result:', {
-            newBalance: newBalance?.toString(),
-            initialHasSoulbound: initialHasSoulbound.current,
+          // Query blockchain directly, bypassing wagmi cache
+          const balance = await readContract(wagmiConfig, {
+            address: CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere,
+            abi: SOULBOUND_ABI,
+            functionName: 'balanceOf',
+            args: [address],
           });
 
-          // If balance > 0 and user didn't have soulbound before, mint succeeded
-          if (newBalance && newBalance > 0n) {
+          console.log('[Colorsphere] Poll result - balance:', balance?.toString());
+
+          // If balance > 0, mint succeeded
+          if (balance && (balance as bigint) > 0n) {
             console.log('[Colorsphere] Balance detected! Setting success.');
             setMintSuccess(true);
             if (pollingRef.current) {
@@ -138,7 +145,7 @@ export function useSoulboundMintFlow() {
         }
       };
     }
-  }, [hash, mintSuccess, receiptSuccess, refetch]);
+  }, [hash, mintSuccess, receiptSuccess, address]);
 
   // Handle receipt success
   useEffect(() => {
