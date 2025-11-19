@@ -1,11 +1,9 @@
 import { useReadContract, useWriteContract, useAccount, useWaitForTransactionReceipt } from 'wagmi';
-import { readContract } from 'wagmi/actions';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useRef, useState } from 'react';
 import SoulboundABI from '@/lib/contracts/abis/SoulboundColorsphere.json';
-import { wagmiConfig } from '@/lib/web3/wagmi-config';
 
 const SOULBOUND_ABI = SoulboundABI as const;
 
@@ -114,25 +112,20 @@ export function useSoulboundMintFlow() {
   }, [hash, hasSoulbound]);
 
   // Poll for balance change as fallback when we have a hash
-  // Use readContract directly to bypass caching
   const { address } = useAccount();
 
   useEffect(() => {
-    if (hash && !mintSuccess && !receiptSuccess && address) {
+    if (hash && !mintSuccess && !receiptSuccess) {
       console.log('[Colorsphere] Starting balance polling, hash:', hash);
 
-      // Start polling for balance changes using direct blockchain query
+      // Start polling for balance changes using refetch
       pollingRef.current = setInterval(async () => {
         try {
-          // Query blockchain directly, bypassing wagmi cache
-          const balance = await readContract(wagmiConfig, {
-            address: CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere,
-            abi: SOULBOUND_ABI,
-            functionName: 'balanceOf',
-            args: [address],
-          });
+          console.log('[Colorsphere] Polling for balance change...');
+          const result = await refetch();
+          const balance = result.data;
 
-          console.log('[Colorsphere] Poll result - balance:', balance?.toString());
+          console.log('[Colorsphere] Poll result - balance:', balance?.toString(), 'hasSoulbound:', hasSoulbound);
 
           // If balance > 0, mint succeeded
           if (balance && (balance as bigint) > 0n) {
@@ -155,7 +148,19 @@ export function useSoulboundMintFlow() {
         }
       };
     }
-  }, [hash, mintSuccess, receiptSuccess, address]);
+  }, [hash, mintSuccess, receiptSuccess, refetch, hasSoulbound]);
+
+  // Also watch hasSoulbound directly - if it becomes true, we succeeded
+  useEffect(() => {
+    if (hash && hasSoulbound && !mintSuccess) {
+      console.log('[Colorsphere] hasSoulbound changed to true! Setting success.');
+      setMintSuccess(true);
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
+    }
+  }, [hash, hasSoulbound, mintSuccess]);
 
   // Handle receipt success
   useEffect(() => {
