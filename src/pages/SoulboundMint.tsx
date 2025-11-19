@@ -131,6 +131,11 @@ export default function SoulboundMint() {
               <div className="text-sm text-gray-500">Loading...</div>
             ) : !authenticated ? (
               <PrivyAuthButton />
+            ) : !address ? (
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Connecting wallet...
+              </div>
             ) : isCheckingOwnership ? (
               <div className="flex items-center gap-2 text-sm text-gray-500">
                 <Loader2 className="w-4 h-4 animate-spin" />
