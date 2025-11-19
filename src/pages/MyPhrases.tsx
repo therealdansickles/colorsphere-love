@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAccount } from 'wagmi';
 import { Card } from '@/components/ui/card';
@@ -5,16 +6,42 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2, Lock, Plus } from 'lucide-react';
 import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
-import { CipherCard } from '@/components/Cipher/CipherCard';
 import { MainNav } from '@/components/Navigation/MainNav';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
-import { formatDistanceToNow, differenceInDays } from 'date-fns';
+import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
+import { differenceInDays } from 'date-fns';
+import type { VisualizationSettings, VisualizationMode } from '@/components/ColorSphere/types';
+
+const defaultSettings: VisualizationSettings = {
+  sphere: {
+    rotationSpeed: 0.5,
+    innerGlow: 0.3,
+    spacing: 0.8,
+    ambientLight: 0.5
+  },
+  token: {
+    rotationSpeed: 1.0,
+    tokenThickness: 0.15,
+    metalness: 0.5,
+    glowIntensity: 0.2,
+    ambientLight: 0.8
+  },
+  mandala: {
+    layerSpacing: 0.9,
+    outlineMode: false,
+    petalScale: 1.8,
+    metalness: 0.3,
+    roughness: 0.8,
+    ambientLight: 0.8
+  }
+};
 
 export default function MyPhrases() {
   const { authenticated } = useSafePrivy();
   const { address } = useAccount();
   const navigate = useNavigate();
+  const [visualMode, setVisualMode] = useState<VisualizationMode>('sphere');
 
   const { data: ciphers, isLoading: isLoadingCiphers } = useUserCiphers(address);
   const { hasSoulbound, isLoading: isLoadingSoulbound } = useHasSoulbound();
@@ -47,7 +74,7 @@ export default function MyPhrases() {
           </Button>
 
           {/* Header with Stats */}
-          <div className="mb-12">
+          <div className="mb-8">
             <h1 className="font-display text-5xl sm:text-6xl mb-4 bg-gradient-to-r from-[hsl(var(--gradient-red))] via-[hsl(var(--gradient-yellow))] to-[hsl(var(--gradient-cyan))] bg-clip-text text-transparent">
               My Library
             </h1>
@@ -60,19 +87,66 @@ export default function MyPhrases() {
 
             {/* Stats Bar */}
             {authenticated && !isLoading && (
-              <div className="flex gap-6 text-xs font-mono text-gray-500">
-                <span className={hasSoulbound ? 'text-white' : ''}>
-                  {hasSoulbound ? '1' : '0'} SOULBOUND
-                </span>
-                <span className={activeCiphers.length > 0 ? 'text-white' : ''}>
-                  {activeCiphers.length} LEASED
-                </span>
-                <span>0 ARTIST MINTS</span>
-                {expiringSoon.length > 0 && (
-                  <span className="text-orange-400 animate-pulse">
-                    {expiringSoon.length} EXPIRING SOON
+              <div className="flex items-center justify-between">
+                <div className="flex gap-6 text-xs font-mono text-gray-500">
+                  <span className={hasSoulbound ? 'text-white' : ''}>
+                    {hasSoulbound ? '1' : '0'} SOULBOUND
                   </span>
-                )}
+                  <span className={activeCiphers.length > 0 ? 'text-white' : ''}>
+                    {activeCiphers.length} LEASED
+                  </span>
+                  <span>0 ARTIST MINTS</span>
+                  {expiringSoon.length > 0 && (
+                    <span className="text-orange-400 animate-pulse">
+                      {expiringSoon.length} EXPIRING SOON
+                    </span>
+                  )}
+                </div>
+
+                {/* Visualization Mode Toggle */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setVisualMode('sphere')}
+                    className={`p-2 rounded-lg border transition-all ${
+                      visualMode === 'sphere'
+                        ? 'bg-white text-black border-white'
+                        : 'bg-black/40 text-white border-white/20 hover:border-white'
+                    }`}
+                    title="Sphere View"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setVisualMode('token')}
+                    className={`p-2 rounded-lg border transition-all ${
+                      visualMode === 'token'
+                        ? 'bg-white text-black border-white'
+                        : 'bg-black/40 text-white border-white/20 hover:border-white'
+                    }`}
+                    title="Token View"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <circle cx="12" cy="12" r="4" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setVisualMode('mandala')}
+                    className={`p-2 rounded-lg border transition-all ${
+                      visualMode === 'mandala'
+                        ? 'bg-white text-black border-white'
+                        : 'bg-black/40 text-white border-white/20 hover:border-white'
+                    }`}
+                    title="Mandala View"
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+                    </svg>
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -100,11 +174,25 @@ export default function MyPhrases() {
 
                 {/* 1. Soulbound Identity Card */}
                 {hasSoulbound ? (
-                  <div className="group relative aspect-square rounded-xl bg-gray-900 border border-blue-500/30 flex flex-col items-center justify-center cursor-pointer overflow-hidden hover:border-blue-500/60 transition-all">
-                    <div className="absolute inset-0 bg-blue-500/10 group-hover:bg-blue-500/20 transition-colors" />
-                    <Lock className="w-5 h-5 text-blue-400 mb-2" />
-                    <span className="text-[10px] font-mono text-blue-200">IDENTITY</span>
-                    <span className="absolute bottom-2 text-[8px] text-gray-500 font-mono">FOREVER</span>
+                  <div className="group relative aspect-square rounded-xl bg-gray-900 border border-blue-500/30 overflow-hidden hover:border-blue-500/60 transition-all">
+                    {/* 3D Visualization */}
+                    <div className="absolute inset-0">
+                      <ThreeCanvas
+                        text={address || 'Identity'}
+                        mode={visualMode}
+                        settings={defaultSettings}
+                        layerOpacities={[]}
+                        onLayerOpacitiesInit={() => {}}
+                      />
+                    </div>
+                    {/* Overlay with info */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-3">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <Lock className="w-3 h-3 text-blue-400" />
+                        <span className="text-[10px] font-mono text-blue-200 uppercase">Identity</span>
+                      </div>
+                      <span className="text-[8px] text-gray-400 font-mono">FOREVER</span>
+                    </div>
                   </div>
                 ) : (
                   <div
@@ -128,7 +216,7 @@ export default function MyPhrases() {
                   return (
                     <div
                       key={cipher.id}
-                      className={`group relative aspect-square rounded-xl bg-gray-900 border flex flex-col items-center justify-center cursor-pointer transition-all ${
+                      className={`group relative aspect-square rounded-xl bg-gray-900 border overflow-hidden cursor-pointer transition-all ${
                         isExpired
                           ? 'border-red-500/30 hover:border-red-500/60'
                           : isExpiringSoon
@@ -136,31 +224,34 @@ export default function MyPhrases() {
                           : 'border-white/10 hover:border-white/40'
                       }`}
                     >
-                      {/* Color dot based on cipher */}
-                      <div
-                        className={`w-2 h-2 rounded-full mb-2 ${
+                      {/* 3D Visualization */}
+                      <div className="absolute inset-0">
+                        <ThreeCanvas
+                          text={cipher.phrase}
+                          mode={visualMode}
+                          settings={defaultSettings}
+                          layerOpacities={[]}
+                          onLayerOpacitiesInit={() => {}}
+                        />
+                      </div>
+                      {/* Overlay with info */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-3">
+                        <span className="text-[10px] font-mono text-white uppercase truncate">
+                          "{cipher.phrase}"
+                        </span>
+                        <span className={`text-[8px] font-mono ${
                           isExpired
-                            ? 'bg-red-500'
+                            ? 'text-red-400'
                             : isExpiringSoon
-                            ? 'bg-orange-400 shadow-[0_0_10px_rgba(251,146,60,0.5)]'
-                            : 'bg-purple-400 shadow-[0_0_10px_rgba(192,132,252,0.5)]'
-                        }`}
-                      />
-                      <span className="text-[10px] font-mono text-white uppercase">
-                        "{cipher.phrase.length > 8 ? cipher.phrase.slice(0, 8) + '...' : cipher.phrase}"
-                      </span>
-                      <span className={`absolute bottom-2 text-[8px] font-mono ${
-                        isExpired
-                          ? 'text-red-400'
-                          : isExpiringSoon
-                          ? 'text-orange-400 animate-pulse'
-                          : 'text-green-400'
-                      }`}>
-                        {isExpired
-                          ? 'EXPIRED'
-                          : `EXP: ${daysLeft} DAYS`
-                        }
-                      </span>
+                            ? 'text-orange-400'
+                            : 'text-green-400'
+                        }`}>
+                          {isExpired
+                            ? 'EXPIRED'
+                            : `EXP: ${daysLeft} DAYS`
+                          }
+                        </span>
+                      </div>
                     </div>
                   );
                 })}
