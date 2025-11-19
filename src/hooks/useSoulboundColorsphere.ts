@@ -2,7 +2,7 @@ import { useReadContract, useWriteContract, useAccount, useWaitForTransactionRec
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SoulboundABI from '@/lib/contracts/abis/SoulboundColorsphere.json';
 
 const SOULBOUND_ABI = SoulboundABI as const;
@@ -40,7 +40,8 @@ export function useHasSoulbound() {
 export function useMintSoulbound() {
   const { toast } = useToast();
   const { address, isConnected } = useAccount();
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
+  const { writeContractAsync, isPending, error } = useWriteContract();
+  const [hash, setHash] = useState<`0x${string}` | undefined>(undefined);
 
   const mint = async () => {
     if (!isConnected || !address) {
@@ -53,7 +54,7 @@ export function useMintSoulbound() {
     }
 
     try {
-      writeContract({
+      const txHash = await writeContractAsync({
         address: CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere,
         abi: SOULBOUND_ABI,
         functionName: 'mint',
@@ -61,6 +62,7 @@ export function useMintSoulbound() {
         chain: baseSepolia,
         account: address,
       });
+      setHash(txHash);
     } catch (err) {
       console.error('Mint soulbound error:', err);
       toast({
@@ -83,7 +85,11 @@ export function useSoulboundMintFlow() {
   const { toast } = useToast();
   const hasRefetched = useRef(false);
 
-  const { isLoading: isConfirming, isSuccess, isError: isTxError } = useWaitForTransactionReceipt({ hash });
+  const { isLoading: isConfirming, isSuccess, isError: isTxError } = useWaitForTransactionReceipt({
+    hash,
+    chainId: baseSepolia.id,
+    pollingInterval: 1000, // Poll every second for faster detection
+  });
 
   // Refetch ownership status when mint succeeds (only once)
   useEffect(() => {
