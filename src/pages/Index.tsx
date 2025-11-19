@@ -93,7 +93,7 @@ export default function Index() {
             <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
           </div>
           <h1 className="text-lg font-bold tracking-widest uppercase">
-            Colorsphere<span className="text-gray-500">.io</span>
+            Colorsphere
           </h1>
         </div>
 
