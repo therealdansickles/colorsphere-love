@@ -1,45 +1,19 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { isContractsConfigured, getContractStatus } from '@/lib/contracts/isDeployed';
+import { isContractsConfigured } from '@/lib/contracts/isDeployed';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import RegistrationModal from '@/components/Web3/RegistrationModal';
-import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
-import SettingsPanel from '@/components/ColorSphere/SettingsPanel';
+import ImmersiveBackground from '@/components/ColorSphere/ImmersiveBackground';
 import { useGetPrice } from '@/hooks/usePriceOracle';
 import { useCheckAvailability } from '@/hooks/usePhraseRegistry';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { useUserCiphers } from '@/hooks/useUserCiphers';
-import { hashPhrase, parseTextToWords } from '@/lib/cipher';
+import { hashPhrase } from '@/lib/cipher';
 import { formatEther } from 'viem';
-import type { VisualizationSettings, VisualizationMode } from '@/components/ColorSphere/types';
-import { Loader2, Lock, Search, Plus, Settings } from 'lucide-react';
+import { Loader2, Lock, Search, Plus } from 'lucide-react';
 import { useAccount } from 'wagmi';
 import { differenceInDays } from 'date-fns';
-
-const defaultSettings: VisualizationSettings = {
-  sphere: {
-    rotationSpeed: 0.5,
-    innerGlow: 0.3,
-    spacing: 0.8,
-    ambientLight: 0.5
-  },
-  token: {
-    rotationSpeed: 1.0,
-    tokenThickness: 0.15,
-    metalness: 0.5,
-    glowIntensity: 0.2,
-    ambientLight: 0.8
-  },
-  mandala: {
-    layerSpacing: 0.9,
-    outlineMode: false,
-    petalScale: 1.8,
-    metalness: 0.3,
-    roughness: 0.8,
-    ambientLight: 0.8
-  }
-};
 
 // Duration options in seconds
 const DURATION_OPTIONS = [
@@ -54,26 +28,9 @@ export default function MintLab() {
   const { address } = useAccount();
   const [phrase, setPhrase] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
   const [durationSeconds, setDurationSeconds] = useState('31536000');
-  const [visualMode, setVisualMode] = useState<VisualizationMode>('sphere');
-  const [settings, setSettings] = useState<VisualizationSettings>(defaultSettings);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const contractsReady = isContractsConfigured();
   const { ready: privyReady, authenticated } = useSafePrivy();
-
-  // Parse words for settings panel
-  const words = parseTextToWords(phrase || 'Colorsphere');
-
-  // Handle layer opacity changes
-  const handleLayerOpacityChange = (index: number, value: number) => {
-    setLayerOpacities(prev => {
-      const newOpacities = [...prev];
-      newOpacities[index] = value;
-      return newOpacities;
-    });
-  };
 
   // Check for soulbound ownership
   const { hasSoulbound, isLoading: isCheckingSoulbound } = useHasSoulbound();
@@ -83,18 +40,6 @@ export default function MintLab() {
 
   // Calculate stats
   const activeCiphers = ciphers?.filter(c => new Date(c.expiry_at) > new Date()) || [];
-
-  // Track mouse for parallax effect
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePos({
-        x: (e.clientX - window.innerWidth / 2) * 0.0005,
-        y: (e.clientY - window.innerHeight / 2) * 0.0005
-      });
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
 
   // Generate phrase ID for contract queries
   const phraseId = useMemo(() => {
@@ -122,20 +67,7 @@ export default function MintLab() {
     <div className="h-screen w-screen relative overflow-hidden bg-[#050505]">
 
       {/* Full-screen 3D Background */}
-      <div
-        className="absolute inset-0 opacity-80"
-        style={{
-          transform: `translate(${mousePos.x * 20}px, ${mousePos.y * 20}px)`
-        }}
-      >
-        <ThreeCanvas
-          text={phrase || 'Colorsphere'}
-          mode={visualMode}
-          settings={settings}
-          layerOpacities={layerOpacities}
-          onLayerOpacitiesInit={setLayerOpacities}
-        />
-      </div>
+      <ImmersiveBackground seed={phrase || 'colorsphere'} shape="sphere" />
 
       {/* Header */}
       <header className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-20">
@@ -319,15 +251,6 @@ export default function MintLab() {
         )}
       </main>
 
-      {/* Settings Button */}
-      <button
-        onClick={() => setSettingsOpen(true)}
-        className="fixed bottom-6 right-6 p-3 rounded-full bg-black/40 border border-white/20 hover:border-white/60 hover:bg-black/60 transition-all group z-30"
-        title="Settings"
-      >
-        <Settings className="w-5 h-5 text-white/70 group-hover:text-white transition-colors" />
-      </button>
-
       {/* Registration Modal */}
       {price && (
         <RegistrationModal
@@ -338,19 +261,6 @@ export default function MintLab() {
           duration={BigInt(durationSeconds)}
         />
       )}
-
-      {/* Settings Panel */}
-      <SettingsPanel
-        isOpen={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        mode={visualMode}
-        settings={settings}
-        onSettingsChange={setSettings}
-        layerOpacities={layerOpacities}
-        onLayerOpacityChange={handleLayerOpacityChange}
-        words={words}
-        textInput={phrase || 'Colorsphere'}
-      />
     </div>
   );
 }

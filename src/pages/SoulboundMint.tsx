@@ -5,42 +5,15 @@ import { useAccount } from 'wagmi';
 import { useSoulboundMintFlow } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
-import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
+import ImmersiveBackground from '@/components/ColorSphere/ImmersiveBackground';
 import { useToast } from '@/hooks/use-toast';
-import type { VisualizationSettings, VisualizationMode } from '@/components/ColorSphere/types';
-
-const defaultSettings: VisualizationSettings = {
-  sphere: {
-    rotationSpeed: 0.5,
-    innerGlow: 0.3,
-    spacing: 0.8,
-    ambientLight: 0.5
-  },
-  token: {
-    rotationSpeed: 1.0,
-    tokenThickness: 0.15,
-    metalness: 0.5,
-    glowIntensity: 0.2,
-    ambientLight: 0.8
-  },
-  mandala: {
-    layerSpacing: 0.9,
-    outlineMode: false,
-    petalScale: 1.8,
-    metalness: 0.3,
-    roughness: 0.8,
-    ambientLight: 0.8
-  }
-};
 
 export default function SoulboundMint() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { address } = useAccount();
   const { ready: privyReady, authenticated } = useSafePrivy();
-  const [visualMode, setVisualMode] = useState<VisualizationMode>('sphere');
-  const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [visualMode, setVisualMode] = useState<'sphere' | 'token' | 'mandala'>('sphere');
 
   const {
     hasSoulbound,
@@ -50,18 +23,6 @@ export default function SoulboundMint() {
     isConfirming,
     isSuccess,
   } = useSoulboundMintFlow();
-
-  // Track mouse for parallax effect
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePos({
-        x: (e.clientX - window.innerWidth / 2) * 0.0005,
-        y: (e.clientY - window.innerHeight / 2) * 0.0005
-      });
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
 
   // Show success toast and redirect when mint succeeds
   useEffect(() => {
@@ -91,20 +52,7 @@ export default function SoulboundMint() {
     <div className="h-screen w-screen relative overflow-hidden bg-[#050505]">
 
       {/* Full-screen 3D Background */}
-      <div
-        className="absolute inset-0 opacity-80"
-        style={{
-          transform: `translate(${mousePos.x * 20}px, ${mousePos.y * 20}px)`
-        }}
-      >
-        <ThreeCanvas
-          text={address || 'Connect'}
-          mode={visualMode}
-          settings={defaultSettings}
-          layerOpacities={layerOpacities}
-          onLayerOpacitiesInit={setLayerOpacities}
-        />
-      </div>
+      <ImmersiveBackground seed={address || 'connect'} shape={visualMode} />
 
       {/* Header */}
       <header className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-20">
