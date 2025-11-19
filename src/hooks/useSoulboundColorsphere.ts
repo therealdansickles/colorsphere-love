@@ -67,19 +67,21 @@ export function useMintSoulbound() {
     } catch (err: any) {
       console.error('[Colorsphere] Mint error:', err);
 
-      // Even if there's an error, set a placeholder hash to trigger polling
-      // The transaction might have gone through despite the error
-      setHash('0x0000000000000000000000000000000000000000000000000000000000000001' as `0x${string}`);
-
-      // Only show toast if it's not the common "wallet must has at least one account" error
-      // which often happens when transaction actually succeeded
-      if (err?.code !== 4001) {
+      // User rejected transaction
+      if (err?.code === 4001 || err?.message?.includes('rejected')) {
         toast({
-          title: 'Mint Failed',
-          description: err instanceof Error ? err.message : 'Failed to mint Soulbound Colorsphere',
+          title: 'Transaction Cancelled',
+          description: 'You cancelled the transaction',
           variant: 'destructive',
         });
+        return;
       }
+
+      toast({
+        title: 'Mint Failed',
+        description: err instanceof Error ? err.message : 'Failed to mint Soulbound Colorsphere',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -91,12 +93,21 @@ export function useMintSoulbound() {
  */
 export function useSoulboundMintFlow() {
   const { hasSoulbound, isLoading: isCheckingOwnership, refetch } = useHasSoulbound();
-  const { mint, hash, isPending: isMinting, error: mintError } = useMintSoulbound();
+  const { mint: baseMint, hash, isPending: isMinting, error: mintError } = useMintSoulbound();
   const { toast } = useToast();
   const hasRefetched = useRef(false);
   const [mintSuccess, setMintSuccess] = useState(false);
+  const [isTimedOut, setIsTimedOut] = useState(false);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const initialHasSoulbound = useRef<boolean | null>(null);
+
+  // Wrap mint to reset timeout state
+  const mint = async () => {
+    setIsTimedOut(false);
+    setMintSuccess(false);
+    await baseMint();
+  };
 
   const { isLoading: isConfirming, isSuccess: receiptSuccess, isError: isTxError } = useWaitForTransactionReceipt({
     hash,
@@ -115,8 +126,23 @@ export function useSoulboundMintFlow() {
   const { address } = useAccount();
 
   useEffect(() => {
-    if (hash && !mintSuccess && !receiptSuccess) {
+    if (hash && !mintSuccess && !receiptSuccess && !isTimedOut) {
       console.log('[Colorsphere] Starting balance polling, hash:', hash);
+
+      // Set a 60-second timeout
+      timeoutRef.current = setTimeout(() => {
+        console.log('[Colorsphere] Polling timed out after 60 seconds');
+        setIsTimedOut(true);
+        if (pollingRef.current) {
+          clearInterval(pollingRef.current);
+          pollingRef.current = null;
+        }
+        toast({
+          title: 'Transaction Timeout',
+          description: 'Could not confirm transaction. Please check your wallet or try again.',
+          variant: 'destructive',
+        });
+      }, 60000);
 
       // Start polling for balance changes using refetch
       pollingRef.current = setInterval(async () => {
@@ -135,6 +161,10 @@ export function useSoulboundMintFlow() {
               clearInterval(pollingRef.current);
               pollingRef.current = null;
             }
+            if (timeoutRef.current) {
+              clearTimeout(timeoutRef.current);
+              timeoutRef.current = null;
+            }
           }
         } catch (err) {
           console.error('[Colorsphere] Polling error:', err);
@@ -146,9 +176,13 @@ export function useSoulboundMintFlow() {
           clearInterval(pollingRef.current);
           pollingRef.current = null;
         }
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+          timeoutRef.current = null;
+        }
       };
     }
-  }, [hash, mintSuccess, receiptSuccess, refetch, hasSoulbound]);
+  }, [hash, mintSuccess, receiptSuccess, isTimedOut, refetch, hasSoulbound, toast]);
 
   // Also watch hasSoulbound directly - if it becomes true, we succeeded
   useEffect(() => {
@@ -188,9 +222,9 @@ export function useSoulboundMintFlow() {
     isCheckingOwnership,
     mint,
     isMinting,
-    isConfirming: hash ? (isConfirming && !isSuccess) : false,
+    isConfirming: hash ? (isConfirming && !isSuccess && !isTimedOut) : false,
     isSuccess,
-    isTxError,
+    isTxError: isTxError || isTimedOut,
     mintError,
     txHash: hash,
   };
