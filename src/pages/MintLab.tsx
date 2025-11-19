@@ -11,8 +11,9 @@ import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { hashPhrase } from '@/lib/cipher';
 import { formatEther } from 'viem';
-import { Loader2, Lock, Search, Plus, Layers, Compass } from 'lucide-react';
+import { Loader2, Lock, Search, Plus, Layers, Compass, LogOut } from 'lucide-react';
 import { useAccount } from 'wagmi';
+import { usePrivy } from '@privy-io/react-auth';
 import { differenceInDays } from 'date-fns';
 
 // Duration options in seconds with ENS-style pricing multipliers
@@ -28,6 +29,7 @@ const DURATION_OPTIONS = [
 export default function MintLab() {
   const navigate = useNavigate();
   const { address } = useAccount();
+  const { logout } = usePrivy();
   const [phrase, setPhrase] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [durationSeconds, setDurationSeconds] = useState('31536000');
@@ -106,9 +108,18 @@ export default function MintLab() {
         {/* Wallet Status */}
         <div className="flex items-center gap-3">
           {address && (
-            <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
-              <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
-            </div>
+            <>
+              <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
+                <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
+              </div>
+              <button
+                onClick={logout}
+                className="p-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                title="Disconnect wallet"
+              >
+                <LogOut className="w-4 h-4 text-gray-400" />
+              </button>
+            </>
           )}
         </div>
       </header>

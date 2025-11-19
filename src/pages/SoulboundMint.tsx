@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Loader2, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Lock, Loader2, CheckCircle2, ArrowLeft, LogOut } from 'lucide-react';
 import { useAccount } from 'wagmi';
+import { usePrivy } from '@privy-io/react-auth';
 import { useSoulboundMintFlow } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
@@ -13,6 +14,7 @@ export default function SoulboundMint() {
   const { toast } = useToast();
   const { address } = useAccount();
   const { ready: privyReady, authenticated } = useSafePrivy();
+  const { logout } = usePrivy();
   const [visualMode, setVisualMode] = useState<'sphere' | 'token' | 'mandala'>('sphere');
   const [hasStartedMint, setHasStartedMint] = useState(false);
 
@@ -93,8 +95,17 @@ export default function SoulboundMint() {
 
         {/* Wallet Status */}
         {address && (
-          <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
-            <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
+          <div className="flex items-center gap-2">
+            <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
+              <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
+            </div>
+            <button
+              onClick={logout}
+              className="p-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+              title="Disconnect wallet"
+            >
+              <LogOut className="w-4 h-4 text-gray-400" />
+            </button>
           </div>
         )}
       </header>
