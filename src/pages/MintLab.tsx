@@ -1,8 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { isContractsConfigured, getContractStatus } from '@/lib/contracts/isDeployed';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
@@ -12,11 +9,13 @@ import SettingsPanel from '@/components/ColorSphere/SettingsPanel';
 import { useGetPrice } from '@/hooks/usePriceOracle';
 import { useCheckAvailability } from '@/hooks/usePhraseRegistry';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
+import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { hashPhrase, parseTextToWords } from '@/lib/cipher';
 import { formatEther } from 'viem';
 import type { VisualizationSettings, VisualizationMode } from '@/components/ColorSphere/types';
-import { MainNav } from '@/components/Navigation/MainNav';
-import { Loader2, Lock, Settings } from 'lucide-react';
+import { Loader2, Lock, Search, Plus, Settings } from 'lucide-react';
+import { useAccount } from 'wagmi';
+import { differenceInDays } from 'date-fns';
 
 const defaultSettings: VisualizationSettings = {
   sphere: {
@@ -52,18 +51,20 @@ const DURATION_OPTIONS = [
 
 export default function MintLab() {
   const navigate = useNavigate();
-  const [phrase, setPhrase] = useState('Hello');
+  const { address } = useAccount();
+  const [phrase, setPhrase] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
-  const [durationSeconds, setDurationSeconds] = useState('31536000'); // Default 1 year
+  const [durationSeconds, setDurationSeconds] = useState('31536000');
   const [visualMode, setVisualMode] = useState<VisualizationMode>('sphere');
   const [settings, setSettings] = useState<VisualizationSettings>(defaultSettings);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const contractsReady = isContractsConfigured();
   const { ready: privyReady, authenticated } = useSafePrivy();
 
   // Parse words for settings panel
-  const words = parseTextToWords(phrase || 'Hello');
+  const words = parseTextToWords(phrase || 'Colorsphere');
 
   // Handle layer opacity changes
   const handleLayerOpacityChange = (index: number, value: number) => {
@@ -76,6 +77,24 @@ export default function MintLab() {
 
   // Check for soulbound ownership
   const { hasSoulbound, isLoading: isCheckingSoulbound } = useHasSoulbound();
+
+  // Get user's ciphers for library display
+  const { data: ciphers } = useUserCiphers(address);
+
+  // Calculate stats
+  const activeCiphers = ciphers?.filter(c => new Date(c.expiry_at) > new Date()) || [];
+
+  // Track mouse for parallax effect
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePos({
+        x: (e.clientX - window.innerWidth / 2) * 0.0005,
+        y: (e.clientY - window.innerHeight / 2) * 0.0005
+      });
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
 
   // Generate phrase ID for contract queries
   const phraseId = useMemo(() => {
@@ -90,246 +109,224 @@ export default function MintLab() {
   );
   const { data: isAvailable, isLoading: isAvailabilityLoading } = useCheckAvailability(phraseId);
 
-  // Get selected duration label for display
-  const selectedDuration = DURATION_OPTIONS.find(d => d.value === durationSeconds);
-
   const handleMintClick = () => {
     if (!phrase.trim() || !price) return;
     setModalOpen(true);
   };
 
+  const handleSearch = () => {
+    // Trigger availability check (already done reactively)
+  };
+
   return (
-    <>
-      <MainNav variant="dark" />
-      
-      <main className="min-h-screen relative dark pt-16">
-        {/* Background gradient handled by global styles */}
-        
-        <div className="container mx-auto px-4 py-12 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-[0.12em] uppercase gradient-canonical-text mb-3">
-            Mint Your Cipher
+    <div className="h-screen w-screen relative overflow-hidden bg-[#050505]">
+
+      {/* Full-screen 3D Background */}
+      <div
+        className="absolute inset-0 opacity-80"
+        style={{
+          transform: `translate(${mousePos.x * 20}px, ${mousePos.y * 20}px)`
+        }}
+      >
+        <ThreeCanvas
+          text={phrase || 'Colorsphere'}
+          mode={visualMode}
+          settings={settings}
+          layerOpacities={layerOpacities}
+          onLayerOpacitiesInit={setLayerOpacities}
+        />
+      </div>
+
+      {/* Header */}
+      <header className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-20">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 border border-white/30 rounded-full flex items-center justify-center">
+            <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+          </div>
+          <h1 className="text-lg font-bold tracking-widest uppercase">
+            Colorsphere<span className="text-gray-500">.io</span>
           </h1>
-          <p className="text-muted-foreground text-lg">
-            Enter a phrase to mint your unique Colorsphere cipher
-          </p>
         </div>
 
-        {/* Main Content Grid */}
-        <div className="grid lg:grid-cols-2 gap-12 max-w-7xl mx-auto">
-          {/* Left: 3D Preview */}
-          <div className="relative aspect-square glass-panel-subtle rounded-2xl overflow-hidden">
-            <ThreeCanvas
-              text={phrase || 'Hello'}
-              mode={visualMode}
-              settings={settings}
-              layerOpacities={layerOpacities}
-              onLayerOpacitiesInit={setLayerOpacities}
-            />
+        {/* Wallet Status */}
+        {address && (
+          <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
+            <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
+          </div>
+        )}
+      </header>
 
-            {/* Settings Button - Top Right */}
-            <button
-              onClick={() => setSettingsOpen(true)}
-              className="absolute top-4 right-4 p-3 rounded-full bg-black/40 border border-white/20 hover:border-white/60 hover:bg-black/60 transition-all group"
-              title="Customize Settings"
-            >
-              <Settings className="w-5 h-5 text-white/70 group-hover:text-white transition-colors" />
-            </button>
+      {/* Main Content */}
+      <main className="relative z-10 h-full flex flex-col pt-24 px-6 pb-6">
 
-            {/* Visualization Mode Toggles */}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+        {/* Auth Check */}
+        {!privyReady ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-sm text-gray-500">Loading...</div>
+          </div>
+        ) : !authenticated ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="glass-panel p-8 rounded-3xl text-center space-y-4 max-w-md">
+              <h3 className="text-xl font-bold">Connect Your Wallet</h3>
+              <p className="text-gray-400 text-sm">Sign in to access the Colorsphere Marketplace</p>
+              <PrivyAuthButton />
+            </div>
+          </div>
+        ) : isCheckingSoulbound ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Checking Soulbound status...
+            </div>
+          </div>
+        ) : !hasSoulbound ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="glass-panel p-8 rounded-3xl text-center space-y-4 max-w-md">
+              <Lock className="w-8 h-8 text-blue-400 mx-auto" />
+              <h3 className="text-xl font-bold">Soulbound Required</h3>
+              <p className="text-gray-400 text-sm">
+                You need to mint your Soulbound Colorsphere identity first.
+              </p>
               <button
-                onClick={() => setVisualMode('sphere')}
-                className={`p-3 rounded-full border transition-all ${
-                  visualMode === 'sphere'
-                    ? 'bg-white text-black border-white'
-                    : 'bg-black/40 text-white border-white/20 hover:border-white'
-                }`}
-                title="Sphere View"
+                onClick={() => navigate('/soulbound')}
+                className="px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-transform"
               >
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                </svg>
-              </button>
-              <button
-                onClick={() => setVisualMode('token')}
-                className={`p-3 rounded-full border transition-all ${
-                  visualMode === 'token'
-                    ? 'bg-white text-black border-white'
-                    : 'bg-black/40 text-white border-white/20 hover:border-white'
-                }`}
-                title="Token View"
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <circle cx="12" cy="12" r="4" />
-                </svg>
-              </button>
-              <button
-                onClick={() => setVisualMode('mandala')}
-                className={`p-3 rounded-full border transition-all ${
-                  visualMode === 'mandala'
-                    ? 'bg-white text-black border-white'
-                    : 'bg-black/40 text-white border-white/20 hover:border-white'
-                }`}
-                title="Mandala View"
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
-                </svg>
+                Mint Soulbound Identity
               </button>
             </div>
           </div>
-
-          {/* Right: Form */}
-          <div className="space-y-8">
-            <div className="space-y-6 glass-panel-subtle p-8 rounded-2xl backdrop-blur-xl">
-              <div className="space-y-3">
-                <label htmlFor="phrase" className="text-sm font-medium text-foreground uppercase tracking-wider">
-                  Cipher Phrase
+        ) : (
+          <>
+            {/* Search / Lease Bar */}
+            <div className="space-y-2 max-w-2xl mx-auto w-full">
+              <div className="flex justify-between items-end px-2">
+                <label className="text-xs font-mono text-blue-400 uppercase tracking-widest">
+                  Colorsphere Marketplace
                 </label>
-                <Input
-                  id="phrase"
+                <span className="text-[10px] text-gray-500 font-mono">ENS-STYLE LEASING</span>
+              </div>
+              <div className="glass-panel rounded-2xl p-2 flex items-center gap-2 neon-border transition-all">
+                <div className="pl-4 text-gray-500 font-mono text-sm">WORD:</div>
+                <input
                   type="text"
-                  placeholder="Enter your phrase..."
                   value={phrase}
                   onChange={(e) => setPhrase(e.target.value)}
-                  className="w-full h-14 px-6 rounded-full glass-panel text-base focus:ring-2 focus:ring-[hsl(var(--gradient-cyan))] transition-all"
+                  onKeyUp={(e) => e.key === 'Enter' && handleSearch()}
+                  className="bg-transparent border-none outline-none text-white w-full h-12 font-mono text-lg placeholder-gray-700"
+                  placeholder="Search availability (e.g. 'Solitude')"
+                  autoComplete="off"
                 />
+                <button
+                  onClick={handleSearch}
+                  className="p-3 rounded-xl bg-white/10 hover:bg-white hover:text-black transition-colors"
+                >
+                  <Search className="w-5 h-5" />
+                </button>
               </div>
 
-              {/* Duration selector */}
-              <div className="space-y-3">
-                <label htmlFor="duration" className="text-sm font-medium text-foreground uppercase tracking-wider">
-                  Registration Duration
-                </label>
-                <Select value={durationSeconds} onValueChange={setDurationSeconds}>
-                  <SelectTrigger className="w-full h-14 px-6 rounded-full glass-panel text-base">
-                    <SelectValue placeholder="Select duration" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DURATION_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                {/* Contract state display */}
-                {contractsReady && phrase.trim() && (
-                  <div className="space-y-2 p-4 rounded-xl glass-panel">
+              {/* Action Bar */}
+              {phrase.trim() && (
+                <div className="flex justify-between items-center px-2 h-8">
+                  <div className="text-xs text-gray-500 font-mono flex gap-4">
                     {isPriceLoading || isAvailabilityLoading ? (
-                      <p className="text-sm text-muted-foreground">Checking blockchain...</p>
+                      <span>Checking...</span>
                     ) : (
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="space-y-1">
-                          {isAvailable !== undefined && (
-                            <p className="text-muted-foreground">
-                              Status: <span className={`font-medium ${isAvailable ? "text-[hsl(var(--gradient-green))]" : "text-[hsl(var(--gradient-yellow))]"}`}>
-                                {isAvailable ? "Available" : "Already registered"}
-                              </span>
-                            </p>
-                          )}
-                          {price !== undefined && (
-                            <p className="text-muted-foreground">
-                              Price: <span className="text-foreground font-semibold">
-                                {formatEther(price)} ETH
-                              </span>
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                      <>
+                        <span>
+                          STATUS: <span className={isAvailable ? 'text-green-400' : 'text-orange-400'}>
+                            {isAvailable ? 'AVAILABLE' : 'TAKEN'}
+                          </span>
+                        </span>
+                        {price && (
+                          <span>
+                            LEASE: <span className="text-white">{formatEther(price)} ETH / YR</span>
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
-                )}
-              </div>
-
-              {!privyReady ? (
-                <div className="w-full py-3 text-center text-sm text-muted-foreground">
-                  Loading wallet connection...
-                </div>
-              ) : !authenticated ? (
-                <div className="space-y-3">
-                  <PrivyAuthButton />
-                  <p className="text-sm text-center text-muted-foreground">
-                    Connect your wallet to mint
-                  </p>
-                </div>
-              ) : isCheckingSoulbound ? (
-                <div className="w-full py-3 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Checking Soulbound status...
-                </div>
-              ) : !hasSoulbound ? (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
-                    <div className="flex items-start gap-3">
-                      <Lock className="w-5 h-5 text-blue-400 mt-0.5" />
-                      <div>
-                        <p className="font-medium text-sm mb-1">Soulbound Required</p>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          You need to mint your Soulbound Colorsphere identity first.
-                          This is your permanent key to the Colorsphere ecosystem.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <Button
-                    variant="gradient"
-                    size="lg"
-                    className="w-full"
-                    onClick={() => navigate('/soulbound')}
-                  >
-                    <Lock className="w-4 h-4 mr-2" />
-                    Mint Soulbound Identity First
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <Button
-                    variant="gradient"
-                    size="lg"
-                    className="w-full"
-                    disabled={
-                      !contractsReady ||
-                      !phrase.trim() ||
-                      isAvailable === false ||
-                      isPriceLoading ||
-                      isAvailabilityLoading
-                    }
-                    onClick={handleMintClick}
-                  >
-                    <span>
-                      {!contractsReady
-                        ? 'Contracts Not Deployed'
-                        : isAvailable === false
-                        ? 'Already Registered'
-                        : 'Mint This Language'}
-                    </span>
-                  </Button>
-
-                  {!contractsReady && (
-                    <div className="text-center">
-                      <p className="text-xs text-muted-foreground">
-                        {getContractStatus()}
-                      </p>
-                    </div>
+                  {isAvailable && contractsReady && (
+                    <button
+                      onClick={handleMintClick}
+                      disabled={!price || isPriceLoading}
+                      className="font-mono text-[10px] border border-white/20 px-4 py-2 rounded hover:bg-white hover:text-black transition-all uppercase disabled:opacity-50"
+                    >
+                      [ Lease "{phrase.toUpperCase()}" ]
+                    </button>
                   )}
-                </>
+                </div>
               )}
             </div>
 
-            <div className="text-center pt-4">
-              <a href="/" className="text-sm gradient-canonical-text hover:opacity-80 transition-opacity">
-                ← Back to Home
-              </a>
+            {/* Wallet Library */}
+            <div className="border-t border-white/10 pt-6 mt-auto max-w-2xl mx-auto w-full">
+              <div className="flex items-center justify-between mb-6">
+                <h4 className="text-xs font-bold uppercase tracking-widest text-gray-400">My Library</h4>
+                <div className="flex gap-4 text-[10px] font-mono text-gray-500">
+                  <span className={hasSoulbound ? 'text-white' : ''}>
+                    {hasSoulbound ? '1' : '0'} SOULBOUND
+                  </span>
+                  <span className={activeCiphers.length > 0 ? 'text-white' : ''}>
+                    {activeCiphers.length} LEASED
+                  </span>
+                  <span>0 ARTIST MINTS</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 md:grid-cols-4 gap-4">
+                {/* Soulbound Identity */}
+                <div className="group relative aspect-square rounded-xl bg-gray-900 border border-blue-500/30 flex flex-col items-center justify-center cursor-pointer overflow-hidden hover:border-blue-500/60 transition-all">
+                  <div className="absolute inset-0 bg-blue-500/10 group-hover:bg-blue-500/20 transition-colors" />
+                  <Lock className="w-5 h-5 text-blue-400 mb-2" />
+                  <span className="text-[10px] font-mono text-blue-200">IDENTITY</span>
+                  <span className="absolute bottom-2 text-[8px] text-gray-500 font-mono">FOREVER</span>
+                </div>
+
+                {/* Leased Ciphers */}
+                {ciphers?.slice(0, 2).map((cipher) => {
+                  const daysLeft = differenceInDays(new Date(cipher.expiry_at), new Date());
+                  const isExpiringSoon = daysLeft > 0 && daysLeft <= 30;
+                  return (
+                    <div
+                      key={cipher.id}
+                      className={`group relative aspect-square rounded-xl bg-gray-900 border flex flex-col items-center justify-center cursor-pointer transition-all ${
+                        isExpiringSoon
+                          ? 'border-orange-400/30 hover:border-orange-400/60'
+                          : 'border-white/10 hover:border-white/40'
+                      }`}
+                    >
+                      <div className={`w-2 h-2 rounded-full mb-2 shadow-lg ${
+                        isExpiringSoon ? 'bg-orange-400' : 'bg-purple-400'
+                      }`} />
+                      <span className="text-[10px] font-mono text-white">"{cipher.phrase}"</span>
+                      <span className={`absolute bottom-2 text-[8px] font-mono ${
+                        isExpiringSoon ? 'text-orange-400 animate-pulse' : 'text-green-400'
+                      }`}>
+                        EXP: {daysLeft} DAYS
+                      </span>
+                    </div>
+                  );
+                })}
+
+                {/* Add New */}
+                <div className="aspect-square rounded-xl bg-transparent border border-white/5 border-dashed flex flex-col items-center justify-center text-gray-700 gap-2 cursor-pointer hover:border-white/20 hover:text-gray-500 transition-all">
+                  <Plus className="w-4 h-4" />
+                  <span className="text-[8px] font-mono">MINT NEW</span>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
+          </>
+        )}
+      </main>
+
+      {/* Settings Button */}
+      <button
+        onClick={() => setSettingsOpen(true)}
+        className="fixed bottom-6 right-6 p-3 rounded-full bg-black/40 border border-white/20 hover:border-white/60 hover:bg-black/60 transition-all group z-30"
+        title="Settings"
+      >
+        <Settings className="w-5 h-5 text-white/70 group-hover:text-white transition-colors" />
+      </button>
 
       {/* Registration Modal */}
       {price && (
@@ -352,9 +349,8 @@ export default function MintLab() {
         layerOpacities={layerOpacities}
         onLayerOpacityChange={handleLayerOpacityChange}
         words={words}
-        textInput={phrase || 'Hello'}
+        textInput={phrase || 'Colorsphere'}
       />
-    </main>
-    </>
+    </div>
   );
 }

@@ -53,7 +53,6 @@ export default function Index() {
   // Handle CTA click based on auth state
   const handleCTA = () => {
     if (!authenticated) {
-      // PrivyAuthButton handles this
       return;
     }
     if (!hasSoulbound) {
@@ -94,83 +93,55 @@ export default function Index() {
             <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
           </div>
           <h1 className="text-lg font-bold tracking-widest uppercase">
-            Colorsphere<span className="text-gray-500">.xyz</span>
+            Colorsphere<span className="text-gray-500">.io</span>
           </h1>
         </div>
 
-        {/* Navigation */}
-        <nav className="hidden md:flex items-center gap-8 text-sm text-gray-400">
-          <a href="/explore" className="hover:text-white transition-colors">Explore</a>
-          <a href="/mint" className="hover:text-white transition-colors">Mint</a>
-          <a href="/my-phrases" className="hover:text-white transition-colors">My Ciphers</a>
-        </nav>
-
-        {/* Wallet Status */}
-        {authenticated && address ? (
+        {/* Wallet Connect / Status */}
+        {!privyReady ? (
+          <div className="w-32" />
+        ) : !authenticated ? (
+          <button
+            onClick={() => {
+              const btn = document.querySelector('[data-privy-button]') as HTMLButtonElement;
+              btn?.click();
+            }}
+            className="font-mono text-xs border border-white/20 hover:bg-white hover:text-black transition-colors px-6 py-2 rounded-full uppercase tracking-wide"
+          >
+            [ Connect Wallet ]
+          </button>
+        ) : address ? (
           <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
-            <span className="text-[#60A5FA]">●</span> {address.slice(0, 6)}...{address.slice(-4)}
+            <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
           </div>
         ) : (
           <div className="w-32" />
         )}
+
+        {/* Hidden Privy button for programmatic click */}
+        <div className="hidden">
+          <PrivyAuthButton />
+        </div>
       </header>
 
-      {/* Main Content - Centered */}
+      {/* Main Content - Centered over sphere */}
       <main className="relative z-10 h-full flex flex-col items-center justify-center px-6">
-        <div className="text-center max-w-2xl space-y-8 slide-up">
+        <div className="text-center max-w-2xl space-y-6 slide-up">
 
-          {/* Hero Text */}
-          <div className="space-y-4">
-            <h2 className="text-5xl md:text-7xl font-light tracking-tighter">
-              Mint Your <br/>
-              <span className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#60A5FA] via-[#C084FC] to-white">
-                Reality
-              </span>
-            </h2>
-            <p className="text-gray-400 max-w-md mx-auto text-sm leading-relaxed">
-              Your Soulbound Identity is the key.<br />
-              Lease words. Mint Artist Cyphers.<br />
-              Build your eternal library.
-            </p>
-          </div>
-
-          {/* CTA */}
-          <div className="pt-4">
-            {!privyReady ? (
-              <div className="text-sm text-gray-500">Loading...</div>
-            ) : !authenticated ? (
-              <PrivyAuthButton />
-            ) : isCheckingSoulbound ? (
-              <div className="text-sm text-gray-500">Checking identity...</div>
-            ) : (
-              <button
-                onClick={handleCTA}
-                className="group relative px-8 py-4 bg-white text-black font-bold rounded-full overflow-hidden transition-all hover:scale-105 glow-gradient hover-glow"
-              >
-                <span className="relative z-10 flex items-center gap-2">
-                  {hasSoulbound ? 'Enter Marketplace' : 'Mint Your Identity'}
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
-                </span>
-                <div className="absolute inset-0 bg-gradient-to-r from-[#60A5FA] to-[#C084FC] transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300" />
-              </button>
-            )}
-          </div>
+          {/* Hero Text - overlaid on sphere */}
+          <h2 className="text-5xl md:text-7xl font-light tracking-tighter">
+            Mint Your <br/>
+            <span className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-white">
+              Reality
+            </span>
+          </h2>
+          <p className="text-gray-400 max-w-md mx-auto text-sm leading-relaxed">
+            Your Soulbound Identity is the key.<br />
+            Lease words. Mint Artist Cyphers.<br />
+            Build your eternal library.
+          </p>
         </div>
       </main>
-
-      {/* Bottom Stats/Info */}
-      <footer className="absolute bottom-0 left-0 right-0 p-6 flex justify-between items-center z-20 text-[10px] font-mono text-gray-600">
-        <div className="flex gap-6">
-          <span>SOULBOUND IDENTITY</span>
-          <span>ENS-STYLE LEASING</span>
-          <span>ARTIST CYPHERS</span>
-        </div>
-        <div className="hidden md:block">
-          BASE NETWORK
-        </div>
-      </footer>
     </div>
   );
 }

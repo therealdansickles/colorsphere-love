@@ -1,13 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { Lock, Loader2, CheckCircle2 } from 'lucide-react';
 import { useAccount } from 'wagmi';
 import { useSoulboundMintFlow } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
-import { MainNav } from '@/components/Navigation/MainNav';
 import { useToast } from '@/hooks/use-toast';
 import type { VisualizationSettings, VisualizationMode } from '@/components/ColorSphere/types';
 
@@ -42,6 +40,7 @@ export default function SoulboundMint() {
   const { ready: privyReady, authenticated } = useSafePrivy();
   const [visualMode, setVisualMode] = useState<VisualizationMode>('sphere');
   const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
   const {
     hasSoulbound,
@@ -52,6 +51,18 @@ export default function SoulboundMint() {
     isSuccess,
   } = useSoulboundMintFlow();
 
+  // Track mouse for parallax effect
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePos({
+        x: (e.clientX - window.innerWidth / 2) * 0.0005,
+        y: (e.clientY - window.innerHeight / 2) * 0.0005
+      });
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
   // Show success toast and redirect when mint succeeds
   useEffect(() => {
     if (isSuccess) {
@@ -59,17 +70,11 @@ export default function SoulboundMint() {
         title: 'Soulbound Colorsphere Minted!',
         description: 'Your identity token is now yours forever.',
       });
-      // Redirect to MintLab after short delay
       setTimeout(() => {
         navigate('/mint');
       }, 2000);
     }
   }, [isSuccess, toast, navigate]);
-
-  // Generate wallet-derived text for visualization
-  const walletText = address
-    ? `${address.slice(0, 6)}...${address.slice(-4)}`
-    : 'Connect Wallet';
 
   const handleMint = async () => {
     await mint();
@@ -83,180 +88,150 @@ export default function SoulboundMint() {
   }, [hasSoulbound, isCheckingOwnership, navigate]);
 
   return (
-    <>
-      <MainNav variant="dark" />
+    <div className="h-screen w-screen relative overflow-hidden bg-[#050505]">
 
-      <main className="min-h-screen relative dark pt-16">
-        <div className="container mx-auto px-4 py-12 relative z-10">
+      {/* Full-screen 3D Background */}
+      <div
+        className="absolute inset-0 opacity-80"
+        style={{
+          transform: `translate(${mousePos.x * 20}px, ${mousePos.y * 20}px)`
+        }}
+      >
+        <ThreeCanvas
+          text={address || 'Connect'}
+          mode={visualMode}
+          settings={defaultSettings}
+          layerOpacities={layerOpacities}
+          onLayerOpacitiesInit={setLayerOpacities}
+        />
+      </div>
 
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="text-[10px] font-mono text-blue-400 uppercase tracking-widest mb-2">
+      {/* Header */}
+      <header className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-20">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 border border-white/30 rounded-full flex items-center justify-center">
+            <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+          </div>
+          <h1 className="text-lg font-bold tracking-widest uppercase">
+            Colorsphere<span className="text-gray-500">.io</span>
+          </h1>
+        </div>
+
+        {/* Wallet Status */}
+        {address && (
+          <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
+            <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
+          </div>
+        )}
+      </header>
+
+      {/* Main Content - Glass Card Overlay */}
+      <main className="relative z-10 h-full flex flex-col items-center justify-center px-6">
+
+        {/* Identity Card */}
+        <div className="glass-panel p-8 rounded-3xl text-center space-y-6 max-w-lg w-full slide-up">
+          <div className="space-y-2">
+            <div className="text-[10px] font-mono text-blue-400 uppercase tracking-widest">
               Step 1: The Foundation
             </div>
-            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight mb-3">
-              Mint Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-white">Soulbound</span> Identity
-            </h1>
-            <p className="text-muted-foreground text-sm max-w-md mx-auto leading-relaxed">
-              Your Soulbound Colorsphere is derived from your wallet address.
-              It serves as the permanent "Key" to mint future Tradeable Colorspheres and Artist Cyphers.
+            <h3 className="text-3xl font-bold">Soulbound Colorsphere</h3>
+            <p className="text-gray-400 text-xs max-w-xs mx-auto leading-relaxed">
+              This visualization is derived from your wallet signature.
+              It serves as the permanent "Key" to mint future Artist Cyphers.
             </p>
           </div>
 
-          {/* Main Content Grid */}
-          <div className="grid lg:grid-cols-2 gap-12 max-w-7xl mx-auto">
-
-            {/* Left: 3D Preview */}
-            <div className="relative aspect-square glass-panel-subtle rounded-2xl overflow-hidden">
-              <ThreeCanvas
-                text={address || 'Connect'}
-                mode={visualMode}
-                settings={defaultSettings}
-                layerOpacities={layerOpacities}
-                onLayerOpacitiesInit={setLayerOpacities}
-              />
-
-              {/* Visualization Mode Toggles */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-                <button
-                  onClick={() => setVisualMode('sphere')}
-                  className={`p-3 rounded-full border transition-all ${
-                    visualMode === 'sphere'
-                      ? 'bg-white text-black border-white'
-                      : 'bg-black/40 text-white border-white/20 hover:border-white'
-                  }`}
-                  title="Sphere View"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10" />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => setVisualMode('token')}
-                  className={`p-3 rounded-full border transition-all ${
-                    visualMode === 'token'
-                      ? 'bg-white text-black border-white'
-                      : 'bg-black/40 text-white border-white/20 hover:border-white'
-                  }`}
-                  title="Token View"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10" />
-                    <circle cx="12" cy="12" r="4" />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => setVisualMode('mandala')}
-                  className={`p-3 rounded-full border transition-all ${
-                    visualMode === 'mandala'
-                      ? 'bg-white text-black border-white'
-                      : 'bg-black/40 text-white border-white/20 hover:border-white'
-                  }`}
-                  title="Mandala View"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
-                  </svg>
-                </button>
+          <div className="flex justify-center">
+            {!privyReady ? (
+              <div className="text-sm text-gray-500">Loading...</div>
+            ) : !authenticated ? (
+              <PrivyAuthButton />
+            ) : isCheckingOwnership ? (
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Checking ownership...
               </div>
-            </div>
-
-            {/* Right: Mint Panel */}
-            <div className="space-y-8">
-              <div className="space-y-6 glass-panel-subtle p-8 rounded-2xl backdrop-blur-xl">
-
-                {/* Wallet Address Display */}
-                {address && (
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                    <div className="text-[10px] font-mono text-gray-500 uppercase tracking-wider mb-1">
-                      Your Wallet Signature
-                    </div>
-                    <div className="font-mono text-sm text-white">
-                      {walletText}
-                    </div>
-                  </div>
-                )}
-
-                {/* Info Card */}
-                <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
-                  <div className="flex items-start gap-3">
-                    <Lock className="w-5 h-5 text-blue-400 mt-0.5" />
-                    <div>
-                      <p className="font-medium text-sm mb-1">Soulbound = Forever Yours</p>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        This token cannot be transferred or sold. It's your permanent identity
-                        on Colorsphere that unlocks all future minting capabilities.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Button */}
-                {!privyReady ? (
-                  <div className="w-full py-4 text-center text-sm text-muted-foreground">
-                    Loading wallet connection...
-                  </div>
-                ) : !authenticated ? (
-                  <div className="space-y-3">
-                    <PrivyAuthButton />
-                    <p className="text-sm text-center text-muted-foreground">
-                      Connect your wallet to mint your identity
-                    </p>
-                  </div>
-                ) : isCheckingOwnership ? (
-                  <div className="w-full py-4 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Checking ownership...
-                  </div>
-                ) : isSuccess ? (
-                  <div className="w-full py-4 text-center">
-                    <div className="flex items-center justify-center gap-2 text-green-400 mb-2">
-                      <CheckCircle2 className="w-5 h-5" />
-                      <span className="font-medium">Minted Successfully!</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Redirecting to Colorsphere Marketplace...
-                    </p>
-                  </div>
-                ) : (
-                  <Button
-                    onClick={handleMint}
-                    disabled={isMinting || isConfirming}
-                    className="w-full h-14 text-base font-bold"
-                    size="lg"
-                  >
-                    {isMinting || isConfirming ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        {isMinting ? 'Confirm in Wallet...' : 'Minting...'}
-                      </>
-                    ) : (
-                      <>
-                        Mint Forever Identity
-                        <Lock className="w-4 h-4 ml-2" />
-                      </>
-                    )}
-                  </Button>
-                )}
-
-                {/* Stats */}
-                <div className="flex justify-center gap-6 text-[10px] font-mono text-gray-500 pt-4 border-t border-white/10">
-                  <span>COST: <span className="text-white">FREE</span></span>
-                  <span>DURATION: <span className="text-blue-400">FOREVER</span></span>
-                  <span>LIMIT: <span className="text-white">1 PER WALLET</span></span>
-                </div>
-              </div>
-
+            ) : isSuccess ? (
               <div className="text-center">
-                <a href="/" className="text-sm gradient-canonical-text hover:opacity-80 transition-opacity">
-                  Back to Home
-                </a>
+                <div className="flex items-center justify-center gap-2 text-green-400 mb-2">
+                  <CheckCircle2 className="w-5 h-5" />
+                  <span className="font-medium">Minted Successfully!</span>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Redirecting to Marketplace...
+                </p>
               </div>
-            </div>
+            ) : (
+              <button
+                onClick={handleMint}
+                disabled={isMinting || isConfirming}
+                className="group relative px-8 py-4 bg-white text-black font-bold rounded-full overflow-hidden hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="relative z-10 flex items-center gap-2">
+                  {isMinting || isConfirming ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {isMinting ? 'Confirm in Wallet...' : 'Minting...'}
+                    </>
+                  ) : (
+                    <>
+                      Mint Forever Identity <Lock className="w-4 h-4" />
+                    </>
+                  )}
+                </span>
+                <div className="absolute inset-0 bg-blue-400 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300" />
+              </button>
+            )}
           </div>
         </div>
+
+        {/* Visualization Toggles */}
+        <div className="flex justify-center gap-2 mt-6">
+          <button
+            onClick={() => setVisualMode('sphere')}
+            className={`p-3 rounded-full border transition-all ${
+              visualMode === 'sphere'
+                ? 'bg-white text-black border-white'
+                : 'bg-black/40 text-white border-white/20 hover:border-white'
+            }`}
+            title="Sphere View"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M2 12h20" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+          </button>
+          <button
+            onClick={() => setVisualMode('token')}
+            className={`p-3 rounded-full border transition-all ${
+              visualMode === 'token'
+                ? 'bg-white text-black border-white'
+                : 'bg-black/40 text-white border-white/20 hover:border-white'
+            }`}
+            title="Token View"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
+          </button>
+          <button
+            onClick={() => setVisualMode('mandala')}
+            className={`p-3 rounded-full border transition-all ${
+              visualMode === 'mandala'
+                ? 'bg-white text-black border-white'
+                : 'bg-black/40 text-white border-white/20 hover:border-white'
+            }`}
+            title="Mandala View"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+            </svg>
+          </button>
+        </div>
       </main>
-    </>
+    </div>
   );
 }
