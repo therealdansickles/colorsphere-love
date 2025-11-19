@@ -13,7 +13,7 @@ import { useCheckAvailability } from '@/hooks/usePhraseRegistry';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { hashPhrase } from '@/lib/cipher';
 import { formatEther } from 'viem';
-import type { VisualizationSettings } from '@/components/ColorSphere/types';
+import type { VisualizationSettings, VisualizationMode } from '@/components/ColorSphere/types';
 import { MainNav } from '@/components/Navigation/MainNav';
 import { Loader2, Lock } from 'lucide-react';
 
@@ -55,6 +55,7 @@ export default function MintLab() {
   const [modalOpen, setModalOpen] = useState(false);
   const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
   const [durationSeconds, setDurationSeconds] = useState('31536000'); // Default 1 year
+  const [visualMode, setVisualMode] = useState<VisualizationMode>('sphere');
   const contractsReady = isContractsConfigured();
   const { ready: privyReady, authenticated } = useSafePrivy();
 
@@ -106,11 +107,56 @@ export default function MintLab() {
           <div className="relative aspect-square glass-panel-subtle rounded-2xl overflow-hidden">
             <ThreeCanvas
               text={phrase || 'Hello'}
-              mode="sphere"
+              mode={visualMode}
               settings={defaultSettings}
               layerOpacities={layerOpacities}
               onLayerOpacitiesInit={setLayerOpacities}
             />
+
+            {/* Visualization Mode Toggles */}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+              <button
+                onClick={() => setVisualMode('sphere')}
+                className={`p-3 rounded-full border transition-all ${
+                  visualMode === 'sphere'
+                    ? 'bg-white text-black border-white'
+                    : 'bg-black/40 text-white border-white/20 hover:border-white'
+                }`}
+                title="Sphere View"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" />
+                </svg>
+              </button>
+              <button
+                onClick={() => setVisualMode('token')}
+                className={`p-3 rounded-full border transition-all ${
+                  visualMode === 'token'
+                    ? 'bg-white text-black border-white'
+                    : 'bg-black/40 text-white border-white/20 hover:border-white'
+                }`}
+                title="Token View"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="12" r="4" />
+                </svg>
+              </button>
+              <button
+                onClick={() => setVisualMode('mandala')}
+                className={`p-3 rounded-full border transition-all ${
+                  visualMode === 'mandala'
+                    ? 'bg-white text-black border-white'
+                    : 'bg-black/40 text-white border-white/20 hover:border-white'
+                }`}
+                title="Mandala View"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           {/* Right: Form */}
