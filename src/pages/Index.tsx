@@ -1,87 +1,176 @@
-import { Link } from 'react-router-dom';
-import { MainNav } from '@/components/Navigation/MainNav';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useSafePrivy } from '@/components/Web3/useSafePrivy';
+import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
+import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
+import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
+import { useAccount } from 'wagmi';
+import type { VisualizationSettings } from '@/components/ColorSphere/types';
+
+const defaultSettings: VisualizationSettings = {
+  sphere: {
+    rotationSpeed: 0.3,
+    innerGlow: 0.4,
+    spacing: 0.8,
+    ambientLight: 0.6
+  },
+  token: {
+    rotationSpeed: 1.0,
+    tokenThickness: 0.15,
+    metalness: 0.5,
+    glowIntensity: 0.2,
+    ambientLight: 0.8
+  },
+  mandala: {
+    layerSpacing: 0.9,
+    outlineMode: false,
+    petalScale: 1.8,
+    metalness: 0.3,
+    roughness: 0.8,
+    ambientLight: 0.8
+  }
+};
 
 export default function Index() {
+  const navigate = useNavigate();
+  const { ready: privyReady, authenticated } = useSafePrivy();
+  const { address } = useAccount();
+  const { hasSoulbound, isLoading: isCheckingSoulbound } = useHasSoulbound();
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+
+  // Track mouse for parallax effect
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePos({
+        x: (e.clientX - window.innerWidth / 2) * 0.0005,
+        y: (e.clientY - window.innerHeight / 2) * 0.0005
+      });
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
+  // Handle CTA click based on auth state
+  const handleCTA = () => {
+    if (!authenticated) {
+      // PrivyAuthButton handles this
+      return;
+    }
+    if (!hasSoulbound) {
+      navigate('/soulbound');
+    } else {
+      navigate('/mint');
+    }
+  };
+
+  // Generate text for sphere based on wallet
+  const sphereText = address
+    ? `${address.slice(0, 10)}`
+    : 'Colorsphere';
+
   return (
-    <>
-      <MainNav variant="light" />
-      
-      <main className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden">
-        {/* Subtle background texture */}
-        <div className="absolute inset-0 opacity-[0.015] pointer-events-none">
-          <div className="absolute inset-0" style={{ 
-            backgroundImage: 'radial-gradient(circle at 2px 2px, hsl(var(--foreground)) 1px, transparent 1px)',
-            backgroundSize: '32px 32px'
-          }} />
-        </div>
+    <div className="h-screen w-screen relative overflow-hidden bg-[#050505]">
 
-        {/* Main content */}
-        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-12">
-          {/* Hero section */}
-          <div className="space-y-6">
-            <h1 className="font-display font-bold text-6xl sm:text-7xl md:text-8xl tracking-[0.12em] uppercase gradient-canonical-text">
-              Colorsphere
-            </h1>
-            
-            <div className="space-y-3 max-w-2xl mx-auto">
-              <p className="text-xl sm:text-2xl font-medium text-foreground/90">
-                A Language of Color Encoded from Text
-              </p>
-              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-                A scientific instrument made by artists. Transform your words into unique, 
-                on-chain color visualizations—a canvas for creators and a gallery for collectors.
-              </p>
-            </div>
-          </div>
-
-          {/* CTAs */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link 
-              to="/mint"
-              className="group relative inline-flex items-center justify-center px-8 py-4 rounded-full font-medium text-base overflow-hidden transition-all duration-300 hover:scale-105"
-            >
-              <div className="absolute inset-0 gradient-canonical animate-gradient-drift" />
-              <span className="relative z-10 text-white">Encode Your Cipher</span>
-            </Link>
-            
-          <Link 
-            to="/explore"
-            className="group inline-flex items-center justify-center px-8 py-4 rounded-full font-medium text-base border-2 transition-all duration-300 hover:scale-105 glass-panel"
-            style={{ borderImage: 'linear-gradient(90deg, hsl(var(--gradient-magenta)), hsl(var(--gradient-cyan))) 1' }}
-          >
-            <span className="gradient-canonical-text">Explore Gallery</span>
-          </Link>
-          </div>
-
-        {/* Feature hints */}
-        <div className="grid sm:grid-cols-3 gap-6 max-w-3xl mx-auto pt-12">
-          <div className="space-y-2 p-6 rounded-2xl glass-panel-subtle">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[hsl(var(--gradient-magenta))] to-[hsl(var(--gradient-orange))] mx-auto opacity-80" />
-            <h3 className="font-display font-semibold text-sm uppercase tracking-wider">Text → Color</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Every phrase generates a unique color signature through cipher encoding
-            </p>
-          </div>
-          
-          <div className="space-y-2 p-6 rounded-2xl glass-panel-subtle">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[hsl(var(--gradient-cyan))] to-[hsl(var(--gradient-blue))] mx-auto opacity-80" />
-            <h3 className="font-display font-semibold text-sm uppercase tracking-wider">On-Chain Art</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Mint your color language as a permanent, collectible artwork
-            </p>
-          </div>
-          
-          <div className="space-y-2 p-6 rounded-2xl glass-panel-subtle">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[hsl(var(--gradient-yellow))] to-[hsl(var(--gradient-green))] mx-auto opacity-80" />
-            <h3 className="font-display font-semibold text-sm uppercase tracking-wider">Artist Canvas</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              A platform where artists define ciphers and collectors explore
-            </p>
-          </div>
-        </div>
+      {/* Full-screen 3D Background */}
+      <div
+        className="absolute inset-0 opacity-80"
+        style={{
+          transform: `translate(${mousePos.x * 20}px, ${mousePos.y * 20}px)`
+        }}
+      >
+        <ThreeCanvas
+          text={sphereText}
+          mode="sphere"
+          settings={defaultSettings}
+          layerOpacities={[]}
+          onLayerOpacitiesInit={() => {}}
+        />
       </div>
-    </main>
-    </>
+
+      {/* Header */}
+      <header className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-20">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 border border-white/30 rounded-full flex items-center justify-center">
+            <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+          </div>
+          <h1 className="text-lg font-bold tracking-widest uppercase">
+            Colorsphere<span className="text-gray-500">.xyz</span>
+          </h1>
+        </div>
+
+        {/* Navigation */}
+        <nav className="hidden md:flex items-center gap-8 text-sm text-gray-400">
+          <a href="/explore" className="hover:text-white transition-colors">Explore</a>
+          <a href="/mint" className="hover:text-white transition-colors">Mint</a>
+          <a href="/my-phrases" className="hover:text-white transition-colors">My Ciphers</a>
+        </nav>
+
+        {/* Wallet Status */}
+        {authenticated && address ? (
+          <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
+            <span className="text-[#60A5FA]">●</span> {address.slice(0, 6)}...{address.slice(-4)}
+          </div>
+        ) : (
+          <div className="w-32" />
+        )}
+      </header>
+
+      {/* Main Content - Centered */}
+      <main className="relative z-10 h-full flex flex-col items-center justify-center px-6">
+        <div className="text-center max-w-2xl space-y-8 slide-up">
+
+          {/* Hero Text */}
+          <div className="space-y-4">
+            <h2 className="text-5xl md:text-7xl font-light tracking-tighter">
+              Mint Your <br/>
+              <span className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#60A5FA] via-[#C084FC] to-white">
+                Reality
+              </span>
+            </h2>
+            <p className="text-gray-400 max-w-md mx-auto text-sm leading-relaxed">
+              Your Soulbound Identity is the key.<br />
+              Lease words. Mint Artist Cyphers.<br />
+              Build your eternal library.
+            </p>
+          </div>
+
+          {/* CTA */}
+          <div className="pt-4">
+            {!privyReady ? (
+              <div className="text-sm text-gray-500">Loading...</div>
+            ) : !authenticated ? (
+              <PrivyAuthButton />
+            ) : isCheckingSoulbound ? (
+              <div className="text-sm text-gray-500">Checking identity...</div>
+            ) : (
+              <button
+                onClick={handleCTA}
+                className="group relative px-8 py-4 bg-white text-black font-bold rounded-full overflow-hidden transition-all hover:scale-105 glow-gradient hover-glow"
+              >
+                <span className="relative z-10 flex items-center gap-2">
+                  {hasSoulbound ? 'Enter Marketplace' : 'Mint Your Identity'}
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </span>
+                <div className="absolute inset-0 bg-gradient-to-r from-[#60A5FA] to-[#C084FC] transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300" />
+              </button>
+            )}
+          </div>
+        </div>
+      </main>
+
+      {/* Bottom Stats/Info */}
+      <footer className="absolute bottom-0 left-0 right-0 p-6 flex justify-between items-center z-20 text-[10px] font-mono text-gray-600">
+        <div className="flex gap-6">
+          <span>SOULBOUND IDENTITY</span>
+          <span>ENS-STYLE LEASING</span>
+          <span>ARTIST CYPHERS</span>
+        </div>
+        <div className="hidden md:block">
+          BASE NETWORK
+        </div>
+      </footer>
+    </div>
   );
 }
-

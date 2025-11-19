@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,14 +8,15 @@ import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import RegistrationModal from '@/components/Web3/RegistrationModal';
 import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
+import SettingsPanel from '@/components/ColorSphere/SettingsPanel';
 import { useGetPrice } from '@/hooks/usePriceOracle';
 import { useCheckAvailability } from '@/hooks/usePhraseRegistry';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
-import { hashPhrase } from '@/lib/cipher';
+import { hashPhrase, parseTextToWords } from '@/lib/cipher';
 import { formatEther } from 'viem';
 import type { VisualizationSettings, VisualizationMode } from '@/components/ColorSphere/types';
 import { MainNav } from '@/components/Navigation/MainNav';
-import { Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock, Settings } from 'lucide-react';
 
 const defaultSettings: VisualizationSettings = {
   sphere: {
@@ -53,11 +54,25 @@ export default function MintLab() {
   const navigate = useNavigate();
   const [phrase, setPhrase] = useState('Hello');
   const [modalOpen, setModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
   const [durationSeconds, setDurationSeconds] = useState('31536000'); // Default 1 year
   const [visualMode, setVisualMode] = useState<VisualizationMode>('sphere');
+  const [settings, setSettings] = useState<VisualizationSettings>(defaultSettings);
   const contractsReady = isContractsConfigured();
   const { ready: privyReady, authenticated } = useSafePrivy();
+
+  // Parse words for settings panel
+  const words = parseTextToWords(phrase || 'Hello');
+
+  // Handle layer opacity changes
+  const handleLayerOpacityChange = (index: number, value: number) => {
+    setLayerOpacities(prev => {
+      const newOpacities = [...prev];
+      newOpacities[index] = value;
+      return newOpacities;
+    });
+  };
 
   // Check for soulbound ownership
   const { hasSoulbound, isLoading: isCheckingSoulbound } = useHasSoulbound();
@@ -108,10 +123,19 @@ export default function MintLab() {
             <ThreeCanvas
               text={phrase || 'Hello'}
               mode={visualMode}
-              settings={defaultSettings}
+              settings={settings}
               layerOpacities={layerOpacities}
               onLayerOpacitiesInit={setLayerOpacities}
             />
+
+            {/* Settings Button - Top Right */}
+            <button
+              onClick={() => setSettingsOpen(true)}
+              className="absolute top-4 right-4 p-3 rounded-full bg-black/40 border border-white/20 hover:border-white/60 hover:bg-black/60 transition-all group"
+              title="Customize Settings"
+            >
+              <Settings className="w-5 h-5 text-white/70 group-hover:text-white transition-colors" />
+            </button>
 
             {/* Visualization Mode Toggles */}
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
@@ -317,6 +341,19 @@ export default function MintLab() {
           duration={BigInt(durationSeconds)}
         />
       )}
+
+      {/* Settings Panel */}
+      <SettingsPanel
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        mode={visualMode}
+        settings={settings}
+        onSettingsChange={setSettings}
+        layerOpacities={layerOpacities}
+        onLayerOpacityChange={handleLayerOpacityChange}
+        words={words}
+        textInput={phrase || 'Hello'}
+      />
     </main>
     </>
   );

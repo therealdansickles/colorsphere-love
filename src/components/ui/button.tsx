@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90 rounded-full",
-        gradient: "relative overflow-hidden rounded-full text-white hover:scale-105 [&>span]:relative [&>span]:z-10 before:absolute before:inset-0 before:bg-[linear-gradient(90deg,hsl(var(--gradient-magenta))_0%,hsl(var(--gradient-orange))_16.66%,hsl(var(--gradient-yellow))_33.33%,hsl(var(--gradient-green))_50%,hsl(var(--gradient-cyan))_66.66%,hsl(var(--gradient-blue))_83.33%,hsl(var(--gradient-violet))_100%)] before:bg-[length:200%_100%] before:animate-gradient-drift",
+        gradient: "relative overflow-hidden rounded-full text-white hover:scale-105 glow-gradient hover-glow [&>span]:relative [&>span]:z-10 before:absolute before:inset-0 before:bg-[linear-gradient(90deg,hsl(var(--gradient-magenta))_0%,hsl(var(--gradient-orange))_16.66%,hsl(var(--gradient-yellow))_33.33%,hsl(var(--gradient-green))_50%,hsl(var(--gradient-cyan))_66.66%,hsl(var(--gradient-blue))_83.33%,hsl(var(--gradient-violet))_100%)] before:bg-[length:200%_100%] before:animate-gradient-drift",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-full",
         outline:
