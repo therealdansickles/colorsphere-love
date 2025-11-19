@@ -11,6 +11,7 @@ import { WagmiProvider } from '@privy-io/wagmi';
 import { privyConfig } from './lib/web3/privy-config';
 import { wagmiConfig } from './lib/web3/wagmi-config';
 import Index from './pages/Index';
+import SoulboundMint from './pages/SoulboundMint';
 import MintLab from './pages/MintLab';
 import MyPhrases from './pages/MyPhrases';
 import Explore from './pages/Explore';
@@ -31,6 +32,7 @@ const App = () => (
               <BrowserRouter>
                 <Routes>
                   <Route path="/" element={<Index />} />
+                  <Route path="/soulbound" element={<SoulboundMint />} />
                   <Route path="/mint" element={<MintLab />} />
                   <Route path="/my-phrases" element={<MyPhrases />} />
                   <Route path="/explore" element={<Explore />} />

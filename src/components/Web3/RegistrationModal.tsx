@@ -17,6 +17,7 @@ interface RegistrationModalProps {
   onOpenChange: (open: boolean) => void;
   phrase: string;
   price: bigint;
+  duration: bigint;
 }
 
 type Step = 'commit' | 'waiting' | 'register' | 'success';
@@ -26,6 +27,7 @@ export default function RegistrationModal({
   onOpenChange,
   phrase,
   price,
+  duration,
 }: RegistrationModalProps) {
   const { address, isConnected } = useAccount();
   const { toast } = useToast();
@@ -35,14 +37,14 @@ export default function RegistrationModal({
   const [commitment, setCommitment] = useState<`0x${string}`>();
   const [waitProgress, setWaitProgress] = useState(0);
 
-  const { commit, hash: commitHash, isPending: isCommitting } = useCommitToRegister();
-  const { register, hash: registerHash, isPending: isRegistering } = useRegisterPhrase();
+  const { commit, hash: commitHash, isPending: isCommitting, error: commitError } = useCommitToRegister();
+  const { register, hash: registerHash, isPending: isRegistering, error: registerError } = useRegisterPhrase();
   const { mutateAsync: saveCipher } = useSaveCipher();
 
-  const { isLoading: isCommitConfirming, isSuccess: isCommitSuccess } =
+  const { isLoading: isCommitConfirming, isSuccess: isCommitSuccess, isError: isCommitError } =
     useWaitForTransactionReceipt({ hash: commitHash });
 
-  const { isLoading: isRegisterConfirming, isSuccess: isRegisterSuccess } =
+  const { isLoading: isRegisterConfirming, isSuccess: isRegisterSuccess, isError: isRegisterError } =
     useWaitForTransactionReceipt({ hash: registerHash });
 
   useEffect(() => {
@@ -78,6 +80,17 @@ export default function RegistrationModal({
     }
   }, [open, phrase, address, step, toast]);
 
+  // Handle commit errors
+  useEffect(() => {
+    if (commitError || isCommitError) {
+      toast({
+        title: 'Commit Failed',
+        description: 'Failed to submit commitment. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  }, [commitError, isCommitError, toast]);
+
   useEffect(() => {
     if (isCommitSuccess) {
       setStep('waiting');
@@ -95,14 +108,43 @@ export default function RegistrationModal({
     }
   }, [isCommitSuccess]);
 
+  // Handle registration errors (e.g., phrase already claimed)
+  useEffect(() => {
+    if (registerError || isRegisterError) {
+      const errorMessage = registerError?.message || 'Registration failed';
+
+      // Check if error indicates phrase is already registered
+      if (errorMessage.toLowerCase().includes('already') ||
+          errorMessage.toLowerCase().includes('unavailable') ||
+          errorMessage.toLowerCase().includes('exists') ||
+          errorMessage.toLowerCase().includes('owned')) {
+        toast({
+          title: 'Colorsphere Claimed',
+          description: `"${phrase}" has already been registered by another user.`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Registration Failed',
+          description: errorMessage.length > 100 ? 'Transaction failed. The phrase may already be claimed.' : errorMessage,
+          variant: 'destructive',
+        });
+      }
+
+      // Reset to commit step so user can try a different phrase
+      setStep('commit');
+      setWaitProgress(0);
+    }
+  }, [registerError, isRegisterError, phrase, toast]);
+
   useEffect(() => {
     if (isRegisterSuccess && registerHash && address) {
       // Save to database
       const canonical = canonicalizePhrase(phrase);
       const phraseHash = keccak256(toBytes(canonical));
       const colors = textToColors(phrase);
-      const duration = 31536000; // 1 year in seconds
-      const expiryDate = new Date(Date.now() + duration * 1000);
+      const durationSeconds = Number(duration);
+      const expiryDate = new Date(Date.now() + durationSeconds * 1000);
 
       saveCipher({
         wallet_address: address,
@@ -114,7 +156,7 @@ export default function RegistrationModal({
           tertiary: colors[2] || '#808080',
         },
         expiry_at: expiryDate.toISOString(),
-        duration_seconds: duration,
+        duration_seconds: durationSeconds,
         price_paid: formatEther(price),
         tx_hash: registerHash,
       }).then(() => {
@@ -133,7 +175,7 @@ export default function RegistrationModal({
         });
       });
     }
-  }, [isRegisterSuccess, registerHash, phrase, price, address, saveCipher, toast]);
+  }, [isRegisterSuccess, registerHash, phrase, price, duration, address, saveCipher, toast]);
 
   const handleCommit = async () => {
     if (!commitment || !isConnected) return;
@@ -143,7 +185,6 @@ export default function RegistrationModal({
   const handleRegister = async () => {
     if (!secret || !address) return;
     const canonical = canonicalizePhrase(phrase);
-    const duration = 31536000n; // 1 year in seconds
     await register(canonical, address, duration, secret, price);
   };
 

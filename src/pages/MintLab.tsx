@@ -1,6 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { isContractsConfigured, getContractStatus } from '@/lib/contracts/isDeployed';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
@@ -8,10 +10,12 @@ import RegistrationModal from '@/components/Web3/RegistrationModal';
 import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
 import { useGetPrice } from '@/hooks/usePriceOracle';
 import { useCheckAvailability } from '@/hooks/usePhraseRegistry';
+import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { hashPhrase } from '@/lib/cipher';
 import { formatEther } from 'viem';
 import type { VisualizationSettings } from '@/components/ColorSphere/types';
 import { MainNav } from '@/components/Navigation/MainNav';
+import { Loader2, Lock } from 'lucide-react';
 
 const defaultSettings: VisualizationSettings = {
   sphere: {
@@ -37,12 +41,25 @@ const defaultSettings: VisualizationSettings = {
   }
 };
 
+// Duration options in seconds
+const DURATION_OPTIONS = [
+  { label: '1 Year', value: '31536000', years: 1 },
+  { label: '2 Years', value: '63072000', years: 2 },
+  { label: '3 Years', value: '94608000', years: 3 },
+  { label: '5 Years', value: '157680000', years: 5 },
+];
+
 export default function MintLab() {
+  const navigate = useNavigate();
   const [phrase, setPhrase] = useState('Hello');
   const [modalOpen, setModalOpen] = useState(false);
   const [layerOpacities, setLayerOpacities] = useState<number[]>([]);
+  const [durationSeconds, setDurationSeconds] = useState('31536000'); // Default 1 year
   const contractsReady = isContractsConfigured();
   const { ready: privyReady, authenticated } = useSafePrivy();
+
+  // Check for soulbound ownership
+  const { hasSoulbound, isLoading: isCheckingSoulbound } = useHasSoulbound();
 
   // Generate phrase ID for contract queries
   const phraseId = useMemo(() => {
@@ -50,9 +67,15 @@ export default function MintLab() {
     return hashPhrase(phrase.trim()) as `0x${string}`;
   }, [phrase]);
 
-  // Query contract state
-  const { data: price, isLoading: isPriceLoading } = useGetPrice(phrase.trim() || undefined);
+  // Query contract state with selected duration
+  const { data: price, isLoading: isPriceLoading } = useGetPrice(
+    phrase.trim() || undefined,
+    BigInt(durationSeconds)
+  );
   const { data: isAvailable, isLoading: isAvailabilityLoading } = useCheckAvailability(phraseId);
+
+  // Get selected duration label for display
+  const selectedDuration = DURATION_OPTIONS.find(d => d.value === durationSeconds);
 
   const handleMintClick = () => {
     if (!phrase.trim() || !price) return;
@@ -105,7 +128,26 @@ export default function MintLab() {
                   onChange={(e) => setPhrase(e.target.value)}
                   className="w-full h-14 px-6 rounded-full glass-panel text-base focus:ring-2 focus:ring-[hsl(var(--gradient-cyan))] transition-all"
                 />
-                
+              </div>
+
+              {/* Duration selector */}
+              <div className="space-y-3">
+                <label htmlFor="duration" className="text-sm font-medium text-foreground uppercase tracking-wider">
+                  Registration Duration
+                </label>
+                <Select value={durationSeconds} onValueChange={setDurationSeconds}>
+                  <SelectTrigger className="w-full h-14 px-6 rounded-full glass-panel text-base">
+                    <SelectValue placeholder="Select duration" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DURATION_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
                 {/* Contract state display */}
                 {contractsReady && phrase.trim() && (
                   <div className="space-y-2 p-4 rounded-xl glass-panel">
@@ -146,6 +188,35 @@ export default function MintLab() {
                     Connect your wallet to mint
                   </p>
                 </div>
+              ) : isCheckingSoulbound ? (
+                <div className="w-full py-3 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Checking Soulbound status...
+                </div>
+              ) : !hasSoulbound ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                    <div className="flex items-start gap-3">
+                      <Lock className="w-5 h-5 text-blue-400 mt-0.5" />
+                      <div>
+                        <p className="font-medium text-sm mb-1">Soulbound Required</p>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          You need to mint your Soulbound Colorsphere identity first.
+                          This is your permanent key to the Colorsphere ecosystem.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <Button
+                    variant="gradient"
+                    size="lg"
+                    className="w-full"
+                    onClick={() => navigate('/soulbound')}
+                  >
+                    <Lock className="w-4 h-4 mr-2" />
+                    Mint Soulbound Identity First
+                  </Button>
+                </div>
               ) : (
                 <>
                   <Button
@@ -153,8 +224,8 @@ export default function MintLab() {
                     size="lg"
                     className="w-full"
                     disabled={
-                      !contractsReady || 
-                      !phrase.trim() || 
+                      !contractsReady ||
+                      !phrase.trim() ||
                       isAvailable === false ||
                       isPriceLoading ||
                       isAvailabilityLoading
@@ -162,7 +233,7 @@ export default function MintLab() {
                     onClick={handleMintClick}
                   >
                     <span>
-                      {!contractsReady 
+                      {!contractsReady
                         ? 'Contracts Not Deployed'
                         : isAvailable === false
                         ? 'Already Registered'
@@ -197,6 +268,7 @@ export default function MintLab() {
           onOpenChange={setModalOpen}
           phrase={phrase.trim()}
           price={price}
+          duration={BigInt(durationSeconds)}
         />
       )}
     </main>

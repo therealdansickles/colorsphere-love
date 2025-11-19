@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -60,37 +60,38 @@
   }
 
   .dark {
-    --background: 230 20% 3%;
+    --background: 0 0% 2%;
+    --background-charcoal: 0 0% 2%;
     --foreground: 0 0% 98%;
-    
-    --card: 230 15% 8%;
+
+    --card: 0 0% 4%;
     --card-foreground: 0 0% 98%;
-    
-    --popover: 230 15% 8%;
+
+    --popover: 0 0% 4%;
     --popover-foreground: 0 0% 98%;
-    
+
     --primary: 325 100% 50%;
     --primary-foreground: 0 0% 100%;
-    
+
     --secondary: 210 100% 50%;
     --secondary-foreground: 0 0% 100%;
-    
-    --muted: 0 0% 18%;
+
+    --muted: 0 0% 10%;
     --muted-foreground: 0 0% 65%;
-    
+
     --accent: 180 100% 50%;
     --accent-foreground: 0 0% 98%;
-    
+
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    
+
     --border: 0 0% 100% / 0.08;
     --input: 0 0% 100% / 0.05;
     --ring: 325 100% 50%;
-    
+
     --text-tertiary: 0 0% 45%;
     --button-bg: 0 0% 100% / 0.06;
-    --panel-bg: 230 20% 5% / 0.95;
+    --panel-bg: 0 0% 4% / 0.7;
     
     /* Canonical gradient colors (same as light mode) */
     --gradient-magenta: 325 100% 50%;
@@ -119,24 +120,22 @@
   body {
     color: hsl(var(--foreground));
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+    overscroll-behavior: none;
   }
-  
+
   body:not(.dark) {
     background: hsl(var(--background));
   }
-  
-  .dark body {
-    background: linear-gradient(180deg, hsl(230 20% 3%), hsl(230 15% 5%));
-    position: relative;
+
+  .dark body,
+  .dark {
+    background-color: #050505;
   }
-  
-  .dark body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background: radial-gradient(ellipse at center, transparent 0%, hsl(230 20% 2% / 0.6) 100%);
-    pointer-events: none;
-    z-index: 0;
+
+  /* Monospace font utility */
+  .font-mono {
+    font-family: 'Space Mono', monospace;
   }
 }
 
@@ -189,20 +188,37 @@
   
   /* Glass panel utilities */
   .glass-panel {
-    background: hsl(var(--panel-bg));
-    backdrop-filter: blur(12px);
-    border: 1px solid hsl(var(--border));
+    background: rgba(10, 10, 10, 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
-  
+
   .glass-panel-subtle {
-    background: hsl(0 0% 100% / 0.03);
+    background: rgba(10, 10, 10, 0.5);
     backdrop-filter: blur(24px);
-    border: 1px solid hsl(0 0% 100% / 0.05);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
   }
-  
+
   .dark .glass-panel-subtle {
-    background: hsl(0 0% 100% / 0.04);
-    border: 1px solid hsl(0 0% 100% / 0.06);
+    background: rgba(10, 10, 10, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Neon border focus effect */
+  .neon-border:focus-within {
+    border-color: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+  }
+
+  /* Animation utilities */
+  .fade-in {
+    animation: fadeIn 0.8s ease forwards;
+  }
+
+  .slide-up {
+    animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 }
 
@@ -214,4 +230,20 @@
 @keyframes gradient-drift {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }

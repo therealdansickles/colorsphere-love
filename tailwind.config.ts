@@ -21,6 +21,7 @@ export default {
 			fontFamily: {
 				'display': ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
 				'body': ['Inter', 'system-ui', 'sans-serif'],
+				'mono': ['Space Mono', 'monospace'],
 			},
 			spacing: {
 				'128': '32rem',
@@ -106,6 +107,14 @@ export default {
 					'0%, 100%': { transform: 'scale(1)', opacity: '1' },
 					'50%': { transform: 'scale(1.02)', opacity: '0.95' },
 				},
+				'fade-in': {
+					from: { opacity: '0' },
+					to: { opacity: '1' },
+				},
+				'slide-up': {
+					from: { transform: 'translateY(20px)', opacity: '0' },
+					to: { transform: 'translateY(0)', opacity: '1' },
+				},
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
@@ -113,6 +122,8 @@ export default {
 				'rainbow-shift': 'rainbow-shift 20s ease-in-out infinite',
 				'gradient-drift': 'gradient-drift 15s ease-in-out infinite',
 				'breathing': 'breathing 6s ease-in-out infinite',
+				'fade-in': 'fade-in 0.8s ease forwards',
+				'slide-up': 'slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
 			},
 			backdropBlur: {
 				xs: '2px',
