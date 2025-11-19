@@ -41,7 +41,7 @@ export function useHasSoulbound() {
  */
 export function useMintSoulbound() {
   const { toast } = useToast();
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, connector } = useAccount();
   const { writeContractAsync, isPending, error } = useWriteContract();
   const [hash, setHash] = useState<`0x${string}` | undefined>(undefined);
 
@@ -56,12 +56,13 @@ export function useMintSoulbound() {
     }
 
     try {
-      console.log('[Colorsphere] Starting mint...');
+      console.log('[Colorsphere] Starting mint with connector:', connector?.name);
       const txHash = await writeContractAsync({
         address: CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere,
         abi: SOULBOUND_ABI,
         functionName: 'mint',
         args: [],
+        connector, // Explicitly use the connected wallet's connector
       });
       console.log('[Colorsphere] Transaction submitted, hash:', txHash);
       setHash(txHash);
