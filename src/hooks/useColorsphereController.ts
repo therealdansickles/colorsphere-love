@@ -1,4 +1,4 @@
-import { useWriteContract, useAccount } from 'wagmi';
+import { useWriteContract, useAccount, useSwitchChain, useChainId } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
@@ -9,6 +9,8 @@ const CONTROLLER_ABI = ControllerABI as const;
 export function useCommitToRegister() {
   const { toast } = useToast();
   const { address, isConnected } = useAccount();
+  const chainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const { writeContract, data: hash, isPending, error } = useWriteContract();
 
   const commit = async (commitment: `0x${string}`) => {
@@ -19,6 +21,24 @@ export function useCommitToRegister() {
         variant: 'destructive',
       });
       return;
+    }
+
+    // Ensure we're on Base Sepolia before sending transaction
+    if (chainId !== baseSepolia.id) {
+      try {
+        toast({
+          title: 'Switching Network',
+          description: 'Please approve switching to Base Sepolia in your wallet',
+        });
+        await switchChainAsync({ chainId: baseSepolia.id });
+      } catch (err) {
+        toast({
+          title: 'Wrong Network',
+          description: 'Please switch to Base Sepolia network to continue',
+          variant: 'destructive',
+        });
+        return;
+      }
     }
 
     try {
@@ -46,6 +66,8 @@ export function useCommitToRegister() {
 export function useRegisterPhrase() {
   const { toast } = useToast();
   const { address, isConnected } = useAccount();
+  const chainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const { writeContract, data: hash, isPending, error } = useWriteContract();
 
   const register = async (
@@ -62,6 +84,24 @@ export function useRegisterPhrase() {
         variant: 'destructive',
       });
       return;
+    }
+
+    // Ensure we're on Base Sepolia before sending transaction
+    if (chainId !== baseSepolia.id) {
+      try {
+        toast({
+          title: 'Switching Network',
+          description: 'Please approve switching to Base Sepolia in your wallet',
+        });
+        await switchChainAsync({ chainId: baseSepolia.id });
+      } catch (err) {
+        toast({
+          title: 'Wrong Network',
+          description: 'Please switch to Base Sepolia network to continue',
+          variant: 'destructive',
+        });
+        return;
+      }
     }
 
     try {
@@ -90,6 +130,8 @@ export function useRegisterPhrase() {
 export function useRenewPhrase() {
   const { toast } = useToast();
   const { address, isConnected } = useAccount();
+  const chainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const { writeContract, data: hash, isPending, error } = useWriteContract();
 
   const renew = async (phraseId: `0x${string}`, duration: bigint, price: bigint) => {
@@ -100,6 +142,24 @@ export function useRenewPhrase() {
         variant: 'destructive',
       });
       return;
+    }
+
+    // Ensure we're on Base Sepolia before sending transaction
+    if (chainId !== baseSepolia.id) {
+      try {
+        toast({
+          title: 'Switching Network',
+          description: 'Please approve switching to Base Sepolia in your wallet',
+        });
+        await switchChainAsync({ chainId: baseSepolia.id });
+      } catch (err) {
+        toast({
+          title: 'Wrong Network',
+          description: 'Please switch to Base Sepolia network to continue',
+          variant: 'destructive',
+        });
+        return;
+      }
     }
 
     try {

@@ -1,4 +1,4 @@
-import { useReadContract, useWriteContract, useAccount, useWaitForTransactionReceipt } from 'wagmi';
+import { useReadContract, useWriteContract, useAccount, useWaitForTransactionReceipt, useSwitchChain, useChainId } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
@@ -40,6 +40,8 @@ export function useHasSoulbound() {
 export function useMintSoulbound() {
   const { toast } = useToast();
   const { address, isConnected, connector } = useAccount();
+  const chainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync, isPending, error } = useWriteContract();
   const [hash, setHash] = useState<`0x${string}` | undefined>(undefined);
 
@@ -53,8 +55,28 @@ export function useMintSoulbound() {
       return;
     }
 
+    // CRITICAL: Ensure we're on Base Sepolia before minting
+    if (chainId !== baseSepolia.id) {
+      try {
+        toast({
+          title: 'Switching Network',
+          description: 'Please approve switching to Base Sepolia in your wallet',
+        });
+        await switchChainAsync({ chainId: baseSepolia.id });
+      } catch (err) {
+        console.error('[Colorsphere] Chain switch error:', err);
+        toast({
+          title: 'Wrong Network',
+          description: 'Please switch to Base Sepolia network in your wallet to continue',
+          variant: 'destructive',
+        });
+        return;
+      }
+    }
+
     try {
       console.log('[Colorsphere] Starting mint with connector:', connector?.name);
+      console.log('[Colorsphere] Current chain:', chainId, 'Target chain:', baseSepolia.id);
       const txHash = await writeContractAsync({
         address: CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere,
         abi: SOULBOUND_ABI,
