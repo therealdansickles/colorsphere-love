@@ -1,14 +1,14 @@
 {
   "network": "baseSepolia",
   "chainId": 84532,
-  "deployer": "0x0a1EBA507A2583AC2f1f0192f12b7c5d07faA880",
-  "timestamp": "2025-11-18T20:34:10.342Z",
+  "deployer": "0x05eC7ADc160E43DF626cc269919cE298eBB01FAB",
+  "timestamp": "2025-11-20T16:14:48.631Z",
   "contracts": {
-    "PriceOracle": "0x743477d49ADA434277222809F2bEDc7397be990A",
-    "PhraseRegistry": "0x45402292096278eCf1e55e9d0cec94af034215C1",
-    "Controller": "0x985EaA39418fDd4913D9C2352246900E864c5059",
-    "ENSBridge": "0xdF26EC1dF04250A38faA880352B007FB762b5D43",
-    "SoulboundColorsphere": "0x4401046DA7f0F38b3A58DEDF53d9340FD61622c6",
-    "CipherRegistry": "0xdbe53A666b5C6138cEAa25665f1A7FbF97f7afac"
+    "PriceOracle": "0x78Dd591eFB515284e16C055858c3344b77b764Ae",
+    "PhraseRegistry": "0x82BF2108c79132fa4a20bC3E77591186c8d82B4d",
+    "Controller": "0x4c837f7708e44c6268E46E0E62FE5811b9549693",
+    "ENSBridge": "0x98184359F5e3C11DB5C5f1Cc5665464CAEe7D784",
+    "SoulboundColorsphere": "0x6C4889CcCB5DAA39fe27d85ffd12F6D28fc569ff",
+    "CipherRegistry": "0x40D643D103aa9bA664D033B7D6b707FA38E1000E"
   }
 }

@@ -1,5 +1,5 @@
 // Contract addresses for different networks
-// This file will be auto-populated after deployment
+// Auto-generated from deployment data
 
 export interface ContractAddresses {
   priceOracle: `0x${string}`;
@@ -10,15 +10,15 @@ export interface ContractAddresses {
   cipherRegistry: `0x${string}`;
 }
 
-// Contract addresses - Base Sepolia deployed 2025-11-18
+// Deployed contract addresses
 export const CONTRACT_ADDRESSES = {
   baseSepolia: {
-    priceOracle: '0x743477d49ADA434277222809F2bEDc7397be990A' as `0x${string}`,
-    phraseRegistry: '0x45402292096278eCf1e55e9d0cec94af034215C1' as `0x${string}`,
-    controller: '0x985EaA39418fDd4913D9C2352246900E864c5059' as `0x${string}`,
-    ensBridge: '0xdF26EC1dF04250A38faA880352B007FB762b5D43' as `0x${string}`,
-    soulboundColorsphere: '0x4401046DA7f0F38b3A58DEDF53d9340FD61622c6' as `0x${string}`,
-    cipherRegistry: '0xdbe53A666b5C6138cEAa25665f1A7FbF97f7afac' as `0x${string}`,
+    priceOracle: '0x78Dd591eFB515284e16C055858c3344b77b764Ae' as `0x${string}`,
+    phraseRegistry: '0x82BF2108c79132fa4a20bC3E77591186c8d82B4d' as `0x${string}`,
+    controller: '0x4c837f7708e44c6268E46E0E62FE5811b9549693' as `0x${string}`,
+    ensBridge: '0x98184359F5e3C11DB5C5f1Cc5665464CAEe7D784' as `0x${string}`,
+    soulboundColorsphere: '0x6C4889CcCB5DAA39fe27d85ffd12F6D28fc569ff' as `0x${string}`,
+    cipherRegistry: '0x40D643D103aa9bA664D033B7D6b707FA38E1000E' as `0x${string}`,
   },
   base: {
     priceOracle: '0x0000000000000000000000000000000000000000' as `0x${string}`,
