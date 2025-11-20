@@ -78,7 +78,7 @@ export default function Index() {
           {/* Enter Button */}
           <div className="pt-4">
             <button
-              onClick={() => navigate(hasSoulbound ? '/mint' : '/soulbound')}
+              onClick={() => navigate(hasSoulbound ? '/colorlab' : '/soulbound')}
               className="group relative px-8 py-4 bg-white text-black font-bold rounded-full overflow-hidden transition-all hover:scale-105"
             >
               <span className="relative z-10 flex items-center gap-2">

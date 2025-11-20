@@ -258,7 +258,7 @@ export default function MyPhrases() {
 
                 {/* Add New Card */}
                 <div
-                  onClick={() => navigate('/mint')}
+                  onClick={() => navigate('/colorlab')}
                   className="aspect-square rounded-xl bg-transparent border border-white/5 border-dashed flex flex-col items-center justify-center text-gray-700 gap-2 cursor-pointer hover:border-white/20 hover:text-gray-500 transition-all"
                 >
                   <Plus className="w-4 h-4" />

@@ -73,7 +73,7 @@ export default function SoulboundMint() {
         description: 'Your identity token is now yours forever.',
       });
       setTimeout(() => {
-        navigate('/mint');
+        navigate('/colorlab');
       }, 2000);
     }
   }, [isSuccess, toast, navigate]);
@@ -83,11 +83,11 @@ export default function SoulboundMint() {
     await mint();
   };
 
-  // If user already has soulbound, redirect to mint lab
+  // If user already has soulbound, redirect to color lab
   // But only if they haven't just started minting (to allow success state to show)
   useEffect(() => {
     if (hasSoulbound && !isCheckingOwnership && !hasStartedMint && !isSuccess) {
-      navigate('/mint');
+      navigate('/colorlab');
     }
   }, [hasSoulbound, isCheckingOwnership, hasStartedMint, isSuccess, navigate]);
 

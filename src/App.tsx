@@ -38,7 +38,7 @@ const App = () => (
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/soulbound" element={<SoulboundMint />} />
-                  <Route path="/mint" element={<MintLab />} />
+                  <Route path="/colorlab" element={<MintLab />} />
                   <Route path="/my-phrases" element={<MyPhrases />} />
                   <Route path="/explore" element={<Explore />} />
                   <Route path="/admin/login" element={<AdminLogin />} />
