@@ -1,4 +1,4 @@
-import { baseSepolia } from 'viem/chains';
+import { baseSepolia, mainnet, base } from 'viem/chains';
 import type { PrivyClientConfig } from '@privy-io/react-auth';
 
 export const privyConfig = {
@@ -11,9 +11,13 @@ export const privyConfig = {
     },
     embeddedWallets: {
       createOnLogin: 'users-without-wallets',
+      // Ensure embedded wallet is created for email users
+      noPromptOnSignature: false,
     },
     defaultChain: baseSepolia,
-    supportedChains: [baseSepolia],
+    // Include mainnet and base for wallet compatibility - wallets like Rainbow/MetaMask
+    // need mainnet in the namespace to connect properly via WalletConnect
+    supportedChains: [baseSepolia, mainnet, base],
     // WalletConnect Cloud Project ID - required for mobile wallet connections
     // Get your own at https://cloud.walletconnect.com/
     walletConnectCloudProjectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || '8e33043c7896d06b0dafe7e6d7948e90',

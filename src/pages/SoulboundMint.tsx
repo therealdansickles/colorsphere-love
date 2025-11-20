@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Loader2, CheckCircle2, ArrowLeft, LogOut } from 'lucide-react';
 import { useAccount } from 'wagmi';
-import { usePrivy } from '@privy-io/react-auth';
+import { usePrivy, useWallets } from '@privy-io/react-auth';
 import { useSoulboundMintFlow } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
@@ -14,7 +14,12 @@ export default function SoulboundMint() {
   const { toast } = useToast();
   const { address } = useAccount();
   const { ready: privyReady, authenticated } = useSafePrivy();
-  const { logout } = usePrivy();
+  const { logout, user } = usePrivy();
+  const { wallets, ready: walletsReady } = useWallets();
+
+  // Get wallet address from either wagmi or Privy wallets
+  const walletAddress = address || wallets?.[0]?.address;
+  const isWalletReady = walletsReady && (!!address || wallets.length > 0);
   const [visualMode, setVisualMode] = useState<'sphere' | 'token' | 'mandala'>('sphere');
   const [hasStartedMint, setHasStartedMint] = useState(false);
 
@@ -71,7 +76,7 @@ export default function SoulboundMint() {
     <div className="h-screen w-screen relative overflow-hidden bg-[#050505]">
 
       {/* Full-screen 3D Background */}
-      <ImmersiveBackground seed={address || 'connect'} shape={visualMode} />
+      <ImmersiveBackground seed={walletAddress || 'connect'} shape={visualMode} />
 
       {/* Header */}
       <header className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-20">
@@ -94,10 +99,10 @@ export default function SoulboundMint() {
         </div>
 
         {/* Wallet Status */}
-        {address && (
+        {walletAddress && (
           <div className="flex items-center gap-2">
             <div className="font-mono text-xs px-4 py-2 bg-white/5 rounded-full border border-white/10">
-              <span className="text-green-400">●</span> {address.slice(0, 4)}...{address.slice(-4)}
+              <span className="text-green-400">●</span> {walletAddress.slice(0, 4)}...{walletAddress.slice(-4)}
             </div>
             <button
               onClick={logout}
@@ -131,10 +136,10 @@ export default function SoulboundMint() {
               <div className="text-sm text-gray-500">Loading...</div>
             ) : !authenticated ? (
               <PrivyAuthButton />
-            ) : !address ? (
+            ) : !isWalletReady ? (
               <div className="flex items-center gap-2 text-sm text-gray-500">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Connecting wallet...
+                Setting up wallet...
               </div>
             ) : isCheckingOwnership ? (
               <div className="flex items-center gap-2 text-sm text-gray-500">
