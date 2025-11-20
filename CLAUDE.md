@@ -81,7 +81,7 @@ Update in `src/lib/contracts/addresses.ts` after deployment.
 
 Current placeholder addresses need to be replaced with actual deployed addresses.
 
-## Recent Changes (as of commit 6bc5a2e)
+## Recent Changes (as of commit eec73d6)
 
 ### New Features Added
 1. **CipherNFT Contract** - Tradeable NFTs with ERC2981 royalties
@@ -95,6 +95,7 @@ Current placeholder addresses need to be replaced with actual deployed addresses
 - Fixed `usePhraseOwner` argument type (uint256, not bytes32)
 - Fixed WalletConnect for Rainbow/MetaMask mobile (added mainnet to supportedChains)
 - Fixed infinite "Connecting wallet..." for email login (use Privy's useWallets hook)
+- Added timeout detection for stuck wallet setup with retry option
 
 ### UX Improvements (commit 26a9fb1)
 - Added close/cancel buttons to RegistrationModal at all steps
@@ -132,6 +133,7 @@ npm run build
 - [ ] Add actual cipher styles to CipherRegistry
 
 ### High Priority - UX Issues to Fix
+- [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
 - [ ] Landing page wallet connect uses brittle DOM query hack (`document.querySelector('[data-privy-button]')`) - should use Privy's login method directly
 - [ ] Add disconnect button to landing page (inconsistent with other pages)
 - [ ] Add route guards for authenticated pages (`/mint`, `/soulbound`, `/my-phrases`)
@@ -230,11 +232,16 @@ ATTESTATION_SIGNER_KEY=...
 - **Fix**: Added mainnet and base to `supportedChains` in `src/lib/web3/privy-config.ts`
 - Wallets need mainnet in the WalletConnect namespace to connect properly
 
-### Email login stuck on "Connecting wallet..."
-- **Issue**: Infinite spinner after email authentication
-- **Cause**: Using wagmi's `useAccount` which doesn't immediately have embedded wallet
-- **Fix**: Use Privy's `useWallets` hook to check for embedded wallet readiness
-- See `SoulboundMint.tsx` for implementation pattern
+### Email login stuck on "Setting up wallet..."
+- **Issue**: Infinite spinner after email authentication on mobile
+- **Cause**: Privy's embedded wallet not properly connecting to wagmi
+- **Current workaround**: Added 10-second timeout with "Sign out and try again" option
+- **Root cause investigation needed**:
+  - Check `@privy-io/wagmi` configuration
+  - May need to explicitly connect embedded wallet to wagmi
+  - Check Privy dashboard embedded wallet settings
+  - Test if issue is mobile-specific or affects all platforms
+- See `SoulboundMint.tsx` lines 25-43 for timeout implementation
 
 ### Registration modal won't close
 - **Issue**: Modal stuck open after errors or during waiting
