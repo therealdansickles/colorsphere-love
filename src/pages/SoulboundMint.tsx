@@ -22,6 +22,25 @@ export default function SoulboundMint() {
   const isWalletReady = walletsReady && (!!address || wallets.length > 0);
   const [visualMode, setVisualMode] = useState<'sphere' | 'token' | 'mandala'>('sphere');
   const [hasStartedMint, setHasStartedMint] = useState(false);
+  const [walletSetupTimeout, setWalletSetupTimeout] = useState(false);
+
+  // Detect stuck wallet setup state
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+
+    if (authenticated && !isWalletReady) {
+      // If authenticated but wallet not ready after 10 seconds, show retry option
+      timeoutId = setTimeout(() => {
+        setWalletSetupTimeout(true);
+      }, 10000);
+    } else {
+      setWalletSetupTimeout(false);
+    }
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [authenticated, isWalletReady]);
 
   const {
     hasSoulbound,
@@ -137,9 +156,27 @@ export default function SoulboundMint() {
             ) : !authenticated ? (
               <PrivyAuthButton />
             ) : !isWalletReady ? (
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Setting up wallet...
+              <div className="flex flex-col items-center gap-3">
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Setting up wallet...
+                </div>
+                {walletSetupTimeout && (
+                  <div className="text-center">
+                    <p className="text-xs text-orange-400 mb-2">
+                      Wallet setup is taking longer than expected
+                    </p>
+                    <button
+                      onClick={() => {
+                        logout();
+                        setWalletSetupTimeout(false);
+                      }}
+                      className="text-xs text-blue-400 hover:text-blue-300 underline"
+                    >
+                      Sign out and try again
+                    </button>
+                  </div>
+                )}
               </div>
             ) : isCheckingOwnership ? (
               <div className="flex items-center gap-2 text-sm text-gray-500">
