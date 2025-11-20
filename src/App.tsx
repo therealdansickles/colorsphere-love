@@ -20,6 +20,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Smoke from './pages/Smoke';
 import NotFound from './pages/NotFound';
 import AdminRoute from './components/AdminRoute';
+import ColorSphere from './components/ColorSphere';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60 * 1000 } },
