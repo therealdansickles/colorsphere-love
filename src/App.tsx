@@ -20,7 +20,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Smoke from './pages/Smoke';
 import NotFound from './pages/NotFound';
 import AdminRoute from './components/AdminRoute';
-import ColorSphere from './components/ColorSphere';
+import GlobalLayout from './components/Layout/GlobalLayout';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60 * 1000 } },
@@ -37,15 +37,20 @@ const App = () => (
               <Sonner />
               <BrowserRouter>
                 <Routes>
-                  <Route path="/" element={<Index />} />
-                  <Route path="/soulbound" element={<SoulboundMint />} />
-                  <Route path="/colorlab" element={<MintLab />} />
-                  <Route path="/my-phrases" element={<MyPhrases />} />
-                  <Route path="/explore" element={<Explore />} />
+                  {/* Main app routes wrapped in GlobalLayout */}
+                  <Route element={<GlobalLayout />}>
+                    <Route path="/" element={<Index />} />
+                    <Route path="/soulbound" element={<SoulboundMint />} />
+                    <Route path="/colorlab" element={<MintLab />} />
+                    <Route path="/my-phrases" element={<MyPhrases />} />
+                    <Route path="/explore" element={<Explore />} />
+                    <Route path="/smoke" element={<Smoke />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Route>
+
+                  {/* Admin routes without GlobalLayout */}
                   <Route path="/admin/login" element={<AdminLogin />} />
                   <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-                  <Route path="/smoke" element={<Smoke />} />
-                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </BrowserRouter>
             </TooltipProvider>
