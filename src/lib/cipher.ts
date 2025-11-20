@@ -1,3 +1,11 @@
+import * as THREE from 'three';
+import { keccak256, toBytes } from 'viem';
+
+/**
+ * Colorsphere Cipher - Character to Color Mapping
+ * Each character maps to a unique, visually distinct color
+ * Ensures no duplicate hues across the entire character set
+ */
 export const colorCipher: Record<string, { hex: string }> = {
   "!": { hex: "#66cccc" }, "\"": { hex: "#cc0099" }, "#": { hex: "#ff6666" }, "$": { hex: "#ffcc66" },
   "%": { hex: "#0066ff" }, "&": { hex: "#660099" }, "'": { hex: "#ff33ff" }, "(": { hex: "#6666cc" },
@@ -25,27 +33,42 @@ export const colorCipher: Record<string, { hex: string }> = {
   "}": { hex: "#66ff33" }, "~": { hex: "#333333" }, " ": { hex: "#000000" }
 };
 
-export function textToColors(text: string): string[] {
-  const colors: string[] = [];
-  for (let char of text) {
-    const lowerChar = char.toLowerCase();
-    if (colorCipher[lowerChar]) {
-      colors.push(colorCipher[lowerChar].hex);
-    } else {
-      colors.push('#808080');
-    }
-  }
-  return colors;
+/**
+ * Generates a unique fallback color for unmapped characters
+ * Uses HSL color space to ensure visual distinction
+ */
+function getFallbackColor(char: string): string {
+  const code = char.charCodeAt(0);
+  const hue = (code * 137.5) % 360; // Golden angle distribution
+  const saturation = 70 + (code % 30); // 70-100% saturation
+  const lightness = 50 + (code % 20); // 50-70% lightness
+  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
 }
 
-import { keccak256, toBytes } from 'viem';
+/**
+ * Get THREE.Color for a character (for 3D rendering)
+ * Supports case-insensitive lookup with fallback generation
+ */
+export function getColorForChar(char: string): THREE.Color {
+  // Try exact match
+  if (colorCipher[char]) {
+    return new THREE.Color(colorCipher[char].hex);
+  }
 
-export function parseTextToWords(text: string): Array<{ text: string; type: string }> {
-  const parts = text.split(' ');
-  return parts.filter(p => p).map(word => ({
-    text: word,
-    type: 'word'
-  }));
+  // Try lowercase match
+  const lowerChar = char.toLowerCase();
+  if (colorCipher[lowerChar]) {
+    return new THREE.Color(colorCipher[lowerChar].hex);
+  }
+
+  // Try uppercase match
+  const upperChar = char.toUpperCase();
+  if (colorCipher[upperChar]) {
+    return new THREE.Color(colorCipher[upperChar].hex);
+  }
+
+  // Generate fallback color for unmapped characters
+  return new THREE.Color(getFallbackColor(char));
 }
 
 /**

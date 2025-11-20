@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { textToColors, parseTextToWords } from '@/lib/cipher';
-import { VisualizationMode, VisualizationSettings, RotationState, SphereSettings, TokenSettings, MandalaSettings } from './types';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { getColorForChar } from '@/lib/cipher';
+import { VisualizationMode, VisualizationSettings } from './types';
 
 interface ThreeCanvasProps {
   text: string;
@@ -11,489 +12,338 @@ interface ThreeCanvasProps {
   onLayerOpacitiesInit: (opacities: number[]) => void;
 }
 
+// V3.3 PARTICLE MORPHING ENGINE - CONFIGURATION
+const CONFIG = {
+  particleCount: 8000,
+  baseParticleSize: 0.035,
+  morphSpeed: 0.04,
+  mouseSensitivity: 0.01,
+  maxRotationSpeed: 0.02,
+  pulseAmplitude: 0.02,
+  pulseFrequency: 0.02,
+};
+
 const ThreeCanvas = ({ text, mode, settings, layerOpacities, onLayerOpacitiesInit }: ThreeCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const meshGroupRef = useRef<THREE.Group | null>(null);
-  const layerMeshesRef = useRef<THREE.Mesh[]>([]);
-  const ambientLightRef = useRef<THREE.AmbientLight | null>(null);
-  const directionalLightRef = useRef<THREE.DirectionalLight | null>(null);
-  
-  const rotationStateRef = useRef<{ current: RotationState; velocity: RotationState }>({
-    current: { x: 0, y: 0 },
-    velocity: { x: 0, y: 0 }
-  });
-  const isDraggingRef = useRef(false);
-  const previousMouseRef = useRef({ x: 0, y: 0 });
-  
-  // Refs to track latest mode and speed for reliable auto-rotation
-  const modeRef = useRef(mode);
-  const speedRef = useRef(mode === 'sphere' ? settings.sphere.rotationSpeed : mode === 'token' ? settings.token.rotationSpeed : 0);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
 
-  // Initialize Three.js scene
+  // Particle System State
+  const particleSystemRef = useRef<THREE.Points | null>(null);
+  const targetsRef = useRef<Float32Array | null>(null);
+  const rotationStateRef = useRef({ x: 0, y: 0, velX: 0, velY: 0 });
+  const mouseRef = useRef({ x: 0, y: 0 });
+
+  // Initialize layer opacities once
+  useEffect(() => {
+    if (layerOpacities.length === 0) {
+      onLayerOpacitiesInit([1.0]);
+    }
+  }, []);
+
+  // 1. INITIALIZATION - Scene, Camera, Renderer, Particles
   useEffect(() => {
     if (!canvasRef.current) return;
 
+    // Scene Setup
     const scene = new THREE.Scene();
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
-    camera.position.z = 5;
+    // Camera Setup
+    const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+    camera.position.z = 4;
     cameraRef.current = camera;
 
+    // Renderer Setup
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasRef.current,
-      antialias: true,
       alpha: true,
-      preserveDrawingBuffer: true
+      antialias: true,
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 3));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     rendererRef.current = renderer;
 
-    // Lights
-    const ambientLight = new THREE.AmbientLight(0xffffff, settings.sphere.ambientLight);
-    scene.add(ambientLight);
-    ambientLightRef.current = ambientLight;
+    // Orbit Controls (Always Available for Zoom)
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enableZoom = true;
+    controls.minDistance = 2;
+    controls.maxDistance = 10;
+    controls.enableRotate = false; // Rotation handled by auto-spin or inspection mode
+    controlsRef.current = controls;
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
-    directionalLight.position.set(5, 5, 5);
-    scene.add(directionalLight);
-    directionalLightRef.current = directionalLight;
+    // Particle Geometry & Material
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(CONFIG.particleCount * 3);
+    const colors = new Float32Array(CONFIG.particleCount * 3);
 
-    const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
-    scene.add(hemisphereLight);
+    // Initialize particles with random scatter
+    for (let i = 0; i < CONFIG.particleCount * 3; i++) {
+      positions[i] = (Math.random() - 0.5) * 10;
+    }
 
-    const backLight = new THREE.DirectionalLight(0x6666ff, 0.3);
-    backLight.position.set(-5, -5, -5);
-    scene.add(backLight);
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-    // Animation loop
+    const material = new THREE.PointsMaterial({
+      size: CONFIG.baseParticleSize,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+
+    const particleSystem = new THREE.Points(geometry, material);
+    scene.add(particleSystem);
+    particleSystemRef.current = particleSystem;
+
+    // Create targets array for morphing
+    targetsRef.current = new Float32Array(CONFIG.particleCount * 3);
+
+    // Animation Loop
+    let time = 0;
     const animate = () => {
       requestAnimationFrame(animate);
+      time += 1;
 
-      if (meshGroupRef.current && !isDraggingRef.current) {
-        const { current, velocity } = rotationStateRef.current;
-        current.x += velocity.x;
-        current.y += velocity.y;
+      if (!particleSystemRef.current || !targetsRef.current) return;
 
-        velocity.x *= 0.95;
-        velocity.y *= 0.95;
+      // A. Morphing Logic (Lerp particle positions to targets)
+      const positions = particleSystemRef.current.geometry.attributes.position.array as Float32Array;
+      const targets = targetsRef.current;
 
-        // Auto-rotate for sphere and token modes only
-        if (modeRef.current === 'sphere' || modeRef.current === 'token') {
-          current.y += 0.005 * speedRef.current;
+      let needsUpdate = false;
+      for (let i = 0; i < CONFIG.particleCount * 3; i++) {
+        const diff = targets[i] - positions[i];
+        if (Math.abs(diff) > 0.001) {
+          positions[i] += diff * CONFIG.morphSpeed;
+          needsUpdate = true;
         }
-
-        meshGroupRef.current.rotation.x = current.x;
-        meshGroupRef.current.rotation.y = current.y;
+      }
+      if (needsUpdate) {
+        particleSystemRef.current.geometry.attributes.position.needsUpdate = true;
       }
 
-      if (rendererRef.current && cameraRef.current && sceneRef.current) {
-        rendererRef.current.render(sceneRef.current, cameraRef.current);
+      // B. Pulse Effect (Subtle breathing animation)
+      const scale = 1 + Math.sin(time * CONFIG.pulseFrequency) * CONFIG.pulseAmplitude;
+      particleSystemRef.current.scale.setScalar(scale);
+
+      // C. Rotation Logic
+      if (controls.enableRotate) {
+        // Inspection Mode - User controls rotation
+        controls.update();
+      } else {
+        // Auto-Spin Mode - Apply momentum and auto-rotation
+        const { velX, velY } = rotationStateRef.current;
+
+        // Get current rotation speed from settings
+        let currentSpeed = 0.0005; // Default
+        if (mode === 'sphere') currentSpeed = settings.sphere.rotationSpeed * 0.001;
+        if (mode === 'token') currentSpeed = settings.token.rotationSpeed * 0.001;
+
+        // Apply auto-rotation + momentum
+        particleSystemRef.current.rotation.y += currentSpeed + velX;
+        particleSystemRef.current.rotation.x += velY;
+
+        // Decay momentum
+        rotationStateRef.current.velX *= 0.95;
+        rotationStateRef.current.velY *= 0.95;
       }
+
+      renderer.render(scene, camera);
     };
     animate();
 
-    // Resize handler
+    // Resize Handler
     const handleResize = () => {
-      if (!canvasRef.current || !cameraRef.current || !rendererRef.current) return;
-      const container = canvasRef.current.parentElement;
-      if (!container) return;
-
-      const size = Math.min(container.clientWidth, container.clientHeight);
-      cameraRef.current.aspect = 1;
-      cameraRef.current.updateProjectionMatrix();
-      rendererRef.current.setSize(size, size);
+      if (!canvasRef.current || !rendererRef.current || !cameraRef.current) return;
+      const parent = canvasRef.current.parentElement;
+      if (parent) {
+        const size = Math.min(parent.clientWidth, parent.clientHeight);
+        rendererRef.current.setSize(size, size);
+        cameraRef.current.aspect = 1;
+        cameraRef.current.updateProjectionMatrix();
+      }
     };
-    handleResize();
     window.addEventListener('resize', handleResize);
+    handleResize();
 
     return () => {
       window.removeEventListener('resize', handleResize);
       renderer.dispose();
+      geometry.dispose();
+      material.dispose();
     };
-  }, []);
+  }, []); // Run once on mount
 
-  // Keep refs in sync with props
+  // 2. UPDATE PARTICLES - Text, Mode, Settings
   useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
+    if (!particleSystemRef.current || !targetsRef.current) return;
 
-  useEffect(() => {
-    speedRef.current = mode === 'sphere' ? settings.sphere.rotationSpeed : mode === 'token' ? settings.token.rotationSpeed : 0;
-  }, [settings.sphere.rotationSpeed, settings.token.rotationSpeed, mode]);
+    const cleanText = text || " ";
+    const len = cleanText.length;
 
-  // Update lighting
-  useEffect(() => {
-    if (ambientLightRef.current) {
-      const ambientLight = mode === 'sphere' ? settings.sphere.ambientLight : mode === 'token' ? settings.token.ambientLight : settings.mandala.ambientLight;
-      ambientLightRef.current.intensity = ambientLight;
+    // Pre-calculate colors for the string
+    const stringColors = cleanText.split('').map(char => getColorForChar(char));
+
+    const colorAttr = particleSystemRef.current.geometry.attributes.color;
+    const targets = targetsRef.current;
+    const material = particleSystemRef.current.material as THREE.PointsMaterial;
+
+    // Get mode-specific settings
+    let particleSize = CONFIG.baseParticleSize;
+    let particleOpacity = 0.9;
+    let blendingStrength = 1.0;
+
+    if (mode === 'sphere') {
+      particleSize = CONFIG.baseParticleSize * (1 + settings.sphere.spacing * 0.5);
+      particleOpacity = 0.7 + (settings.sphere.innerGlow * 0.3);
+      blendingStrength = settings.sphere.innerGlow;
+    } else if (mode === 'token') {
+      particleSize = CONFIG.baseParticleSize * (1 + settings.token.metalness * 0.3);
+      particleOpacity = 0.8 + (settings.token.glowIntensity);
+      blendingStrength = settings.token.glowIntensity * 2;
+    } else if (mode === 'mandala') {
+      particleSize = CONFIG.baseParticleSize * (1 + settings.mandala.metalness * 0.2);
+      particleOpacity = 0.85;
     }
-  }, [settings.sphere.ambientLight, settings.token.ambientLight, settings.mandala.ambientLight, mode]);
 
-  // Update visualization
+    // Apply layer opacity multiplier
+    const layerOpacityMultiplier = layerOpacities[0] || 1.0;
+    particleOpacity *= layerOpacityMultiplier;
+
+    // Update material properties
+    material.size = particleSize;
+    material.opacity = particleOpacity;
+    material.needsUpdate = true;
+
+    // Calculate particle positions and colors for current mode
+    for (let i = 0; i < CONFIG.particleCount; i++) {
+      const charIndex = i % len;
+      const color = stringColors[charIndex];
+
+      // Update Color
+      colorAttr.setXYZ(i, color.r, color.g, color.b);
+
+      // Calculate Target Position based on Mode
+      let pos = { x: 0, y: 0, z: 0 };
+      const progress = (charIndex + Math.random()) / len;
+
+      if (mode === 'sphere') {
+        // SPHERE MODE - Particles distributed on sphere surface
+        const phi = progress * Math.PI;
+        const theta = Math.random() * Math.PI * 2;
+        const r = 1.8 * (1 + settings.sphere.spacing * 0.2);
+        pos.x = r * Math.sin(phi) * Math.cos(theta);
+        pos.y = r * Math.cos(phi);
+        pos.z = r * Math.sin(phi) * Math.sin(theta);
+      } else if (mode === 'token') {
+        // TOKEN MODE - Disc/ring formation
+        const rMin = 0.5;
+        const rMax = 2.2;
+        const r = rMin + (progress * (rMax - rMin));
+        const theta = Math.random() * Math.PI * 2;
+        const thickness = settings.token.tokenThickness || 0.15;
+        pos.x = r * Math.cos(theta);
+        pos.y = r * Math.sin(theta);
+        pos.z = (Math.random() - 0.5) * thickness;
+      } else if (mode === 'mandala') {
+        // MANDALA MODE - Flower/geometric pattern
+        const r = progress * (settings.mandala.petalScale || 1.8) * 1.4;
+        const angle = i * 2.39996; // Golden angle
+        const petalModulation = Math.sin(angle * 5) * 0.2;
+        const spacing = settings.mandala.layerSpacing || 0.9;
+        pos.x = r * Math.cos(angle) * spacing;
+        pos.y = r * Math.sin(angle) * spacing;
+        pos.z = petalModulation;
+      }
+
+      // Update Target Buffer
+      targets[i * 3] = pos.x;
+      targets[i * 3 + 1] = pos.y;
+      targets[i * 3 + 2] = pos.z;
+    }
+
+    colorAttr.needsUpdate = true;
+  }, [text, mode, settings, layerOpacities]);
+
+  // 3. INSPECTION MODE - Toggle rotation controls based on rotation speed
+  useEffect(() => {
+    if (!controlsRef.current) return;
+
+    let currentSpeed = 0;
+    if (mode === 'sphere') currentSpeed = settings.sphere.rotationSpeed;
+    if (mode === 'token') currentSpeed = settings.token.rotationSpeed;
+
+    // Enable inspection mode (user rotation) when speed is 0
+    if (currentSpeed === 0) {
+      controlsRef.current.enableRotate = true;
+      if (canvasRef.current) canvasRef.current.style.cursor = 'grab';
+    } else {
+      controlsRef.current.enableRotate = false;
+      if (canvasRef.current) canvasRef.current.style.cursor = 'default';
+    }
+  }, [settings, mode]);
+
+  // 4. AMBIENT LIGHT - Scene brightness based on settings
   useEffect(() => {
     if (!sceneRef.current) return;
 
-    // Clear existing meshes
-    if (meshGroupRef.current) {
-      sceneRef.current.remove(meshGroupRef.current);
-      meshGroupRef.current.traverse(child => {
-        if (child instanceof THREE.Mesh) {
-          child.geometry.dispose();
-          if (Array.isArray(child.material)) {
-            child.material.forEach(m => m.dispose());
-          } else {
-            child.material.dispose();
-          }
-        }
-      });
-    }
+    let ambientLevel = 0.5;
+    if (mode === 'sphere') ambientLevel = settings.sphere.ambientLight;
+    if (mode === 'token') ambientLevel = settings.token.ambientLight;
+    if (mode === 'mandala') ambientLevel = settings.mandala.ambientLight;
 
-    const meshGroup = new THREE.Group();
-    meshGroupRef.current = meshGroup;
-    layerMeshesRef.current = [];
+    // Adjust scene background opacity based on ambient light
+    const bgAlpha = Math.floor(ambientLevel * 10).toString(16);
+    sceneRef.current.background = new THREE.Color(`#${bgAlpha}${bgAlpha}${bgAlpha}`);
+  }, [settings, mode]);
 
-    const words = parseTextToWords(text);
-    
-    // Initialize layer opacities
-    const opacities = words.map((_, index) => Math.max(0.3, 0.9 - (index * 0.15)));
-    onLayerOpacitiesInit(opacities);
-
-    if (mode === 'sphere') {
-      createAdditiveSpheres(words, meshGroup, opacities, settings.sphere);
-    } else if (mode === 'token') {
-      createToken(words, meshGroup, settings.token);
-    } else if (mode === 'mandala') {
-      createMandala(text, meshGroup, settings.mandala);
-    }
-
-    sceneRef.current.add(meshGroup);
-
-    // Ensure Mandala starts facing front and remains still until user interaction
-    if (mode === 'mandala') {
-      rotationStateRef.current.current = { x: 0, y: Math.PI };
-      rotationStateRef.current.velocity = { x: 0, y: 0 };
-      meshGroup.rotation.set(0, Math.PI, 0);
-    }
-  }, [text, mode, settings]);
-
-  // Update layer opacities
-  useEffect(() => {
-    layerMeshesRef.current.forEach((mesh, index) => {
-      if (mesh.material && layerOpacities[index] !== undefined) {
-        (mesh.material as THREE.Material & { opacity: number }).opacity = layerOpacities[index];
-      }
-    });
-  }, [layerOpacities]);
-
-  const createAdditiveSpheres = (words: Array<{ text: string }>, group: THREE.Group, opacities: number[], sphereSettings: SphereSettings) => {
-    words.forEach((wordObj, index) => {
-      const colors = textToColors(wordObj.text);
-      const radius = 1.5 - (index * 0.2 * sphereSettings.spacing);
-      const segments = Math.max(colors.length * 2, 64);
-
-      const geometry = new THREE.SphereGeometry(radius, segments, segments);
-      const vertexColors = new Float32Array(geometry.attributes.position.count * 3);
-
-      for (let i = 0; i < geometry.attributes.position.count; i++) {
-        const colorIndex = Math.floor((i / geometry.attributes.position.count) * colors.length);
-        const color = new THREE.Color(colors[colorIndex]);
-        
-        // Inner Glow controls brightness factor (range: 0.3-0.6)
-        const brightnessFactor = 0.3 + (sphereSettings.innerGlow * 0.3);
-        vertexColors[i * 3] = color.r * brightnessFactor;
-        vertexColors[i * 3 + 1] = color.g * brightnessFactor;
-        vertexColors[i * 3 + 2] = color.b * brightnessFactor;
-      }
-
-      geometry.setAttribute('color', new THREE.BufferAttribute(vertexColors, 3));
-
-      const material = new THREE.MeshPhysicalMaterial({
-        vertexColors: true,
-        metalness: 0.3,
-        roughness: 0.4,
-        clearcoat: 0.8,
-        transparent: true,
-        opacity: opacities[index] * Math.pow(0.85, index),
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        emissiveIntensity: 0
-      });
-
-      const mesh = new THREE.Mesh(geometry, material);
-      layerMeshesRef.current.push(mesh);
-      group.add(mesh);
-    });
-  };
-
-  const createToken = (words: Array<{ text: string }>, group: THREE.Group, tokenSettings: TokenSettings) => {
-    const maxRadius = 1.5; // Match sphere size
-    const thickness = tokenSettings.tokenThickness;
-
-    words.forEach((wordObj, index) => {
-      const innerRadius = (index * maxRadius) / Math.max(words.length, 1);
-      const outerRadius = ((index + 1) * maxRadius) / Math.max(words.length, 1);
-      const colors = textToColors(wordObj.text);
-
-      colors.forEach((color, colorIndex) => {
-        // Add small gap between segments to prevent color bleeding
-        const angleGap = (0.5 * Math.PI) / 180; // 0.5 degree gap
-        const angleStart = (colorIndex / colors.length) * Math.PI * 2 + angleGap / 2;
-        const angleEnd = ((colorIndex + 1) / colors.length) * Math.PI * 2 - angleGap / 2;
-
-        const shape = new THREE.Shape();
-        const segments = 64;
-
-        for (let i = 0; i <= segments; i++) {
-          const angle = angleStart + (angleEnd - angleStart) * (i / segments);
-          const x = Math.cos(angle) * outerRadius;
-          const y = Math.sin(angle) * outerRadius;
-          if (i === 0) shape.moveTo(x, y);
-          else shape.lineTo(x, y);
-        }
-
-        for (let i = segments; i >= 0; i--) {
-          const angle = angleStart + (angleEnd - angleStart) * (i / segments);
-          const x = Math.cos(angle) * innerRadius;
-          const y = Math.sin(angle) * innerRadius;
-          shape.lineTo(x, y);
-        }
-
-        const geometry = new THREE.ExtrudeGeometry(shape, {
-          depth: thickness,
-          bevelEnabled: false // Disable bevel to prevent color bleeding
-        });
-
-        const material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(color),
-          metalness: tokenSettings.metalness,
-          roughness: 0.2,
-          clearcoat: 0.9,
-          clearcoatRoughness: 0.1,
-          transparent: true,
-          opacity: layerOpacities[index] || 1.0,
-          emissive: new THREE.Color(color),
-          emissiveIntensity: tokenSettings.glowIntensity,
-          side: THREE.DoubleSide
-        });
-
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.z = -thickness / 2;
-        group.add(mesh);
-      });
-    });
-  };
-
-  const createMandala = (textInput: string, group: THREE.Group, mandalaSettings: MandalaSettings) => {
-    const colors = textToColors(textInput.replace(/ /g, ''));
-    const symmetry = 8;
-    const scale = mandalaSettings.petalScale;
-
-    const layers = Math.ceil(colors.length / symmetry);
-    const layerSpacing = mandalaSettings.layerSpacing;
-
-    for (let layer = 0; layer < layers; layer++) {
-      const radius = (0.5 + layer * 0.3) * scale;
-
-      // Build one shared petal geometry per layer for stability and perf
-      const shape = new THREE.Shape();
-      shape.moveTo(0, 0);
-      shape.bezierCurveTo(
-        radius * 0.3, radius * 0.2,
-        radius * 0.6, radius * 0.8,
-        0, radius
-      );
-      shape.bezierCurveTo(
-        -radius * 0.6, radius * 0.8,
-        -radius * 0.3, radius * 0.2,
-        0, 0
-      );
-
-      const geometry = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.06 + layer * 0.02,
-        bevelEnabled: false
-      });
-      geometry.computeVertexNormals();
-
-      for (let p = 0; p < symmetry; p++) {
-        const idx = layer * symmetry + p;
-        if (idx >= colors.length) break;
-
-        const color = colors[idx];
-        const material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(color),
-          metalness: mandalaSettings.metalness,
-          roughness: mandalaSettings.roughness,
-          clearcoat: 0.5,
-          clearcoatRoughness: mandalaSettings.roughness * 0.5,
-          reflectivity: 0.8,
-          transparent: true,
-          opacity: layerOpacities[layer] || 1.0,
-          depthWrite: true,
-          depthTest: true,
-          side: THREE.DoubleSide,
-          wireframe: mandalaSettings.outlineMode,
-          emissive: new THREE.Color(color).multiplyScalar(0.05),
-          emissiveIntensity: 0.3
-        });
-
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.rotation.z = (p / symmetry) * Math.PI * 2;
-        // Only per-layer z, with tiny epsilon to avoid exact z-fighting at extreme angles
-        mesh.position.z = layer * layerSpacing + p * 0.0002;
-        mesh.renderOrder = layer; // depthWrite handles most ordering
-        group.add(mesh);
-      }
-    }
-  };
-
-  // Mouse/touch interaction
+  // 5. MOUSE INTERACTION - Momentum for auto-spin
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const handleMouseDown = (e: MouseEvent) => {
-      isDraggingRef.current = true;
-      previousMouseRef.current = { x: e.clientX, y: e.clientY };
-    };
-
     const handleMouseMove = (e: MouseEvent) => {
-      if (!isDraggingRef.current) return;
+      // Only apply momentum if NOT in inspection mode
+      if (controlsRef.current?.enableRotate) return;
 
-      const deltaX = e.clientX - previousMouseRef.current.x;
-      const deltaY = e.clientY - previousMouseRef.current.y;
+      const x = (e.clientX - window.innerWidth / 2) * CONFIG.mouseSensitivity;
+      const y = (e.clientY - window.innerHeight / 2) * CONFIG.mouseSensitivity;
 
-      rotationStateRef.current.velocity.x = 0;
-      rotationStateRef.current.velocity.y = 0;
-
-      rotationStateRef.current.current.x += deltaY * 0.02;
-      rotationStateRef.current.current.y += deltaX * 0.02;
-
-      // Apply rotation immediately for instant feedback
-      if (meshGroupRef.current) {
-        meshGroupRef.current.rotation.x = rotationStateRef.current.current.x;
-        meshGroupRef.current.rotation.y = rotationStateRef.current.current.y;
-      }
-
-      previousMouseRef.current = { x: e.clientX, y: e.clientY };
+      // Apply smoothed momentum
+      rotationStateRef.current.velX = Math.max(
+        Math.min(x * 0.05, CONFIG.maxRotationSpeed),
+        -CONFIG.maxRotationSpeed
+      );
+      rotationStateRef.current.velY = Math.max(
+        Math.min(y * 0.05, CONFIG.maxRotationSpeed),
+        -CONFIG.maxRotationSpeed
+      );
     };
 
-    const handleMouseUp = () => {
-      isDraggingRef.current = false;
+    const handleMouseLeave = () => {
+      rotationStateRef.current.velX = 0;
+      rotationStateRef.current.velY = 0;
     };
 
-    const handleTouchStart = (e: TouchEvent) => {
-      isDraggingRef.current = true;
-      previousMouseRef.current = {
-        x: e.touches[0].clientX,
-        y: e.touches[0].clientY
-      };
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-      if (!isDraggingRef.current) return;
-
-      const deltaX = e.touches[0].clientX - previousMouseRef.current.x;
-      const deltaY = e.touches[0].clientY - previousMouseRef.current.y;
-
-      rotationStateRef.current.velocity.x = 0;
-      rotationStateRef.current.velocity.y = 0;
-
-      rotationStateRef.current.current.x += deltaY * 0.02;
-      rotationStateRef.current.current.y += deltaX * 0.02;
-
-      // Apply rotation immediately for instant feedback
-      if (meshGroupRef.current) {
-        meshGroupRef.current.rotation.x = rotationStateRef.current.current.x;
-        meshGroupRef.current.rotation.y = rotationStateRef.current.current.y;
-      }
-
-      previousMouseRef.current = {
-        x: e.touches[0].clientX,
-        y: e.touches[0].clientY
-      };
-    };
-
-    const handleTouchEnd = () => {
-      isDraggingRef.current = false;
-    };
-
-    canvas.addEventListener('mousedown', handleMouseDown);
-    canvas.addEventListener('mousemove', handleMouseMove);
-    canvas.addEventListener('mouseup', handleMouseUp);
-    canvas.addEventListener('mouseleave', handleMouseUp);
-    canvas.addEventListener('touchstart', handleTouchStart);
-    canvas.addEventListener('touchmove', handleTouchMove);
-    canvas.addEventListener('touchend', handleTouchEnd);
+    window.addEventListener('mousemove', handleMouseMove);
+    canvas.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
-      canvas.removeEventListener('mousedown', handleMouseDown);
-      canvas.removeEventListener('mousemove', handleMouseMove);
-      canvas.removeEventListener('mouseup', handleMouseUp);
-      canvas.removeEventListener('mouseleave', handleMouseUp);
-      canvas.removeEventListener('touchstart', handleTouchStart);
-      canvas.removeEventListener('touchmove', handleTouchMove);
-      canvas.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, []);
-
-  // Zoom handlers (wheel + pinch) for all modes
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !cameraRef.current) return;
-
-    let prevDist: number | null = null;
-
-    const clampZ = (z: number) => Math.max(2, Math.min(10, z));
-
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      if (!cameraRef.current) return;
-      cameraRef.current.position.z = clampZ(cameraRef.current.position.z + e.deltaY * 0.005);
-    };
-
-    const handleTouchMovePinch = (e: TouchEvent) => {
-      if (e.touches.length === 2 && cameraRef.current) {
-        e.preventDefault();
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const dist = Math.hypot(dx, dy);
-        if (prevDist != null) {
-          const delta = prevDist - dist; // pinch out -> negative delta
-          cameraRef.current.position.z = clampZ(cameraRef.current.position.z + delta * 0.01);
-        }
-        prevDist = dist;
-      } else {
-        prevDist = null;
-      }
-    };
-
-    const handleTouchEndPinch = () => {
-      prevDist = null;
-    };
-
-    canvas.addEventListener('wheel', handleWheel, { passive: false });
-    canvas.addEventListener('touchmove', handleTouchMovePinch, { passive: false });
-    canvas.addEventListener('touchend', handleTouchEndPinch);
-    canvas.addEventListener('touchcancel', handleTouchEndPinch);
-
-    return () => {
-      canvas.removeEventListener('wheel', handleWheel as any);
-      canvas.removeEventListener('touchmove', handleTouchMovePinch as any);
-      canvas.removeEventListener('touchend', handleTouchEndPinch as any);
-      canvas.removeEventListener('touchcancel', handleTouchEndPinch as any);
+      window.removeEventListener('mousemove', handleMouseMove);
+      canvas.removeEventListener('mouseleave', handleMouseLeave);
     };
   }, []);
 
   return (
-    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(70vh,70vw)] h-[min(70vh,70vw)] flex items-center justify-center cursor-grab active:cursor-grabbing">
-      <canvas ref={canvasRef} className="w-full h-full" />
+    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(70vh,70vw)] h-[min(70vh,70vw)] flex items-center justify-center">
+      <canvas ref={canvasRef} className="w-full h-full outline-none" />
     </div>
   );
 };
