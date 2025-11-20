@@ -72,6 +72,34 @@ export function getColorForChar(char: string): THREE.Color {
 }
 
 /**
+ * Convert text to array of hex colors (for legacy compatibility)
+ * Case-insensitive lookup with gray fallback
+ */
+export function textToColors(text: string): string[] {
+  const colors: string[] = [];
+  for (let char of text) {
+    const lowerChar = char.toLowerCase();
+    if (colorCipher[lowerChar]) {
+      colors.push(colorCipher[lowerChar].hex);
+    } else {
+      colors.push('#808080'); // Gray fallback
+    }
+  }
+  return colors;
+}
+
+/**
+ * Parse text into word objects (for legacy compatibility)
+ */
+export function parseTextToWords(text: string): Array<{ text: string; type: string }> {
+  const parts = text.split(' ');
+  return parts.filter(p => p).map(word => ({
+    text: word,
+    type: 'word'
+  }));
+}
+
+/**
  * Hash a phrase to get its unique identifier (keccak256)
  * This matches the smart contract's phrase ID generation
  */
