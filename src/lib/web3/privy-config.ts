@@ -14,5 +14,8 @@ export const privyConfig = {
     },
     defaultChain: baseSepolia,
     supportedChains: [baseSepolia],
+    // WalletConnect Cloud Project ID - required for mobile wallet connections
+    // Get your own at https://cloud.walletconnect.com/
+    walletConnectCloudProjectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || '8e33043c7896d06b0dafe7e6d7948e90',
   } as PrivyClientConfig,
 };
