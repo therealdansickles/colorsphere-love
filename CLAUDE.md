@@ -81,7 +81,7 @@ Update in `src/lib/contracts/addresses.ts` after deployment.
 
 Current placeholder addresses need to be replaced with actual deployed addresses.
 
-## Recent Changes (as of commit 270a0a4)
+## Recent Changes (as of commit 6bc5a2e)
 
 ### New Features Added
 1. **CipherNFT Contract** - Tradeable NFTs with ERC2981 royalties
@@ -93,6 +93,15 @@ Current placeholder addresses need to be replaced with actual deployed addresses
 ### Bug Fixes
 - Fixed PhraseRegistry ABI (function names: `available`, `expiry`)
 - Fixed `usePhraseOwner` argument type (uint256, not bytes32)
+- Fixed WalletConnect for Rainbow/MetaMask mobile (added mainnet to supportedChains)
+- Fixed infinite "Connecting wallet..." for email login (use Privy's useWallets hook)
+
+### UX Improvements (commit 26a9fb1)
+- Added close/cancel buttons to RegistrationModal at all steps
+- Reset modal state properly when closing (prevents stuck states)
+- Show clear price warning before final payment step
+- Added loading spinner to Lease button while price loads
+- Improved error handling for commitment generation failures
 
 ## Development Workflow
 
@@ -116,18 +125,35 @@ npm run build
 
 ## Remaining Work
 
-### High Priority
+### High Priority - Deployment
 - [ ] Deploy contracts to Base Sepolia and update addresses
 - [ ] Deploy Supabase edge function for ENS attestation
 - [ ] Test full mint workflow on testnet
 - [ ] Add actual cipher styles to CipherRegistry
 
-### Medium Priority
+### High Priority - UX Issues to Fix
+- [ ] Landing page wallet connect uses brittle DOM query hack (`document.querySelector('[data-privy-button]')`) - should use Privy's login method directly
+- [ ] Add disconnect button to landing page (inconsistent with other pages)
+- [ ] Add route guards for authenticated pages (`/mint`, `/soulbound`, `/my-phrases`)
+- [ ] Price oracle uses placeholder ABI - should import actual compiled ABI
+
+### Medium Priority - Features
 - [ ] Deploy SoulboundColorsphere on L1 Sepolia
 - [ ] Generate merkle tree from L1 holders
 - [ ] Create merkle-proof Supabase function
 - [ ] Add renewal flow for expiring phrases
 - [ ] Implement CipherNFT minting UI
+- [ ] Persist visual mode preference across pages (context or localStorage)
+
+### Medium Priority - Accessibility
+- [ ] Add aria labels to visual mode buttons (Sphere/Token/Mandala)
+- [ ] Fix label association for search input (add htmlFor and id)
+- [ ] Add semantic roles and aria-pressed states
+
+### Low Priority - Code Quality
+- [ ] Remove console.log statements for production
+- [ ] Import actual compiled ABIs instead of inline definitions
+- [ ] Better empty state guidance on My Phrases page
 
 ### Future Features
 - [ ] Artist dashboard for cipher management
@@ -197,6 +223,34 @@ ATTESTATION_SIGNER_KEY=...
 ### ABI mismatch errors
 - Regenerate ABIs after contract changes: `npx hardhat compile`
 - Copy from `contracts/artifacts/` to `src/lib/contracts/abis/`
+
+### Mobile wallet connection fails (Rainbow/MetaMask)
+- **Issue**: "No accounts found in approved namespaces" or only Coinbase/Base shown
+- **Cause**: `supportedChains` in Privy config only had testnet
+- **Fix**: Added mainnet and base to `supportedChains` in `src/lib/web3/privy-config.ts`
+- Wallets need mainnet in the WalletConnect namespace to connect properly
+
+### Email login stuck on "Connecting wallet..."
+- **Issue**: Infinite spinner after email authentication
+- **Cause**: Using wagmi's `useAccount` which doesn't immediately have embedded wallet
+- **Fix**: Use Privy's `useWallets` hook to check for embedded wallet readiness
+- See `SoulboundMint.tsx` for implementation pattern
+
+### Registration modal won't close
+- **Issue**: Modal stuck open after errors or during waiting
+- **Fix**: Added cancel buttons at all steps, reset state on close
+- See `RegistrationModal.tsx` for implementation
+
+## Key Configuration Files
+
+### Privy Config (`src/lib/web3/privy-config.ts`)
+- `walletConnectCloudProjectId` - Required for mobile wallet connections
+- `supportedChains` - Must include mainnet for WalletConnect compatibility
+- `embeddedWallets.createOnLogin` - Creates wallet for email users
+
+### Wagmi Config (`src/lib/web3/wagmi-config.ts`)
+- Chain configurations for Base Sepolia and mainnet
+- Transport settings for RPC calls
 
 ## Testing on Testnet
 
