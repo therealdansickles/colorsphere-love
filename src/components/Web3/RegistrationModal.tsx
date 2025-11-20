@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { CheckCircle2, Clock, Loader2 } from 'lucide-react';
+import { CheckCircle2, Clock, Loader2, X } from 'lucide-react';
 import { useCommitToRegister, useRegisterPhrase } from '@/hooks/useColorsphereController';
 import { useWaitForTransactionReceipt, useAccount } from 'wagmi';
 import { keccak256, toBytes, formatEther, encodeAbiParameters, parseAbiParameters } from 'viem';
@@ -36,6 +36,7 @@ export default function RegistrationModal({
   const [secret, setSecret] = useState<`0x${string}`>();
   const [commitment, setCommitment] = useState<`0x${string}`>();
   const [waitProgress, setWaitProgress] = useState(0);
+  const [commitmentError, setCommitmentError] = useState(false);
 
   const { commit, hash: commitHash, isPending: isCommitting, error: commitError } = useCommitToRegister();
   const { register, hash: registerHash, isPending: isRegistering, error: registerError } = useRegisterPhrase();
@@ -49,6 +50,7 @@ export default function RegistrationModal({
 
   useEffect(() => {
     if (open && step === 'commit' && address) {
+      setCommitmentError(false);
       try {
         // Generate random secret
         const randomBytes = new Uint8Array(32);
@@ -68,9 +70,9 @@ export default function RegistrationModal({
         );
         const commitmentHash = keccak256(encoded);
         setCommitment(commitmentHash);
-        console.log('Commitment generated:', commitmentHash);
       } catch (error) {
         console.error('Error generating commitment:', error);
+        setCommitmentError(true);
         toast({
           title: 'Error',
           description: 'Failed to prepare commitment. Please try again.',
@@ -189,16 +191,32 @@ export default function RegistrationModal({
   };
 
   const handleClose = () => {
+    // Reset all state when closing
     setStep('commit');
     setWaitProgress(0);
+    setSecret(undefined);
+    setCommitment(undefined);
+    setCommitmentError(false);
     onOpenChange(false);
   };
 
+  // Check if user can cancel (not in middle of transaction)
+  const canCancel = !isCommitting && !isCommitConfirming && !isRegistering && !isRegisterConfirming;
+
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <Dialog open={open} onOpenChange={canCancel ? handleClose : undefined}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader className="relative">
           <DialogTitle className="text-2xl">Register Phrase</DialogTitle>
+          {canCancel && step !== 'success' && (
+            <button
+              onClick={handleClose}
+              className="absolute right-0 top-0 p-1 rounded-full hover:bg-muted transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4 text-muted-foreground" />
+            </button>
+          )}
         </DialogHeader>
 
         <div className="space-y-6 py-4">
@@ -223,7 +241,7 @@ export default function RegistrationModal({
 
               <Button
                 onClick={handleCommit}
-                disabled={isCommitting || isCommitConfirming || !isConnected || !commitment}
+                disabled={isCommitting || isCommitConfirming || !isConnected || !commitment || commitmentError}
                 className="w-full"
                 size="lg"
               >
@@ -232,6 +250,8 @@ export default function RegistrationModal({
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Committing...
                   </>
+                ) : commitmentError ? (
+                  'Error - Close and try again'
                 ) : !commitment ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -241,6 +261,17 @@ export default function RegistrationModal({
                   'Commit Transaction'
                 )}
               </Button>
+
+              {canCancel && (
+                <Button
+                  variant="ghost"
+                  onClick={handleClose}
+                  className="w-full"
+                  size="sm"
+                >
+                  Cancel
+                </Button>
+              )}
             </div>
           )}
 
@@ -262,6 +293,15 @@ export default function RegistrationModal({
                   {Math.ceil((100 - waitProgress) * 0.6)} seconds remaining
                 </p>
               </div>
+
+              <Button
+                variant="ghost"
+                onClick={handleClose}
+                className="w-full"
+                size="sm"
+              >
+                Cancel (commitment will expire)
+              </Button>
             </div>
           )}
 
@@ -272,9 +312,15 @@ export default function RegistrationModal({
                 <div className="flex-1">
                   <p className="font-medium mb-1">Step 3: Complete Registration</p>
                   <p className="text-sm text-muted-foreground">
-                    Finalize your registration and pay {formatEther(price)} ETH.
+                    Finalize your registration by confirming the transaction.
                   </p>
                 </div>
+              </div>
+
+              <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-center">
+                <p className="text-sm text-yellow-200">
+                  You will pay <span className="font-bold">{formatEther(price)} ETH</span>
+                </p>
               </div>
 
               <Button
@@ -289,9 +335,20 @@ export default function RegistrationModal({
                     Registering...
                   </>
                 ) : (
-                  'Register & Pay'
+                  `Register & Pay ${formatEther(price)} ETH`
                 )}
               </Button>
+
+              {canCancel && (
+                <Button
+                  variant="ghost"
+                  onClick={handleClose}
+                  className="w-full"
+                  size="sm"
+                >
+                  Cancel
+                </Button>
+              )}
             </div>
           )}
 

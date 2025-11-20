@@ -12,7 +12,7 @@ import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { hashPhrase } from '@/lib/cipher';
 import { validatePhrase } from '@/lib/web3/canonicalize';
 import { formatEther } from 'viem';
-import { Loader2, Lock, Search, Plus, Layers, Compass, LogOut } from 'lucide-react';
+import { Loader2, Lock, Search, Plus, Layers, Compass, LogOut, AlertCircle } from 'lucide-react';
 import { useAccount } from 'wagmi';
 import { usePrivy } from '@privy-io/react-auth';
 import { differenceInDays } from 'date-fns';
@@ -320,9 +320,16 @@ export default function MintLab() {
                       <button
                         onClick={handleMintClick}
                         disabled={!price || isPriceLoading}
-                        className="font-mono text-[10px] border border-white/20 px-4 py-2 rounded hover:bg-white hover:text-black transition-all uppercase disabled:opacity-50"
+                        className="font-mono text-[10px] border border-white/20 px-4 py-2 rounded hover:bg-white hover:text-black transition-all uppercase disabled:opacity-50 flex items-center gap-2"
                       >
-                        [ Lease "{phrase.toUpperCase()}" ]
+                        {isPriceLoading ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            Loading...
+                          </>
+                        ) : (
+                          `[ Lease "${phrase.toUpperCase()}" ]`
+                        )}
                       </button>
                     )}
                   </div>
