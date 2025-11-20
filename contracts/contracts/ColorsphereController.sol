@@ -12,6 +12,8 @@ pragma solidity ^0.8.21;
 
 import "@openzeppelin/contracts/utils/Strings.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 import "./ColorspherePhraseRegistry.sol";
 import "./ColorspherePriceOracle.sol";
@@ -21,6 +23,9 @@ import "./ColorspherePriceOracle.sol";
  * @notice Implements commit–reveal registration of Colorsphere names.
  */
 contract ColorsphereController is Ownable {
+    using ECDSA for bytes32;
+    using MessageHashUtils for bytes32;
+
     ColorspherePhraseRegistry public immutable registry;
     ColorspherePriceOracle public immutable priceOracle;
 
@@ -32,14 +37,29 @@ contract ColorsphereController is Ownable {
     /// Defaults to 24 hours.  Users must register before expiry or re‑commit.
     uint256 public maxCommitmentAge = 24 hours;
 
+    /// @notice Address of the trusted signer for ENS attestations
+    address public ensSigner;
+
+    /// @notice Fixed price for ENS claims (1 USD equivalent in wei, adjustable)
+    uint256 public ensClaimPrice = 0.0004 ether; // ~$1 at $2500/ETH
+
+    /// @notice Default duration for ENS claims (1 year)
+    uint256 public ensClaimDuration = 365 days;
+
     /// @dev Mapping of commitment hash to timestamp.
     mapping(bytes32 => uint256) public commitments;
+
+    /// @dev Mapping of ENS attestation hash to whether it's been used
+    mapping(bytes32 => bool) public usedAttestations;
 
     event NameRegistered(string phrase, bytes32 phraseId, address indexed owner, uint256 cost, uint256 expires);
     event NameRenewed(string phrase, bytes32 phraseId, uint256 cost, uint256 expires);
     event CommitmentMade(bytes32 indexed commitment, address indexed sender);
     event CommitmentConsumed(bytes32 indexed commitment);
     event FundsWithdrawn(address indexed to, uint256 amount);
+    event ENSClaimed(string ensDomain, bytes32 phraseId, address indexed owner, uint256 expires);
+    event ENSSignerUpdated(address indexed oldSigner, address indexed newSigner);
+    event ENSClaimPriceUpdated(uint256 oldPrice, uint256 newPrice);
 
     constructor(ColorspherePhraseRegistry _registry, ColorspherePriceOracle _priceOracle) Ownable(msg.sender) {
         registry = _registry;
@@ -156,6 +176,105 @@ contract ColorsphereController is Ownable {
         require(_maxCommitmentAge > _minCommitmentAge, "invalid ages");
         minCommitmentAge = _minCommitmentAge;
         maxCommitmentAge = _maxCommitmentAge;
+    }
+
+    /**
+     * @notice Set the ENS attestation signer address.  Only owner can call.
+     * @param newSigner Address of the trusted signer.
+     */
+    function setENSSigner(address newSigner) external onlyOwner {
+        address old = ensSigner;
+        ensSigner = newSigner;
+        emit ENSSignerUpdated(old, newSigner);
+    }
+
+    /**
+     * @notice Set the ENS claim price.  Only owner can call.
+     * @param newPrice Price in wei for ENS claims.
+     */
+    function setENSClaimPrice(uint256 newPrice) external onlyOwner {
+        uint256 old = ensClaimPrice;
+        ensClaimPrice = newPrice;
+        emit ENSClaimPriceUpdated(old, newPrice);
+    }
+
+    /**
+     * @notice Set the ENS claim duration.  Only owner can call.
+     * @param newDuration Duration in seconds for ENS claims.
+     */
+    function setENSClaimDuration(uint256 newDuration) external onlyOwner {
+        ensClaimDuration = newDuration;
+    }
+
+    /**
+     * @notice Claim a Colorsphere for an ENS domain you own.
+     *         Requires an attestation signature from the trusted signer.
+     *         The registered phrase will be "domain.eth" (e.g., "farmer.eth").
+     *
+     * @param ensDomain The ENS domain name without .eth (e.g., "farmer")
+     * @param attestationExpiry Timestamp when the attestation expires
+     * @param signature The attestation signature from the ENS signer
+     */
+    function claimENS(
+        string calldata ensDomain,
+        uint256 attestationExpiry,
+        bytes calldata signature
+    ) external payable {
+        require(ensSigner != address(0), "ENS signer not set");
+        require(block.timestamp < attestationExpiry, "attestation expired");
+        require(msg.value >= ensClaimPrice, "insufficient payment");
+
+        // Construct the full domain (e.g., "farmer.eth")
+        string memory fullDomain = string(abi.encodePacked(ensDomain, ".eth"));
+
+        // Create attestation hash: keccak256(domain, owner, expiry)
+        bytes32 attestationHash = keccak256(abi.encode(ensDomain, msg.sender, attestationExpiry));
+
+        // Ensure attestation hasn't been used
+        require(!usedAttestations[attestationHash], "attestation already used");
+
+        // Verify signature
+        bytes32 ethSignedHash = attestationHash.toEthSignedMessageHash();
+        address signer = ethSignedHash.recover(signature);
+        require(signer == ensSigner, "invalid signature");
+
+        // Mark attestation as used
+        usedAttestations[attestationHash] = true;
+
+        // The phrase is the full domain (lowercase)
+        string memory canonical = _canonicalize(fullDomain);
+        bytes32 phraseId = keccak256(bytes(canonical));
+
+        // Check availability
+        require(registry.available(phraseId), "domain already claimed");
+
+        // Register via the registry
+        registry.register(phraseId, msg.sender, ensClaimDuration);
+
+        // Forward funds to contract owner
+        payable(owner()).transfer(ensClaimPrice);
+
+        // Refund overpayment if any
+        if (msg.value > ensClaimPrice) {
+            payable(msg.sender).transfer(msg.value - ensClaimPrice);
+        }
+
+        emit ENSClaimed(fullDomain, phraseId, msg.sender, registry.expiry(phraseId));
+    }
+
+    /**
+     * @notice Check if an ENS attestation has been used.
+     * @param ensDomain The ENS domain name without .eth
+     * @param owner_ The address that owns the ENS
+     * @param attestationExpiry The expiry timestamp of the attestation
+     */
+    function isAttestationUsed(
+        string calldata ensDomain,
+        address owner_,
+        uint256 attestationExpiry
+    ) external view returns (bool) {
+        bytes32 attestationHash = keccak256(abi.encode(ensDomain, owner_, attestationExpiry));
+        return usedAttestations[attestationHash];
     }
 
     /**

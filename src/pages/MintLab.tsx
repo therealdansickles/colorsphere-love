@@ -10,11 +10,13 @@ import { useCheckAvailability } from '@/hooks/usePhraseRegistry';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { hashPhrase } from '@/lib/cipher';
+import { validatePhrase } from '@/lib/web3/canonicalize';
 import { formatEther } from 'viem';
 import { Loader2, Lock, Search, Plus, Layers, Compass, LogOut } from 'lucide-react';
 import { useAccount } from 'wagmi';
 import { usePrivy } from '@privy-io/react-auth';
 import { differenceInDays } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 // Duration options in seconds with ENS-style pricing multipliers
 const DURATION_OPTIONS = [
@@ -30,6 +32,7 @@ export default function MintLab() {
   const navigate = useNavigate();
   const { address } = useAccount();
   const { logout } = usePrivy();
+  const { toast } = useToast();
   const [phrase, setPhrase] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [durationSeconds, setDurationSeconds] = useState('31536000');
@@ -61,8 +64,36 @@ export default function MintLab() {
 
   const handleMintClick = () => {
     if (!phrase.trim() || !price) return;
+
+    // Validate phrase (including wallet address blocking)
+    const validation = validatePhrase(phrase.trim(), address);
+    if (!validation.valid) {
+      toast({
+        title: 'Invalid Phrase',
+        description: validation.error,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Double-check availability before opening modal
+    if (isAvailable === false) {
+      toast({
+        title: 'Phrase Unavailable',
+        description: `"${phrase.trim()}" is already registered. Try a different phrase.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setModalOpen(true);
   };
+
+  // Get validation state for UI feedback
+  const phraseValidation = useMemo(() => {
+    if (!phrase.trim()) return { valid: true };
+    return validatePhrase(phrase.trim(), address);
+  }, [phrase, address]);
 
   const handleSearch = () => {
     // Trigger availability check (already done reactively)
@@ -237,7 +268,9 @@ export default function MintLab() {
                   {/* Status and Duration Selector Row */}
                   <div className="flex justify-between items-center px-2">
                     <div className="text-xs text-gray-500 font-mono">
-                      {isPriceLoading || isAvailabilityLoading ? (
+                      {!phraseValidation.valid ? (
+                        <span className="text-red-400">{phraseValidation.error}</span>
+                      ) : isPriceLoading || isAvailabilityLoading ? (
                         <span>Checking...</span>
                       ) : (
                         <span>
@@ -249,7 +282,7 @@ export default function MintLab() {
                     </div>
 
                     {/* Duration Selector */}
-                    {isAvailable && (
+                    {isAvailable && phraseValidation.valid && (
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-gray-500 font-mono">DURATION:</span>
                         <select
@@ -270,7 +303,7 @@ export default function MintLab() {
                   {/* Price and Lease Button Row */}
                   <div className="flex justify-between items-center px-2">
                     <div className="text-xs text-gray-500 font-mono">
-                      {price && (
+                      {price && phraseValidation.valid && (
                         <span>
                           TOTAL: <span className="text-white">{formatEther(price)} ETH</span>
                           {(() => {
@@ -283,7 +316,7 @@ export default function MintLab() {
                         </span>
                       )}
                     </div>
-                    {isAvailable && contractsReady && (
+                    {isAvailable && contractsReady && phraseValidation.valid && (
                       <button
                         onClick={handleMintClick}
                         disabled={!price || isPriceLoading}

@@ -1,38 +1,16 @@
 import { useReadContract } from 'wagmi';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
+import PhraseRegistryABI from '@/lib/contracts/abis/ColorspherePhraseRegistry.json';
 
-// Placeholder ABI - will be replaced after contract compilation
-const REGISTRY_ABI = [
-  {
-    name: 'isAvailable',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'phraseId', type: 'bytes32' }],
-    outputs: [{ name: '', type: 'bool' }],
-  },
-  {
-    name: 'ownerOf',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'phraseId', type: 'bytes32' }],
-    outputs: [{ name: '', type: 'address' }],
-  },
-  {
-    name: 'expiryOf',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'phraseId', type: 'bytes32' }],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-] as const;
+const REGISTRY_ABI = PhraseRegistryABI as const;
 
 export function useCheckAvailability(phraseId: `0x${string}` | undefined) {
   const isContractDeployed = CONTRACT_ADDRESSES.baseSepolia.phraseRegistry !== '0x0000000000000000000000000000000000000000';
-  
+
   return useReadContract({
     address: CONTRACT_ADDRESSES.baseSepolia.phraseRegistry,
     abi: REGISTRY_ABI,
-    functionName: 'isAvailable',
+    functionName: 'available',
     args: phraseId ? [phraseId] : undefined,
     query: {
       enabled: !!phraseId && isContractDeployed,
@@ -42,13 +20,16 @@ export function useCheckAvailability(phraseId: `0x${string}` | undefined) {
 }
 
 export function usePhraseOwner(phraseId: `0x${string}` | undefined) {
+  // ownerOf takes uint256 tokenId, which is the phraseId cast to uint256
+  const tokenId = phraseId ? BigInt(phraseId) : undefined;
+
   return useReadContract({
     address: CONTRACT_ADDRESSES.baseSepolia.phraseRegistry,
     abi: REGISTRY_ABI,
     functionName: 'ownerOf',
-    args: phraseId ? [phraseId] : undefined,
+    args: tokenId ? [tokenId] : undefined,
     query: {
-      enabled: !!phraseId,
+      enabled: !!tokenId,
     },
   });
 }
@@ -57,7 +38,7 @@ export function usePhraseExpiry(phraseId: `0x${string}` | undefined) {
   return useReadContract({
     address: CONTRACT_ADDRESSES.baseSepolia.phraseRegistry,
     abi: REGISTRY_ABI,
-    functionName: 'expiryOf',
+    functionName: 'expiry',
     args: phraseId ? [phraseId] : undefined,
     query: {
       enabled: !!phraseId,

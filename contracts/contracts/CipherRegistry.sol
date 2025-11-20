@@ -17,6 +17,9 @@ import "@openzeppelin/contracts/access/Ownable.sol";
  *         register a cipher with a unique ID, supply caps and fee settings.
  */
 contract CipherRegistry is Ownable {
+    /// @notice The authorized minter contract that can record claims
+    address public minter;
+
     constructor() Ownable(msg.sender) {}
 
     struct Cipher {
@@ -42,6 +45,17 @@ contract CipherRegistry is Ownable {
     event CipherAdded(uint32 indexed id, string name, address indexed artist);
     event CipherUpdated(uint32 indexed id, bool active, uint256 claimFee);
     event SupplyIncremented(uint32 indexed id, uint256 newTotal);
+    event MinterUpdated(address indexed oldMinter, address indexed newMinter);
+
+    /**
+     * @notice Set the authorized minter contract.  Only owner may call.
+     * @param newMinter Address of the CipherNFT contract.
+     */
+    function setMinter(address newMinter) external onlyOwner {
+        address old = minter;
+        minter = newMinter;
+        emit MinterUpdated(old, newMinter);
+    }
 
     /**
      * @notice Register a new cipher.  Only the owner may call this function to
@@ -105,12 +119,13 @@ contract CipherRegistry is Ownable {
     }
 
     /**
-     * @notice Record a new claim on a cipher.  Called by the claim contract on
+     * @notice Record a new claim on a cipher.  Called by the minter contract on
      *         successful mint.  Increments total supply and enforces global cap.
      *         Reverts if supply would exceed `maxSupply`.
      * @param id The cipher being claimed.
      */
-    function recordClaim(uint32 id) external onlyOwner {
+    function recordClaim(uint32 id) external {
+        require(msg.sender == minter || msg.sender == owner(), "not authorized");
         Cipher storage cipher = ciphers[id];
         require(cipher.id != 0, "unknown cipher");
         if (cipher.maxSupply != 0) {
