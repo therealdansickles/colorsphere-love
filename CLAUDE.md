@@ -81,9 +81,55 @@ Update in `src/lib/contracts/addresses.ts` after deployment.
 
 Current placeholder addresses need to be replaced with actual deployed addresses.
 
-## Recent Changes (as of commit eec73d6)
+## Recent Changes
 
-### New Features Added
+### V3.3 Aesthetic Redesign (commit 8fe948b - Nov 2025)
+
+Complete redesign of the application with minimalist V3.3 aesthetic and persistent particle morphing background.
+
+**Core Architecture:**
+- **GlobalLayout Component** (`src/components/Layout/GlobalLayout.tsx`)
+  - Persistent particle background using V3.3 ThreeCanvas with 8000 particles
+  - Context-aware opacity: 100% on interactive pages (/, /colorlab, /smoke), 40% ambient on others
+  - Floating glass navigation: branding, mode switcher, wallet connect, menu
+  - Mode switcher only visible on interactive pages
+  - Provides global context (setText, setMode, setRotationSpeed) to child pages
+
+- **V3.3 Particle System** (`src/components/ColorSphere/ThreeCanvas.tsx`)
+  - 8000-particle morphing engine with legacy cipher color mapping
+  - OrbitControls for inspection mode (when rotationSpeed = 0)
+  - Additive blending for glowing particle effect
+  - Morphing speed: 0.04 (CONFIG.morphSpeed)
+
+- **Legacy Cipher** (`src/lib/legacyCipher.ts`)
+  - 89 unique character-to-color mappings from original 2021 cipher
+  - THREE.js Color integration for particle visualization
+
+**Redesigned Pages:**
+
+1. **Index** (`/`) - Interactive background, hero text, white pill "Enter" button
+2. **SoulboundMint** (`/soulbound`) - Ambient background, glass panel minting card
+3. **MintLab** (`/colorlab`) - Interactive background, marketplace with search/lease, phrase updates global particles
+4. **MyPhrases** (`/my-phrases`) - Ambient background, grid of 3D card previews with ThreeCanvas
+5. **Smoke** (`/smoke`) - Interactive background, text input with spin control for particle testing
+6. **Explore** (`/explore`) - Ambient background, search/sort/stats, cipher discovery grid
+7. **NotFound** (`/*`) - Ambient background, glass 404 error card
+
+**V3.3 Design System:**
+- Glass panels: `rgba(10, 10, 10, 0.6)` with `backdrop-filter: blur(12px)`
+- White pill buttons: `bg-white text-black rounded-full`
+- Mode buttons: Circular glass with active state highlighting
+- Custom range sliders with white thumb and blue track
+- Mono labels: Uppercase, tracked, small font for system text
+- No solid backgrounds: Particles show through all interfaces
+
+**Code Metrics:**
+- GlobalLayout wraps all main routes (admin routes excluded)
+- Removed 863 lines of duplicate backgrounds, headers, navigation
+- Added 463 lines for GlobalLayout and new functionality
+- Net reduction: 400 lines while improving aesthetics
+
+### Previous Features (commit eec73d6)
 1. **CipherNFT Contract** - Tradeable NFTs with ERC2981 royalties
 2. **L1IdentityVerifier** - Merkle proof verification
 3. **ENS Claiming** - Claim "domain.eth" phrases via attestation
@@ -96,6 +142,7 @@ Current placeholder addresses need to be replaced with actual deployed addresses
 - Fixed WalletConnect for Rainbow/MetaMask mobile (added mainnet to supportedChains)
 - Fixed infinite "Connecting wallet..." for email login (use Privy's useWallets hook)
 - Added timeout detection for stuck wallet setup with retry option
+- Removed Lovable branding from index.html (favicon, author, social images)
 
 ### UX Improvements (commit 26a9fb1)
 - Added close/cancel buttons to RegistrationModal at all steps
@@ -126,18 +173,29 @@ npm run build
 
 ## Remaining Work
 
+### High Priority - V3.3 UX Refinements
+- [ ] **GlobalLayout wallet connection** - Hidden PrivyAuthButton in Index needs proper integration in GlobalLayout
+- [ ] **Menu overlay navigation** - Add proper routing and active states to menu links
+- [ ] **Mode switching feedback** - Add visual feedback when mode changes (toast or subtle animation)
+- [ ] **Particle performance on mobile** - Test and optimize 8000-particle system for mobile devices
+- [ ] **Glass panel hierarchy** - Ensure proper z-index stacking for overlays, modals, and menus
+- [ ] **Responsive breakpoints** - Test all pages on mobile/tablet, adjust spacing and font sizes
+- [ ] **Loading states** - Add skeleton loaders for ThreeCanvas initialization on slow connections
+- [ ] **Error boundaries** - Add fallback UI for ThreeCanvas/WebGL failures
+- [ ] **Ambient vs Interactive transition** - Smooth fade animation when changing routes
+- [ ] **MyPhrases card interactions** - Add click handlers to view cipher details or navigate to marketplace
+
 ### High Priority - Deployment
 - [ ] Deploy contracts to Base Sepolia and update addresses
 - [ ] Deploy Supabase edge function for ENS attestation
 - [ ] Test full mint workflow on testnet
 - [ ] Add actual cipher styles to CipherRegistry
 
-### High Priority - UX Issues to Fix
+### High Priority - Critical Bugs
 - [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
-- [ ] Landing page wallet connect uses brittle DOM query hack (`document.querySelector('[data-privy-button]')`) - should use Privy's login method directly
-- [ ] Add disconnect button to landing page (inconsistent with other pages)
-- [ ] Add route guards for authenticated pages (`/mint`, `/soulbound`, `/my-phrases`)
+- [ ] Add route guards for authenticated pages (`/soulbound`, `/my-phrases`, `/colorlab`)
 - [ ] Price oracle uses placeholder ABI - should import actual compiled ABI
+- [ ] Fix RegistrationModal styling to match V3.3 glass aesthetic
 
 ### Medium Priority - Features
 - [ ] Deploy SoulboundColorsphere on L1 Sepolia
@@ -145,25 +203,105 @@ npm run build
 - [ ] Create merkle-proof Supabase function
 - [ ] Add renewal flow for expiring phrases
 - [ ] Implement CipherNFT minting UI
-- [ ] Persist visual mode preference across pages (context or localStorage)
+- [ ] Persist visual mode preference in localStorage and sync with GlobalLayout
+- [ ] Add particle text animation when typing in MintLab search
+- [ ] Implement cipher detail modal/page from MyPhrases cards
+
+### Medium Priority - V3.3 Enhancements
+- [ ] Add custom favicon matching V3.3 aesthetic (colored sphere or abstract logo)
+- [ ] Implement smooth scroll on Explore and MyPhrases pages
+- [ ] Add "Back to Top" button on long scrolling pages
+- [ ] Create loading animation using particles (replace generic spinners)
+- [ ] Add particle trail effect on cursor movement (optional, user preference)
+- [ ] Implement keyboard shortcuts (Esc to close menu, / to focus search, etc.)
 
 ### Medium Priority - Accessibility
-- [ ] Add aria labels to visual mode buttons (Sphere/Token/Mandala)
-- [ ] Fix label association for search input (add htmlFor and id)
-- [ ] Add semantic roles and aria-pressed states
+- [ ] Add aria labels to visual mode buttons in GlobalLayout
+- [ ] Fix label association for search inputs (add htmlFor and id)
+- [ ] Add semantic roles and aria-pressed states to interactive elements
+- [ ] Ensure keyboard navigation works for all glass panels and buttons
+- [ ] Add focus visible states that match V3.3 aesthetic
+- [ ] Test screen reader compatibility with particle background
 
 ### Low Priority - Code Quality
 - [ ] Remove console.log statements for production
 - [ ] Import actual compiled ABIs instead of inline definitions
-- [ ] Better empty state guidance on My Phrases page
+- [ ] Extract glass panel variants into reusable component
+- [ ] Create shared button component with V3.3 pill styling
+- [ ] Document GlobalLayout context API for future developers
+- [ ] Add Storybook stories for V3.3 components
 
 ### Future Features
 - [ ] Artist dashboard for cipher management
 - [ ] Secondary market integration
 - [ ] Multi-chain support (other L2s)
 - [ ] Token-gated features for Soulbound holders
+- [ ] Particle presets (different morphing patterns, speeds, color schemes)
+- [ ] Export particle animation as video/GIF
 
 ## Technical Notes
+
+### V3.3 Architecture
+
+**GlobalLayout Context Pattern:**
+```typescript
+// Pages access global state via useOutletContext
+const { setText, setMode, setRotationSpeed } = useOutletContext<GlobalContext>();
+
+// Example: Update particle text from page
+useEffect(() => {
+  setText(userInput || 'Colorsphere');
+}, [userInput, setText]);
+```
+
+**Interactive vs Ambient Pages:**
+```typescript
+// GlobalLayout determines mode based on route
+const isInteractivePage = ['/', '/colorlab', '/smoke'].includes(location.pathname);
+
+// Background opacity adjusts automatically
+<div className={`... ${isInteractivePage ? 'opacity-100' : 'opacity-40'}`}>
+  <ThreeCanvas ... />
+</div>
+```
+
+**Particle System Configuration:**
+```typescript
+// src/components/ColorSphere/ThreeCanvas.tsx
+const CONFIG = {
+  particleCount: 8000,
+  particleSize: 0.035,
+  morphSpeed: 0.04,        // Lerp speed for position transitions
+  mouseSensitivity: 0.01,
+  maxRotationSpeed: 0.02
+};
+
+// Inspection mode (rotationSpeed = 0)
+if (currentSpeed === 0) {
+  controlsRef.current.enabled = true;  // Enable OrbitControls
+  canvasRef.current.style.cursor = 'grab';
+}
+```
+
+**Legacy Cipher Integration:**
+```typescript
+// src/lib/legacyCipher.ts
+import { getColorForChar } from '@/lib/legacyCipher';
+
+// Each character maps to unique color from 2021 cipher
+const color = getColorForChar('A');  // Returns THREE.Color
+```
+
+**Glass Panel Styling:**
+```css
+/* Reusable glass effect */
+.glass-panel {
+  background: rgba(10, 10, 10, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+}
+```
 
 ### Phrase Canonicalization
 Phrases are canonicalized before hashing:
