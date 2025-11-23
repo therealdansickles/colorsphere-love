@@ -26,17 +26,21 @@ export interface ContractAddresses {
   ensBridge: \`0x\${string}\`;
   soulboundColorsphere: \`0x\${string}\`;
   cipherRegistry: \`0x\${string}\`;
+  cipherNFT: \`0x\${string}\`;
+  l1IdentityVerifier: \`0x\${string}\`;
 }
 
 // Deployed contract addresses
 export const CONTRACT_ADDRESSES = {
   baseSepolia: {
-    priceOracle: '${deployment.contracts.priceOracle}' as \`0x\${string}\`,
-    phraseRegistry: '${deployment.contracts.phraseRegistry}' as \`0x\${string}\`,
-    controller: '${deployment.contracts.controller}' as \`0x\${string}\`,
-    ensBridge: '${deployment.contracts.ensBridge}' as \`0x\${string}\`,
-    soulboundColorsphere: '${deployment.contracts.soulboundColorsphere}' as \`0x\${string}\`,
-    cipherRegistry: '${deployment.contracts.cipherRegistry}' as \`0x\${string}\`,
+    priceOracle: '${deployment.contracts.PriceOracle}' as \`0x\${string}\`,
+    phraseRegistry: '${deployment.contracts.PhraseRegistry}' as \`0x\${string}\`,
+    controller: '${deployment.contracts.Controller}' as \`0x\${string}\`,
+    ensBridge: '${deployment.contracts.ENSBridge}' as \`0x\${string}\`,
+    soulboundColorsphere: '${deployment.contracts.SoulboundColorsphere}' as \`0x\${string}\`,
+    cipherRegistry: '${deployment.contracts.CipherRegistry}' as \`0x\${string}\`,
+    cipherNFT: '${deployment.contracts.CipherNFT}' as \`0x\${string}\`,
+    l1IdentityVerifier: '${deployment.contracts.L1IdentityVerifier}' as \`0x\${string}\`,
   },
   base: {
     priceOracle: '0x0000000000000000000000000000000000000000' as \`0x\${string}\`,
@@ -45,6 +49,8 @@ export const CONTRACT_ADDRESSES = {
     ensBridge: '0x0000000000000000000000000000000000000000' as \`0x\${string}\`,
     soulboundColorsphere: '0x0000000000000000000000000000000000000000' as \`0x\${string}\`,
     cipherRegistry: '0x0000000000000000000000000000000000000000' as \`0x\${string}\`,
+    cipherNFT: '0x0000000000000000000000000000000000000000' as \`0x\${string}\`,
+    l1IdentityVerifier: '0x0000000000000000000000000000000000000000' as \`0x\${string}\`,
   },
 } as const;
 
@@ -59,9 +65,11 @@ fs.writeFileSync(addressesPath, addressesContent);
 
 console.log('✅ Frontend addresses updated successfully!');
 console.log('\nDeployed addresses:');
-console.log('  PriceOracle:', deployment.contracts.priceOracle);
-console.log('  PhraseRegistry:', deployment.contracts.phraseRegistry);
-console.log('  Controller:', deployment.contracts.controller);
-console.log('  ENSBridge:', deployment.contracts.ensBridge);
-console.log('  SoulboundColorsphere:', deployment.contracts.soulboundColorsphere);
-console.log('  CipherRegistry:', deployment.contracts.cipherRegistry);
+console.log('  PriceOracle:', deployment.contracts.PriceOracle);
+console.log('  PhraseRegistry:', deployment.contracts.PhraseRegistry);
+console.log('  Controller:', deployment.contracts.Controller);
+console.log('  ENSBridge:', deployment.contracts.ENSBridge);
+console.log('  SoulboundColorsphere:', deployment.contracts.SoulboundColorsphere);
+console.log('  CipherRegistry:', deployment.contracts.CipherRegistry);
+console.log('  CipherNFT:', deployment.contracts.CipherNFT);
+console.log('  L1IdentityVerifier:', deployment.contracts.L1IdentityVerifier);

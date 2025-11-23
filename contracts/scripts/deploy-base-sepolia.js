@@ -98,6 +98,34 @@ async function main() {
   console.log('✅ CipherRegistry deployed to:', cipherRegistryAddress);
 
   // ---------------------------------------------------------------------------
+  // 7. Deploy CipherNFT
+  console.log('\n📋 Deploying CipherNFT...');
+  const CipherNFT = await hre.ethers.getContractFactory('CipherNFT');
+  const cipherNFT = await CipherNFT.deploy(
+    cipherRegistryAddress,
+    registryAddress,
+    soulboundAddress
+  );
+  await cipherNFT.waitForDeployment();
+  const cipherNFTAddress = await cipherNFT.getAddress();
+  console.log('✅ CipherNFT deployed to:', cipherNFTAddress);
+
+  // Set CipherNFT as minter on CipherRegistry
+  console.log('\n🔧 Setting CipherNFT as minter on CipherRegistry...');
+  const txSetMinter = await cipherRegistry.setMinter(cipherNFTAddress);
+  await txSetMinter.wait();
+  console.log('✅ Minter set on CipherRegistry');
+
+  // ---------------------------------------------------------------------------
+  // 8. Deploy L1IdentityVerifier
+  console.log('\n📋 Deploying L1IdentityVerifier...');
+  const L1IdentityVerifier = await hre.ethers.getContractFactory('L1IdentityVerifier');
+  const l1IdentityVerifier = await L1IdentityVerifier.deploy();
+  await l1IdentityVerifier.waitForDeployment();
+  const l1IdentityVerifierAddress = await l1IdentityVerifier.getAddress();
+  console.log('✅ L1IdentityVerifier deployed to:', l1IdentityVerifierAddress);
+
+  // ---------------------------------------------------------------------------
   // Save deployment addresses
   const deploymentData = {
     network: 'baseSepolia',
@@ -110,7 +138,9 @@ async function main() {
       Controller: controllerAddress,
       ENSBridge: ensBridgeAddress,
       SoulboundColorsphere: soulboundAddress,
-      CipherRegistry: cipherRegistryAddress
+      CipherRegistry: cipherRegistryAddress,
+      CipherNFT: cipherNFTAddress,
+      L1IdentityVerifier: l1IdentityVerifierAddress
     }
   };
 
@@ -132,6 +162,8 @@ async function main() {
   console.log('ENSBridge:           ', ensBridgeAddress);
   console.log('SoulboundColorsphere:', soulboundAddress);
   console.log('CipherRegistry:      ', cipherRegistryAddress);
+  console.log('CipherNFT:           ', cipherNFTAddress);
+  console.log('L1IdentityVerifier:  ', l1IdentityVerifierAddress);
   console.log('═══════════════════════════════════════════════════════════');
   console.log('\n💾 Deployment data saved to:', deploymentPath);
   console.log('\n🔍 Verify contracts on BaseScan:');

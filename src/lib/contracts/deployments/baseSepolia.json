@@ -1,14 +1,16 @@
 {
   "network": "baseSepolia",
   "chainId": 84532,
-  "deployer": "0x05eC7ADc160E43DF626cc269919cE298eBB01FAB",
-  "timestamp": "2025-11-20T16:14:48.631Z",
+  "deployer": "0x0a1EBA507A2583AC2f1f0192f12b7c5d07faA880",
+  "timestamp": "2025-11-23T20:07:41.565Z",
   "contracts": {
-    "PriceOracle": "0x78Dd591eFB515284e16C055858c3344b77b764Ae",
-    "PhraseRegistry": "0x82BF2108c79132fa4a20bC3E77591186c8d82B4d",
-    "Controller": "0x4c837f7708e44c6268E46E0E62FE5811b9549693",
-    "ENSBridge": "0x98184359F5e3C11DB5C5f1Cc5665464CAEe7D784",
-    "SoulboundColorsphere": "0x6C4889CcCB5DAA39fe27d85ffd12F6D28fc569ff",
-    "CipherRegistry": "0x40D643D103aa9bA664D033B7D6b707FA38E1000E"
+    "PriceOracle": "0xA16C1F19fE92cdB7f7FBd0a2CEbc6dA11F2Ea34e",
+    "PhraseRegistry": "0x2F43817eD96Bf18eDa00Aa5e33f341B759568DCE",
+    "Controller": "0x05c493E90fcc55d95a8cCa1B40150565C09663d3",
+    "ENSBridge": "0xf042F83cFB44717bD98D41BD0571F9bC2E502CF3",
+    "SoulboundColorsphere": "0x3F32B6018c32343C5c7c22786668Ce7624FeDaE1",
+    "CipherRegistry": "0x2083aa742DeFA2813B79DC6a9eb519b5f480e535",
+    "CipherNFT": "0xeb7d1c916fa69D07d48253062DA9940e353318C3",
+    "L1IdentityVerifier": "0xDFfAadAbF10Ca3Ac8B313f5628534155c3522FaD"
   }
 }

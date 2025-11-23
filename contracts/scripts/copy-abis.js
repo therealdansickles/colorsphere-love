@@ -12,7 +12,9 @@ const contracts = [
   'ColorsphereController',
   'ColorsphereENSBridge',
   'CipherRegistry',
-  'SoulboundColorsphere'
+  'SoulboundColorsphere',
+  'CipherNFT',
+  'L1IdentityVerifier'
 ];
 
 const artifactsDir = path.join(__dirname, '../artifacts/contracts');

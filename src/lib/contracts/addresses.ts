@@ -8,17 +8,21 @@ export interface ContractAddresses {
   ensBridge: `0x${string}`;
   soulboundColorsphere: `0x${string}`;
   cipherRegistry: `0x${string}`;
+  cipherNFT: `0x${string}`;
+  l1IdentityVerifier: `0x${string}`;
 }
 
 // Deployed contract addresses
 export const CONTRACT_ADDRESSES = {
   baseSepolia: {
-    priceOracle: '0x78Dd591eFB515284e16C055858c3344b77b764Ae' as `0x${string}`,
-    phraseRegistry: '0x82BF2108c79132fa4a20bC3E77591186c8d82B4d' as `0x${string}`,
-    controller: '0x4c837f7708e44c6268E46E0E62FE5811b9549693' as `0x${string}`,
-    ensBridge: '0x98184359F5e3C11DB5C5f1Cc5665464CAEe7D784' as `0x${string}`,
-    soulboundColorsphere: '0x6C4889CcCB5DAA39fe27d85ffd12F6D28fc569ff' as `0x${string}`,
-    cipherRegistry: '0x40D643D103aa9bA664D033B7D6b707FA38E1000E' as `0x${string}`,
+    priceOracle: '0xA16C1F19fE92cdB7f7FBd0a2CEbc6dA11F2Ea34e' as `0x${string}`,
+    phraseRegistry: '0x2F43817eD96Bf18eDa00Aa5e33f341B759568DCE' as `0x${string}`,
+    controller: '0x05c493E90fcc55d95a8cCa1B40150565C09663d3' as `0x${string}`,
+    ensBridge: '0xf042F83cFB44717bD98D41BD0571F9bC2E502CF3' as `0x${string}`,
+    soulboundColorsphere: '0x3F32B6018c32343C5c7c22786668Ce7624FeDaE1' as `0x${string}`,
+    cipherRegistry: '0x2083aa742DeFA2813B79DC6a9eb519b5f480e535' as `0x${string}`,
+    cipherNFT: '0xeb7d1c916fa69D07d48253062DA9940e353318C3' as `0x${string}`,
+    l1IdentityVerifier: '0xDFfAadAbF10Ca3Ac8B313f5628534155c3522FaD' as `0x${string}`,
   },
   base: {
     priceOracle: '0x0000000000000000000000000000000000000000' as `0x${string}`,
@@ -27,6 +31,8 @@ export const CONTRACT_ADDRESSES = {
     ensBridge: '0x0000000000000000000000000000000000000000' as `0x${string}`,
     soulboundColorsphere: '0x0000000000000000000000000000000000000000' as `0x${string}`,
     cipherRegistry: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    cipherNFT: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    l1IdentityVerifier: '0x0000000000000000000000000000000000000000' as `0x${string}`,
   },
 } as const;
 
