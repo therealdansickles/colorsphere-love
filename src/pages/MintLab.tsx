@@ -12,11 +12,12 @@ import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { hashPhrase } from '@/lib/cipher';
 import { validatePhrase } from '@/lib/web3/canonicalize';
 import { formatEther } from 'viem';
-import { Loader2, Lock, Search, Plus } from 'lucide-react';
+import { Loader2, Lock, Search, Plus, X } from 'lucide-react';
 import { useAccount } from 'wagmi';
 import { differenceInDays } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect } from 'react';
+import { GlassButtonGroup } from '@/components/UI/GlassButtonGroup';
 
 type GlobalContext = {
   setText: (text: string) => void;
@@ -26,12 +27,10 @@ type GlobalContext = {
 
 // Duration options in seconds with ENS-style pricing multipliers
 const DURATION_OPTIONS = [
-  { label: '1 Year', value: '31536000', years: 1, discount: 0 },
-  { label: '2 Years', value: '63072000', years: 2, discount: 5 },
-  { label: '3 Years', value: '94608000', years: 3, discount: 10 },
-  { label: '5 Years', value: '157680000', years: 5, discount: 15 },
-  { label: '7 Years', value: '220752000', years: 7, discount: 20 },
-  { label: '10 Years', value: '315360000', years: 10, discount: 25 },
+  { label: '1y', value: '31536000', years: 1, discount: 0 },
+  { label: '2y', value: '63072000', years: 2, discount: 5 },
+  { label: '5y', value: '157680000', years: 5, discount: 15 },
+  { label: '10y', value: '315360000', years: 10, discount: 25 },
 ];
 
 export default function MintLab() {
@@ -162,8 +161,18 @@ export default function MintLab() {
                 placeholder="Search availability (e.g. 'Solitude')"
                 autoComplete="off"
               />
+              {phrase && (
+                <button
+                  onClick={() => setPhrase('')}
+                  className="p-2 rounded-xl hover:bg-white/10 transition-colors text-gray-500 hover:text-white"
+                  title="Clear search"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
               <button
                 className="p-3 rounded-xl bg-white/10 hover:bg-white hover:text-black transition-colors"
+                title="Check availability"
               >
                 <Search className="w-5 h-5" />
               </button>
@@ -190,19 +199,13 @@ export default function MintLab() {
 
                   {/* Duration Selector */}
                   {isAvailable && phraseValidation.valid && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-gray-500 font-mono">DURATION:</span>
-                      <select
+                    <div className="flex items-center gap-3">
+                      <span className="text-[10px] text-gray-500 font-mono uppercase tracking-wider">Duration:</span>
+                      <GlassButtonGroup
+                        options={DURATION_OPTIONS}
                         value={durationSeconds}
-                        onChange={(e) => setDurationSeconds(e.target.value)}
-                        className="bg-black/40 border border-white/20 rounded px-2 py-1 text-xs font-mono text-white focus:border-blue-400 focus:outline-none"
-                      >
-                        {DURATION_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label} {option.discount > 0 && `(-${option.discount}%)`}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setDurationSeconds}
+                      />
                     </div>
                   )}
                 </div>

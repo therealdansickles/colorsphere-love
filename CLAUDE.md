@@ -88,13 +88,71 @@ All contracts deployed and addresses updated in `src/lib/contracts/addresses.ts`
 - **CipherNFT**: `0xeb7d1c916fa69D07d48253062DA9940e353318C3`
 - **L1IdentityVerifier**: `0xDFfAadAbF10Ca3Ac8B313f5628534155c3522FaD`
 
-<<<<<<< HEAD
-## Recent Changes
-=======
 View on BaseScan: https://sepolia.basescan.org/address/0x05c493E90fcc55d95a8cCa1B40150565C09663d3
 
-## Recent Changes (as of commit 4fdd60f - 2025-11-23)
->>>>>>> de5e7c7 (Add cipher styles script and update deployment documentation)
+## Recent Changes
+
+### Phase 1: Global Canvas & The Foundry (Nov 2025)
+
+Complete implementation of global canvas architecture and cipher marketplace per UNIFIED_IMPLEMENTATION_PLAN.md.
+
+**Global Canvas System:**
+- **ParticleContext** (`src/contexts/ParticleContext.tsx`)
+  - Global state management for particles across all routes
+  - Manages text, mode, rotation speed, opacity, decay effects, cipher styles
+  - Provides centralized particle control via `useParticles()` hook
+
+- **PersistentCanvas** (`src/components/Canvas/PersistentCanvas.tsx`)
+  - Lives at App root level, never unmounts during navigation
+  - Auto-adjusts opacity: 100% on interactive pages (/, /colorlab, /smoke, /foundry), 40% on ambient pages
+  - Smooth transitions between text/mode changes via context
+
+- **Refactored GlobalLayout** (`src/components/Layout/GlobalLayout.tsx`)
+  - Removed local ThreeCanvas (now uses global canvas at App root)
+  - Mode switcher buttons use `particles.setMode()`
+  - Proper React Router navigation with `<Link>` components
+  - Menu includes The Foundry link
+
+**The Foundry - Cipher Marketplace:**
+- **Foundry Page** (`src/pages/Foundry.tsx`)
+  - Try-on experience: preview cipher styles on active sphere before minting
+  - Auth checks: requires wallet connection and Soulbound identity
+  - Contract status checks: shows warning if CipherRegistry/CipherNFT not deployed
+  - Cipher gallery with availability status, pricing, supply info
+
+- **CipherStyleOrb** (`src/components/Cipher/CipherStyleOrb.tsx`)
+  - Interactive cipher selectors showing artist, price, supply, royalty
+  - Availability checks (active status, remaining supply)
+  - Active state highlighting when cipher is being previewed
+
+- **CipherDetailPanel** (`src/components/Cipher/CipherDetailPanel.tsx`)
+  - Right-sliding panel (replaces center modals)
+  - 3D cipher preview, metadata grid, status badges
+  - Custom action slots (mint options, renewal buttons)
+  - Keeps particle background visible during viewing
+
+**UX Enhancements:**
+- **GlassButtonGroup** (`src/components/UI/GlassButtonGroup.tsx`)
+  - V3.3 segmented control replacing native `<select>` elements
+  - Discount badges, active state highlighting, pill-shaped buttons
+  - Used in MintLab duration selector (1y, 2y, 5y, 10y options)
+
+- **MintLab Improvements** (`src/pages/MintLab.tsx`)
+  - Clear button (X icon) on search input
+  - Glass duration selector with discount badges
+  - Simplified duration options for better UX
+
+- **MyPhrases Interactivity** (`src/pages/MyPhrases.tsx`)
+  - Click handlers on all cipher cards
+  - Integrated CipherDetailPanel for viewing details
+  - Renewal action button (placeholder for Phase 2)
+
+**Architecture Benefits:**
+- Particles persist across all page transitions (no reload/flicker)
+- Single source of truth for particle state
+- Backward compatible via Outlet context
+- Side panels keep particle background visible
+- All native inputs replaced with V3.3 glass components
 
 ### V3.3 Aesthetic Redesign (commit 8fe948b - Nov 2025)
 
@@ -195,28 +253,9 @@ npx hardhat run scripts/add-cipher-styles.js --network baseSepolia
 npm run build
 ```
 
-## Deployment Status (2025-11-23)
+## Deployment Status (2025-11-24)
 
-<<<<<<< HEAD
-### High Priority - V3.3 UX Refinements
-- [ ] **GlobalLayout wallet connection** - Hidden PrivyAuthButton in Index needs proper integration in GlobalLayout
-- [ ] **Menu overlay navigation** - Add proper routing and active states to menu links
-- [ ] **Mode switching feedback** - Add visual feedback when mode changes (toast or subtle animation)
-- [ ] **Particle performance on mobile** - Test and optimize 8000-particle system for mobile devices
-- [ ] **Glass panel hierarchy** - Ensure proper z-index stacking for overlays, modals, and menus
-- [ ] **Responsive breakpoints** - Test all pages on mobile/tablet, adjust spacing and font sizes
-- [ ] **Loading states** - Add skeleton loaders for ThreeCanvas initialization on slow connections
-- [ ] **Error boundaries** - Add fallback UI for ThreeCanvas/WebGL failures
-- [ ] **Ambient vs Interactive transition** - Smooth fade animation when changing routes
-- [ ] **MyPhrases card interactions** - Add click handlers to view cipher details or navigate to marketplace
-
-### High Priority - Deployment
-- [ ] Deploy contracts to Base Sepolia and update addresses
-- [ ] Deploy Supabase edge function for ENS attestation
-- [ ] Test full mint workflow on testnet
-- [ ] Add actual cipher styles to CipherRegistry
-=======
-### ✅ Completed
+### ✅ Completed - Contract Deployment
 - [x] All 8 contracts deployed to Base Sepolia testnet
 - [x] ABIs copied to frontend (`src/lib/contracts/abis/`)
 - [x] Contract addresses updated in frontend (`src/lib/contracts/addresses.ts`)
@@ -225,28 +264,56 @@ npm run build
 - [x] Frontend build successful
 - [x] Created script for adding cipher styles (`contracts/scripts/add-cipher-styles.js`)
 
-### 🔄 Next Steps (To Do Tomorrow)
+### ✅ Phase 1 Complete - Global Canvas & The Foundry
+All Phase 1 tasks from UNIFIED_IMPLEMENTATION_PLAN.md have been implemented:
+- [x] Global Canvas System (ParticleContext + PersistentCanvas)
+- [x] The Foundry Page (try-on interface, cipher gallery)
+- [x] Side Panel System (CipherDetailPanel)
+- [x] Duration Selector Upgrade (GlassButtonGroup)
+- [x] Navigation fixes (React Router Links)
+- [x] MyPhrases interactivity (click handlers, side panel)
 
-#### 1. Deploy Supabase Edge Function
+### ✅ ENS Attestation Function Deployed (2025-11-24)
+- [x] Created standalone Supabase project for Edge Functions (project ref: `bpvxupgoaxpncgxrabkx`)
+- [x] Set up Alchemy RPC URL for Ethereum mainnet
+- [x] Created attestation signer wallet: `0x2feca0c433eb4b70fe0f3ab8567c6c66c9ea0835`
+- [x] Deployed ENS attestation edge function
+- [x] Function URL: `https://bpvxupgoaxpncgxrabkx.supabase.co/functions/v1/ens-attestation`
+- [x] Created authorization script: `contracts/scripts/set-ens-signer.js`
+
+### 🔄 Next Steps - Resume From Home
+
+#### 1. Set Up Environment on Home Computer
 ```bash
-# Login to Supabase
-supabase login
+# Pull latest changes
+git pull origin main
 
-# Link to project
-supabase link --project-ref delyvpewxnxfhkystmfi
-
-# Set secrets
-supabase secrets set ETHEREUM_RPC_URL="<your_ethereum_rpc_url>"
-supabase secrets set ATTESTATION_SIGNER_KEY="<your_private_key>"
-
-# Deploy function
-supabase functions deploy ens-attestation
+# Install Hardhat dependencies
+cd contracts
+npm install
 ```
 
-#### 2. Add Cipher Styles to CipherRegistry
+#### 2. Configure Deployer Private Key
+Edit `contracts/.env` and add your deployer wallet private key:
 ```bash
-# Run the script to add initial cipher styles
-npx hardhat run contracts/scripts/add-cipher-styles.js --network baseSepolia
+DEPLOYER_PRIVATE_KEY=0xYOUR_PRIVATE_KEY_HERE
+BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
+```
+
+**Important:** This should be the private key for the deployer address: `0x0a1EBA507A2583AC2f1f0192f12b7c5d07faA880`
+
+#### 3. Authorize ENS Attestation Signer
+```bash
+# From contracts directory
+npx hardhat run scripts/set-ens-signer.js --network baseSepolia
+```
+
+This authorizes `0x2feca0c433eb4b70fe0f3ab8567c6c66c9ea0835` to sign ENS attestations in the ENSBridge contract.
+
+#### 4. Add Cipher Styles to CipherRegistry
+```bash
+# From contracts directory
+npx hardhat run scripts/add-cipher-styles.js --network baseSepolia
 ```
 
 This will add 4 initial cipher styles:
@@ -255,17 +322,54 @@ This will add 4 initial cipher styles:
 - Organic Flow (0.0005 ETH, 1 per phrase)
 - Pixelated Dreams (0.002 ETH, 500 max supply)
 
-You can edit the script to customize these or add your own.
+You can edit `contracts/scripts/add-cipher-styles.js` to customize these or add your own.
 
-#### 3. Test Full Workflow on Testnet
+#### 5. Test Full Workflow on Testnet
 1. Visit https://colorsphere.xyz
 2. Connect wallet on Base Sepolia (need Base Sepolia ETH from faucet)
 3. Test phrase registration flow (commit → wait → reveal)
 4. Test Soulbound minting at `/soulbound`
-5. Test CipherNFT minting (once cipher styles are added)
+5. Test The Foundry page at `/foundry` (cipher try-on experience)
+6. Test CipherNFT minting with the newly added cipher styles
 
 ## Remaining Work
->>>>>>> de5e7c7 (Add cipher styles script and update deployment documentation)
+
+### 🚀 Phase 2 (Next Priority) - Visual Decay & Renewal Flow
+Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring ciphers:
+
+**Visual Decay System:**
+- [ ] Add decay effects to ThreeCanvas component (glitch, drift, flicker, scatter)
+- [ ] Implement decay state management in ParticleContext
+- [ ] Update MyPhrases to show visual decay on expiring cards (<30 days)
+- [ ] Add decay progression: Normal → Glitch (7d) → Drift (3d) → Flicker (1d)
+
+**Renewal Flow:**
+- [ ] Create RenewalPanel component with stabilization preview
+- [ ] Implement renewal transaction flow in MyPhrases
+- [ ] Add stabilization animation when renewal succeeds
+- [ ] Show clear renewal pricing and duration extension
+
+**Particle Animations:**
+- [ ] Burst effect on successful phrase mint
+- [ ] Stabilization effect on successful renewal
+- [ ] Scatter effect when cipher expires (MyPhrases only)
+
+**Search Enhancements:**
+- [ ] Add particle-based loading states in MintLab
+- [ ] Show availability status with visual feedback
+- [ ] Real-time phrase typing animation
+
+### High Priority - V3.3 UX Refinements
+- [x] **Menu overlay navigation** - Fixed with React Router Links ✅
+- [x] **MyPhrases card interactions** - Added click handlers and side panel ✅
+- [ ] **GlobalLayout wallet connection** - Hidden PrivyAuthButton in Index needs proper integration in GlobalLayout
+- [ ] **Mode switching feedback** - Add visual feedback when mode changes (toast or subtle animation)
+- [ ] **Particle performance on mobile** - Test and optimize 8000-particle system for mobile devices
+- [ ] **Glass panel hierarchy** - Ensure proper z-index stacking for overlays, modals, and menus
+- [ ] **Responsive breakpoints** - Test all pages on mobile/tablet, adjust spacing and font sizes
+- [ ] **Loading states** - Add skeleton loaders for ThreeCanvas initialization on slow connections
+- [ ] **Error boundaries** - Add fallback UI for ThreeCanvas/WebGL failures
+- [ ] **Ambient vs Interactive transition** - Smooth fade animation when changing routes
 
 ### High Priority - Critical Bugs
 - [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
@@ -319,9 +423,30 @@ You can edit the script to customize these or add your own.
 
 ### V3.3 Architecture
 
-**GlobalLayout Context Pattern:**
+**ParticleContext Pattern (Phase 1):**
 ```typescript
-// Pages access global state via useOutletContext
+// Global state management - use this for all new code
+import { useParticles } from '@/contexts/ParticleContext';
+
+// Access particle controls from any component
+const particles = useParticles();
+
+// Update particle text
+particles.setText('Hello World');
+
+// Change visualization mode
+particles.setMode('sphere'); // 'sphere' | 'token' | 'mandala'
+
+// Apply cipher style (try-on experience)
+particles.applyCipherStyle({ id: 1, name: 'Cipher #1' });
+
+// Trigger decay effects (Phase 2)
+particles.triggerDecay('glitch'); // 'glitch' | 'drift' | 'flicker'
+```
+
+**GlobalLayout Context Pattern (Backward Compatibility):**
+```typescript
+// Legacy pattern - still supported via Outlet context
 const { setText, setMode, setRotationSpeed } = useOutletContext<GlobalContext>();
 
 // Example: Update particle text from page

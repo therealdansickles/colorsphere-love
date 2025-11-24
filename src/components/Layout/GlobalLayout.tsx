@@ -1,60 +1,31 @@
-import { Outlet, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
-import { VisualizationMode, VisualizationSettings } from '@/components/ColorSphere/types';
+import { Outlet, useLocation, Link } from 'react-router-dom';
+import { useState } from 'react';
 import { Globe, Disc, Aperture, Menu, Wallet } from 'lucide-react';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import { useAccount } from 'wagmi';
 import { usePrivy } from '@privy-io/react-auth';
+import { useParticles } from '@/contexts/ParticleContext';
 
 const GlobalLayout = () => {
   const location = useLocation();
-  const isInteractivePage = ['/', '/colorlab', '/smoke'].includes(location.pathname);
-
-  // Global Visual State
-  const [text, setText] = useState('Colorsphere');
-  const [mode, setMode] = useState<VisualizationMode>('sphere');
-  const [rotationSpeed, setRotationSpeed] = useState(1.0);
+  const isInteractivePage = ['/', '/colorlab', '/smoke', '/foundry'].includes(location.pathname);
   const [showMenu, setShowMenu] = useState(false);
+
+  // Use global particle context
+  const particles = useParticles();
 
   // Web3 state
   const { ready: privyReady, authenticated } = useSafePrivy();
   const { address } = useAccount();
   const { logout } = usePrivy();
 
-  // Reset to defaults when navigating to non-interactive pages
-  useEffect(() => {
-    if (!isInteractivePage) {
-      setRotationSpeed(0.2); // Slow, ambient drift
-      setText('Colorsphere'); // Reset morph target
-    } else {
-      setRotationSpeed(1.0); // Active state
-    }
-  }, [isInteractivePage]);
-
-  // Map settings for the engine
-  const currentSettings: VisualizationSettings = {
-    sphere: { rotationSpeed, innerGlow: 0.3, spacing: 0.8, ambientLight: 0.5 },
-    token: { rotationSpeed, tokenThickness: 0.15, metalness: 0.5, glowIntensity: 0.2, ambientLight: 0.8 },
-    mandala: { layerSpacing: 0.9, outlineMode: false, petalScale: 1.8, metalness: 0.3, roughness: 0.8, ambientLight: 0.8 }
-  };
-
   return (
     <div className="relative w-full min-h-screen overflow-hidden bg-[#050505] text-white selection:bg-white/20">
 
-      {/* 1. GLOBAL BACKGROUND (Persistent) */}
-      <div className={`fixed inset-0 z-0 transition-opacity duration-1000 ${isInteractivePage ? 'opacity-100' : 'opacity-40'}`}>
-        <ThreeCanvas
-          text={text}
-          mode={mode}
-          settings={currentSettings}
-          layerOpacities={[]}
-          onLayerOpacitiesInit={() => {}}
-        />
-      </div>
+      {/* NOTE: Global background (PersistentCanvas) is now at App root level */}
 
-      {/* 2. GLOBAL NAVIGATION (Floating Glass) */}
+      {/* 1. GLOBAL NAVIGATION (Floating Glass) */}
       <div className="fixed top-0 left-0 w-full z-50 p-6 flex justify-between items-start pointer-events-none">
 
         {/* BRANDING */}
@@ -71,13 +42,13 @@ const GlobalLayout = () => {
           {/* Controls ONLY appear on interactive pages */}
           {isInteractivePage && (
              <div className="glass-panel flex gap-2 p-2 mr-4">
-               <button onClick={() => setMode('sphere')} className={`mode-btn ${mode === 'sphere' ? 'active' : ''}`} title="Sphere Mode">
+               <button onClick={() => particles.setMode('sphere')} className={`mode-btn ${particles.mode === 'sphere' ? 'active' : ''}`} title="Sphere Mode">
                  <Globe className="w-4 h-4"/>
                </button>
-               <button onClick={() => setMode('token')} className={`mode-btn ${mode === 'token' ? 'active' : ''}`} title="Token Mode">
+               <button onClick={() => particles.setMode('token')} className={`mode-btn ${particles.mode === 'token' ? 'active' : ''}`} title="Token Mode">
                  <Disc className="w-4 h-4"/>
                </button>
-               <button onClick={() => setMode('mandala')} className={`mode-btn ${mode === 'mandala' ? 'active' : ''}`} title="Mandala Mode">
+               <button onClick={() => particles.setMode('mandala')} className={`mode-btn ${particles.mode === 'mandala' ? 'active' : ''}`} title="Mandala Mode">
                  <Aperture className="w-4 h-4"/>
                </button>
              </div>
@@ -114,19 +85,24 @@ const GlobalLayout = () => {
       {showMenu && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setShowMenu(false)}>
           <nav className="glass-panel p-8 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <a href="/" className="block text-lg font-mono hover:text-blue-400 transition-colors">Home</a>
-            <a href="/soulbound" className="block text-lg font-mono hover:text-blue-400 transition-colors">Mint Identity</a>
-            <a href="/colorlab" className="block text-lg font-mono hover:text-blue-400 transition-colors">Color Lab</a>
-            <a href="/my-phrases" className="block text-lg font-mono hover:text-blue-400 transition-colors">My Library</a>
-            <a href="/explore" className="block text-lg font-mono hover:text-blue-400 transition-colors">Explore</a>
-            <a href="/smoke" className="block text-lg font-mono hover:text-blue-400 transition-colors">Smoke Test</a>
+            <Link to="/" className="block text-lg font-mono hover:text-blue-400 transition-colors" onClick={() => setShowMenu(false)}>Home</Link>
+            <Link to="/soulbound" className="block text-lg font-mono hover:text-blue-400 transition-colors" onClick={() => setShowMenu(false)}>Mint Identity</Link>
+            <Link to="/colorlab" className="block text-lg font-mono hover:text-blue-400 transition-colors" onClick={() => setShowMenu(false)}>Color Lab</Link>
+            <Link to="/my-phrases" className="block text-lg font-mono hover:text-blue-400 transition-colors" onClick={() => setShowMenu(false)}>My Library</Link>
+            <Link to="/foundry" className="block text-lg font-mono hover:text-blue-400 transition-colors" onClick={() => setShowMenu(false)}>The Foundry</Link>
+            <Link to="/explore" className="block text-lg font-mono hover:text-blue-400 transition-colors" onClick={() => setShowMenu(false)}>Explore</Link>
+            <Link to="/smoke" className="block text-lg font-mono hover:text-blue-400 transition-colors" onClick={() => setShowMenu(false)}>Smoke Test</Link>
           </nav>
         </div>
       )}
 
-      {/* 4. PAGE CONTENT */}
+      {/* 2. PAGE CONTENT */}
       <main className="relative z-10 w-full min-h-screen pt-24 px-6">
-        <Outlet context={{ setText, setMode, setRotationSpeed }} />
+        <Outlet context={{
+          setText: particles.setText,
+          setMode: particles.setMode,
+          setRotationSpeed: particles.setRotationSpeed
+        }} />
       </main>
 
     </div>

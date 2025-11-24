@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useAccount } from 'wagmi';
 import { Loader2, Lock, Plus } from 'lucide-react';
@@ -6,8 +7,12 @@ import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
+import CipherDetailPanel from '@/components/Cipher/CipherDetailPanel';
 import { differenceInDays } from 'date-fns';
 import type { VisualizationSettings } from '@/components/ColorSphere/types';
+import type { Tables } from '@/integrations/supabase/types';
+
+type UserCipher = Tables<'user_ciphers'>;
 
 type GlobalContext = {
   setMode: (mode: 'sphere' | 'token' | 'mandala') => void;
@@ -42,6 +47,8 @@ export default function MyPhrases() {
   const { address } = useAccount();
   const navigate = useNavigate();
   const { setMode } = useOutletContext<GlobalContext>();
+
+  const [selectedCipher, setSelectedCipher] = useState<UserCipher | null>(null);
 
   const { data: ciphers, isLoading: isLoadingCiphers } = useUserCiphers(address);
   const { hasSoulbound, isLoading: isLoadingSoulbound } = useHasSoulbound();
@@ -113,7 +120,13 @@ export default function MyPhrases() {
 
               {/* 1. Soulbound Identity Card */}
               {hasSoulbound ? (
-                <div className="group relative aspect-square rounded-xl bg-gray-900 border border-blue-500/30 overflow-hidden hover:border-blue-500/60 transition-all cursor-pointer">
+                <div
+                  onClick={() => {
+                    // TODO: Add soulbound detail view
+                    console.log('Soulbound clicked');
+                  }}
+                  className="group relative aspect-square rounded-xl bg-gray-900 border border-blue-500/30 overflow-hidden hover:border-blue-500/60 transition-all cursor-pointer"
+                >
                   {/* 3D Visualization */}
                   <div className="absolute inset-0">
                     <ThreeCanvas
@@ -155,6 +168,7 @@ export default function MyPhrases() {
                 return (
                   <div
                     key={cipher.id}
+                    onClick={() => setSelectedCipher(cipher)}
                     className={`group relative aspect-square rounded-xl bg-gray-900 border overflow-hidden cursor-pointer transition-all ${
                       isExpired
                         ? 'border-red-500/30 hover:border-red-500/60'
@@ -233,6 +247,33 @@ export default function MyPhrases() {
           </div>
         )}
       </div>
+
+      {/* Cipher Detail Panel */}
+      {selectedCipher && (
+        <CipherDetailPanel
+          open={!!selectedCipher}
+          onClose={() => setSelectedCipher(null)}
+          cipher={{
+            id: selectedCipher.id,
+            phrase: selectedCipher.phrase,
+            minted_at: selectedCipher.minted_at,
+            expiry_at: selectedCipher.expiry_at,
+            owner: address,
+          }}
+          actions={
+            <button
+              onClick={() => {
+                // TODO: Implement renewal flow
+                console.log('Renew cipher:', selectedCipher.id);
+              }}
+              className="w-full px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-transform"
+            >
+              Renew Lease
+            </button>
+          }
+          explorerUrl={`https://sepolia.basescan.org`}
+        />
+      )}
     </div>
   );
 }

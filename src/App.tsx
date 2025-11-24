@@ -10,11 +10,14 @@ import { PrivyProvider } from '@privy-io/react-auth';
 import { WagmiProvider } from '@privy-io/wagmi';
 import { privyConfig } from './lib/web3/privy-config';
 import { wagmiConfig } from './lib/web3/wagmi-config';
+import { ParticleProvider } from './contexts/ParticleContext';
+import PersistentCanvas from './components/Canvas/PersistentCanvas';
 import Index from './pages/Index';
 import SoulboundMint from './pages/SoulboundMint';
 import MintLab from './pages/MintLab';
 import MyPhrases from './pages/MyPhrases';
 import Explore from './pages/Explore';
+import Foundry from './pages/Foundry';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 import Smoke from './pages/Smoke';
@@ -31,30 +34,35 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <PrivyProvider appId={privyConfig.appId} config={privyConfig.config}>
         <WagmiProvider config={wagmiConfig}>
-          <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter>
-                <Routes>
-                  {/* Main app routes wrapped in GlobalLayout */}
-                  <Route element={<GlobalLayout />}>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/soulbound" element={<SoulboundMint />} />
-                    <Route path="/colorlab" element={<MintLab />} />
-                    <Route path="/my-phrases" element={<MyPhrases />} />
-                    <Route path="/explore" element={<Explore />} />
-                    <Route path="/smoke" element={<Smoke />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Route>
+          <ParticleProvider>
+            <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                {/* Global Persistent Canvas - Never unmounts */}
+                <PersistentCanvas />
+                <BrowserRouter>
+                  <Routes>
+                    {/* Main app routes wrapped in GlobalLayout */}
+                    <Route element={<GlobalLayout />}>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/soulbound" element={<SoulboundMint />} />
+                      <Route path="/colorlab" element={<MintLab />} />
+                      <Route path="/my-phrases" element={<MyPhrases />} />
+                      <Route path="/explore" element={<Explore />} />
+                      <Route path="/foundry" element={<Foundry />} />
+                      <Route path="/smoke" element={<Smoke />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Route>
 
-                  {/* Admin routes without GlobalLayout */}
-                  <Route path="/admin/login" element={<AdminLogin />} />
-                  <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-                </Routes>
-              </BrowserRouter>
-            </TooltipProvider>
-          </ThemeProvider>
+                    {/* Admin routes without GlobalLayout */}
+                    <Route path="/admin/login" element={<AdminLogin />} />
+                    <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+                  </Routes>
+                </BrowserRouter>
+              </TooltipProvider>
+            </ThemeProvider>
+          </ParticleProvider>
         </WagmiProvider>
       </PrivyProvider>
     </QueryClientProvider>
