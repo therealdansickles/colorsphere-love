@@ -75,13 +75,26 @@ L2 Base
 | `useMintCipherNFT` | `useCipherNFT.ts` | Mint cipher-styled NFTs |
 | `useHasSoulbound` | `useSoulboundColorsphere.ts` | Check Soulbound ownership |
 
-## Contract Addresses
+## Contract Addresses (Base Sepolia - Deployed 2025-11-23)
 
-Update in `src/lib/contracts/addresses.ts` after deployment.
+All contracts deployed and addresses updated in `src/lib/contracts/addresses.ts`:
 
-Current placeholder addresses need to be replaced with actual deployed addresses.
+- **PriceOracle**: `0xA16C1F19fE92cdB7f7FBd0a2CEbc6dA11F2Ea34e`
+- **PhraseRegistry**: `0x2F43817eD96Bf18eDa00Aa5e33f341B759568DCE`
+- **Controller**: `0x05c493E90fcc55d95a8cCa1B40150565C09663d3`
+- **ENSBridge**: `0xf042F83cFB44717bD98D41BD0571F9bC2E502CF3`
+- **SoulboundColorsphere**: `0x3F32B6018c32343C5c7c22786668Ce7624FeDaE1`
+- **CipherRegistry**: `0x2083aa742DeFA2813B79DC6a9eb519b5f480e535`
+- **CipherNFT**: `0xeb7d1c916fa69D07d48253062DA9940e353318C3`
+- **L1IdentityVerifier**: `0xDFfAadAbF10Ca3Ac8B313f5628534155c3522FaD`
 
+<<<<<<< HEAD
 ## Recent Changes
+=======
+View on BaseScan: https://sepolia.basescan.org/address/0x05c493E90fcc55d95a8cCa1B40150565C09663d3
+
+## Recent Changes (as of commit 4fdd60f - 2025-11-23)
+>>>>>>> de5e7c7 (Add cipher styles script and update deployment documentation)
 
 ### V3.3 Aesthetic Redesign (commit 8fe948b - Nov 2025)
 
@@ -163,7 +176,18 @@ npm run dev
 cd contracts
 npx hardhat compile
 npx hardhat test
-npx hardhat run scripts/deploy-all.js --network baseSepolia
+
+# Deploy all contracts
+npx hardhat run scripts/deploy-base-sepolia.js --network baseSepolia
+
+# Copy ABIs to frontend
+node scripts/copy-abis.js
+
+# Update frontend addresses
+node scripts/update-frontend-addresses.js
+
+# Add cipher styles (after deployment)
+npx hardhat run scripts/add-cipher-styles.js --network baseSepolia
 ```
 
 ### Frontend Build
@@ -171,8 +195,9 @@ npx hardhat run scripts/deploy-all.js --network baseSepolia
 npm run build
 ```
 
-## Remaining Work
+## Deployment Status (2025-11-23)
 
+<<<<<<< HEAD
 ### High Priority - V3.3 UX Refinements
 - [ ] **GlobalLayout wallet connection** - Hidden PrivyAuthButton in Index needs proper integration in GlobalLayout
 - [ ] **Menu overlay navigation** - Add proper routing and active states to menu links
@@ -190,6 +215,57 @@ npm run build
 - [ ] Deploy Supabase edge function for ENS attestation
 - [ ] Test full mint workflow on testnet
 - [ ] Add actual cipher styles to CipherRegistry
+=======
+### ✅ Completed
+- [x] All 8 contracts deployed to Base Sepolia testnet
+- [x] ABIs copied to frontend (`src/lib/contracts/abis/`)
+- [x] Contract addresses updated in frontend (`src/lib/contracts/addresses.ts`)
+- [x] CipherNFT set as authorized minter on CipherRegistry
+- [x] Supabase CLI installed (v2.58.5)
+- [x] Frontend build successful
+- [x] Created script for adding cipher styles (`contracts/scripts/add-cipher-styles.js`)
+
+### 🔄 Next Steps (To Do Tomorrow)
+
+#### 1. Deploy Supabase Edge Function
+```bash
+# Login to Supabase
+supabase login
+
+# Link to project
+supabase link --project-ref delyvpewxnxfhkystmfi
+
+# Set secrets
+supabase secrets set ETHEREUM_RPC_URL="<your_ethereum_rpc_url>"
+supabase secrets set ATTESTATION_SIGNER_KEY="<your_private_key>"
+
+# Deploy function
+supabase functions deploy ens-attestation
+```
+
+#### 2. Add Cipher Styles to CipherRegistry
+```bash
+# Run the script to add initial cipher styles
+npx hardhat run contracts/scripts/add-cipher-styles.js --network baseSepolia
+```
+
+This will add 4 initial cipher styles:
+- Classic Sphere (free, unlimited)
+- Neon Grid (0.001 ETH, limited supply)
+- Organic Flow (0.0005 ETH, 1 per phrase)
+- Pixelated Dreams (0.002 ETH, 500 max supply)
+
+You can edit the script to customize these or add your own.
+
+#### 3. Test Full Workflow on Testnet
+1. Visit https://colorsphere.xyz
+2. Connect wallet on Base Sepolia (need Base Sepolia ETH from faucet)
+3. Test phrase registration flow (commit → wait → reveal)
+4. Test Soulbound minting at `/soulbound`
+5. Test CipherNFT minting (once cipher styles are added)
+
+## Remaining Work
+>>>>>>> de5e7c7 (Add cipher styles script and update deployment documentation)
 
 ### High Priority - Critical Bugs
 - [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
