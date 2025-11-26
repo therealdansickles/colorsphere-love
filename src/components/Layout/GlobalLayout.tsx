@@ -21,7 +21,7 @@ const GlobalLayout = () => {
   const { logout } = usePrivy();
 
   return (
-    <div className="relative w-full min-h-screen overflow-hidden bg-[#050505] text-white selection:bg-white/20">
+    <div className="relative w-full min-h-screen overflow-hidden text-white selection:bg-white/20">
 
       {/* NOTE: Global background (PersistentCanvas) is now at App root level */}
 
