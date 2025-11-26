@@ -1,16 +1,26 @@
 import { Outlet, useLocation, Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Globe, Disc, Aperture, Menu, Wallet } from 'lucide-react';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import { useAccount } from 'wagmi';
 import { usePrivy } from '@privy-io/react-auth';
 import { useParticles } from '@/contexts/ParticleContext';
+import { useToast } from '@/hooks/use-toast';
+import { VisualizationMode } from '@/components/ColorSphere/types';
+
+// Mode display names
+const MODE_NAMES: Record<VisualizationMode, string> = {
+  sphere: 'Sphere',
+  token: 'Token',
+  mandala: 'Mandala'
+};
 
 const GlobalLayout = () => {
   const location = useLocation();
   const isInteractivePage = ['/', '/colorlab', '/smoke', '/foundry'].includes(location.pathname);
   const [showMenu, setShowMenu] = useState(false);
+  const { toast } = useToast();
 
   // Use global particle context
   const particles = useParticles();
@@ -19,6 +29,17 @@ const GlobalLayout = () => {
   const { ready: privyReady, authenticated } = useSafePrivy();
   const { address } = useAccount();
   const { logout } = usePrivy();
+
+  // Handle mode change with feedback
+  const handleModeChange = useCallback((mode: VisualizationMode) => {
+    if (particles.mode === mode) return; // Already active
+    particles.setMode(mode);
+    toast({
+      title: `${MODE_NAMES[mode]} Mode`,
+      description: `Visualization switched to ${MODE_NAMES[mode].toLowerCase()}`,
+      duration: 1500,
+    });
+  }, [particles, toast]);
 
   return (
     <div className="relative w-full min-h-screen overflow-hidden text-white selection:bg-white/20">
@@ -42,13 +63,25 @@ const GlobalLayout = () => {
           {/* Controls ONLY appear on interactive pages */}
           {isInteractivePage && (
              <div className="glass-panel flex gap-2 p-2 mr-4">
-               <button onClick={() => particles.setMode('sphere')} className={`mode-btn ${particles.mode === 'sphere' ? 'active' : ''}`} title="Sphere Mode">
+               <button
+                 onClick={() => handleModeChange('sphere')}
+                 className={`mode-btn ${particles.mode === 'sphere' ? 'active' : ''}`}
+                 title="Sphere Mode"
+               >
                  <Globe className="w-4 h-4"/>
                </button>
-               <button onClick={() => particles.setMode('token')} className={`mode-btn ${particles.mode === 'token' ? 'active' : ''}`} title="Token Mode">
+               <button
+                 onClick={() => handleModeChange('token')}
+                 className={`mode-btn ${particles.mode === 'token' ? 'active' : ''}`}
+                 title="Token Mode"
+               >
                  <Disc className="w-4 h-4"/>
                </button>
-               <button onClick={() => particles.setMode('mandala')} className={`mode-btn ${particles.mode === 'mandala' ? 'active' : ''}`} title="Mandala Mode">
+               <button
+                 onClick={() => handleModeChange('mandala')}
+                 className={`mode-btn ${particles.mode === 'mandala' ? 'active' : ''}`}
+                 title="Mandala Mode"
+               >
                  <Aperture className="w-4 h-4"/>
                </button>
              </div>
