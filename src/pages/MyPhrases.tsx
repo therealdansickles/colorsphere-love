@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useAccount } from 'wagmi';
 import { Loader2, Lock, Plus } from 'lucide-react';
@@ -8,11 +8,21 @@ import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
 import CipherDetailPanel from '@/components/Cipher/CipherDetailPanel';
+import { useParticles } from '@/contexts/ParticleContext';
 import { differenceInDays } from 'date-fns';
 import type { VisualizationSettings } from '@/components/ColorSphere/types';
 import type { Tables } from '@/integrations/supabase/types';
 
 type UserCipher = Tables<'user_ciphers'>;
+
+// Calculate decay effects based on days until expiry
+function calculateDecayEffects(daysLeft: number) {
+  return {
+    decay: daysLeft <= 3 ? Math.min(1, (3 - daysLeft) / 3) : 0, // Drift apart in last 3 days
+    glitch: daysLeft <= 7 && daysLeft > 0, // Glitch in last 7 days
+    flicker: daysLeft <= 1 && daysLeft > 0, // Flicker in last 24 hours
+  };
+}
 
 type GlobalContext = {
   setMode: (mode: 'sphere' | 'token' | 'mandala') => void;
@@ -47,6 +57,7 @@ export default function MyPhrases() {
   const { address } = useAccount();
   const navigate = useNavigate();
   const { setMode } = useOutletContext<GlobalContext>();
+  const particles = useParticles();
 
   const [selectedCipher, setSelectedCipher] = useState<UserCipher | null>(null);
 
@@ -61,6 +72,40 @@ export default function MyPhrases() {
     const daysLeft = differenceInDays(new Date(c.expiry_at), new Date());
     return daysLeft > 0 && daysLeft <= 30;
   }) || [];
+
+  // Apply decay effects when a cipher is selected
+  const handleCipherSelect = (cipher: UserCipher) => {
+    setSelectedCipher(cipher);
+
+    // Update global particle text to show the selected phrase
+    particles.setText(cipher.phrase);
+
+    // Calculate and apply decay effects based on expiry
+    const daysLeft = differenceInDays(new Date(cipher.expiry_at), new Date());
+    const effects = calculateDecayEffects(daysLeft);
+
+    particles.enableDecay(effects.decay > 0, effects.decay);
+    particles.enableGlitch(effects.glitch);
+    particles.enableFlicker(effects.flicker);
+  };
+
+  // Reset decay effects when panel closes
+  const handlePanelClose = () => {
+    setSelectedCipher(null);
+    particles.enableDecay(false);
+    particles.enableGlitch(false);
+    particles.enableFlicker(false);
+    particles.setText(address || 'Colorsphere');
+  };
+
+  // Reset effects on unmount
+  useEffect(() => {
+    return () => {
+      particles.enableDecay(false);
+      particles.enableGlitch(false);
+      particles.enableFlicker(false);
+    };
+  }, [particles]);
 
   return (
     <div className="h-[calc(100vh-8rem)] overflow-auto px-6 py-8">
@@ -168,7 +213,7 @@ export default function MyPhrases() {
                 return (
                   <div
                     key={cipher.id}
-                    onClick={() => setSelectedCipher(cipher)}
+                    onClick={() => handleCipherSelect(cipher)}
                     className={`group relative aspect-square rounded-xl bg-gray-900 border overflow-hidden cursor-pointer transition-all ${
                       isExpired
                         ? 'border-red-500/30 hover:border-red-500/60'
@@ -252,7 +297,7 @@ export default function MyPhrases() {
       {selectedCipher && (
         <CipherDetailPanel
           open={!!selectedCipher}
-          onClose={() => setSelectedCipher(null)}
+          onClose={handlePanelClose}
           cipher={{
             id: selectedCipher.id,
             phrase: selectedCipher.phrase,

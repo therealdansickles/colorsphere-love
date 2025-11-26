@@ -10,6 +10,10 @@ interface ThreeCanvasProps {
   settings: VisualizationSettings;
   layerOpacities: number[]; // Kept for props compatibility, though V3 uses single particle cloud
   onLayerOpacitiesInit: (opacities: number[]) => void;
+  // Phase 2: Decay effects for expiring items
+  decay?: number;    // 0 = perfect, 1 = fully scattered (particles drift apart)
+  glitch?: boolean;  // Random position jumps (expiry < 7 days)
+  flicker?: boolean; // Opacity oscillation (expiry < 1 day)
 }
 
 // V3.3 CONFIGURATION
@@ -21,7 +25,7 @@ const CONFIG = {
   maxRotationSpeed: 0.02
 };
 
-const ThreeCanvas = ({ text, mode, settings }: ThreeCanvasProps) => {
+const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker = false }: ThreeCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -31,6 +35,14 @@ const ThreeCanvas = ({ text, mode, settings }: ThreeCanvasProps) => {
   const particleSystemRef = useRef<THREE.Points | null>(null);
   const targetsRef = useRef<Float32Array | null>(null);
   const rotationStateRef = useRef({ x: 0, y: 0, velX: 0, velY: 0 });
+
+  // Decay effect refs (updated via useEffect, read in animation loop)
+  const decayRef = useRef({ decay, glitch, flicker });
+
+  // Keep decay ref in sync with props
+  useEffect(() => {
+    decayRef.current = { decay, glitch, flicker };
+  }, [decay, glitch, flicker]);
 
   // 1. INITIALIZATION
   useEffect(() => {
@@ -100,6 +112,7 @@ const ThreeCanvas = ({ text, mode, settings }: ThreeCanvasProps) => {
       // A. Morphing Logic (Lerp positions to targets)
       const positions = particleSystemRef.current.geometry.attributes.position.array as Float32Array;
       const targets = targetsRef.current;
+      const { decay: currentDecay, glitch: currentGlitch, flicker: currentFlicker } = decayRef.current;
 
       let needsUpdate = false;
       for (let i = 0; i < CONFIG.particleCount * 3; i++) {
@@ -109,12 +122,57 @@ const ThreeCanvas = ({ text, mode, settings }: ThreeCanvasProps) => {
           needsUpdate = true;
         }
       }
+
+      // D. DECAY EFFECTS (Phase 2)
+      if (currentDecay > 0 || currentGlitch || currentFlicker) {
+        const material = particleSystemRef.current.material as THREE.PointsMaterial;
+
+        // Decay: Particles drift apart (scale up positions from center)
+        if (currentDecay > 0) {
+          const driftScale = 1 + (currentDecay * 0.5); // Up to 50% expansion at full decay
+          for (let i = 0; i < CONFIG.particleCount; i++) {
+            const idx = i * 3;
+            // Add jitter based on decay level
+            const jitterAmount = currentDecay * 0.05;
+            positions[idx] *= driftScale;
+            positions[idx + 1] *= driftScale;
+            positions[idx + 2] *= driftScale;
+            // Random jitter
+            positions[idx] += (Math.random() - 0.5) * jitterAmount;
+            positions[idx + 1] += (Math.random() - 0.5) * jitterAmount;
+            positions[idx + 2] += (Math.random() - 0.5) * jitterAmount;
+          }
+          // Reduce opacity slightly with decay
+          material.opacity = Math.max(0.3, 0.9 - (currentDecay * 0.4));
+          needsUpdate = true;
+        }
+
+        // Glitch: Random position jumps (occasional large displacement)
+        if (currentGlitch && Math.random() < 0.03) { // 3% chance per frame
+          const numGlitched = Math.floor(CONFIG.particleCount * 0.02); // Glitch 2% of particles
+          for (let g = 0; g < numGlitched; g++) {
+            const idx = Math.floor(Math.random() * CONFIG.particleCount) * 3;
+            positions[idx] += (Math.random() - 0.5) * 0.8;
+            positions[idx + 1] += (Math.random() - 0.5) * 0.8;
+            positions[idx + 2] += (Math.random() - 0.5) * 0.8;
+          }
+          needsUpdate = true;
+        }
+
+        // Flicker: Opacity oscillation (rapid on/off effect)
+        if (currentFlicker) {
+          const flickerValue = 0.4 + Math.abs(Math.sin(time * 0.3)) * 0.5;
+          material.opacity = flickerValue;
+        }
+      }
+
       if (needsUpdate) {
         particleSystemRef.current.geometry.attributes.position.needsUpdate = true;
       }
 
-      // B. Pulse Effect
-      const scale = 1 + Math.sin(time * 0.02) * 0.02;
+      // B. Pulse Effect (reduced when decaying)
+      const pulseAmount = currentDecay > 0 ? 0.01 : 0.02;
+      const scale = 1 + Math.sin(time * 0.02) * pulseAmount;
       particleSystemRef.current.scale.setScalar(scale);
 
       // C. Rotation Logic (Orbit vs Auto-Spin)

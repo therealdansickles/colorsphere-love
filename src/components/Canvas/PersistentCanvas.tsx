@@ -61,6 +61,10 @@ const PersistentCanvas = () => {
         settings={currentSettings}
         layerOpacities={[]}
         onLayerOpacitiesInit={() => {}}
+        // Phase 2: Decay effects
+        decay={particles.decayLevel}
+        glitch={particles.glitch}
+        flicker={particles.flicker}
       />
     </div>
   );
