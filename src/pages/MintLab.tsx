@@ -17,7 +17,7 @@ import { useAccount } from 'wagmi';
 import { differenceInDays } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect } from 'react';
-import { GlassButtonGroup } from '@/components/UI/GlassButtonGroup';
+import { GlassButtonGroup } from '@/components/ui/GlassButtonGroup';
 
 type GlobalContext = {
   setText: (text: string) => void;
