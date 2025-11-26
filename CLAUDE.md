@@ -2,6 +2,17 @@
 
 This file provides context for Claude Code when working on the Colorsphere project.
 
+## ⚠️ IMPORTANT: Design Feedback Reminder
+
+**Before implementing major UI changes or completing phases**, ask the user for their design notes. The project is highly aesthetic-centered - the cipher graphic visualizations are the centerpiece and must shine.
+
+**Core Design Principle:** Particle sphere graphics should be centered and unobstructed. All UI elements (panels, buttons, text, cards) should be cleanly arranged AROUND the visualization, never overlapping it.
+
+**User's Standing Notes (Nov 2025):**
+- `/soulbound` page: The Soulbound sphere (wallet address visualization) needs to be fully visible, not obscured by the glass panel
+- `/colorlab` page: The orb graphic should be centered with search, library, and stats arranged cleanly around it
+- General: Minimize overlays on graphics - users need to see their cipher manifestations clearly
+
 ## Project Overview
 
 Colorsphere is a Web3 application for registering and owning words/phrases as NFTs with an ENS-style leasing model. Users can mint artistic renderings of their phrases using different "cipher" styles created by artists.

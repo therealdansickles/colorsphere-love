@@ -88,90 +88,96 @@ export default function SoulboundMint() {
   }, [hasSoulbound, isCheckingOwnership, hasStartedMint, isSuccess, navigate]);
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex flex-col items-center justify-center">
+    <div className="h-[calc(100vh-8rem)] flex items-center">
+      {/* Side-by-side layout: Left = sphere (transparent), Right = panel */}
+      <div className="w-full flex items-center justify-end">
 
-      {/* Identity Card */}
-      <div className="glass-panel p-8 rounded-3xl text-center space-y-6 max-w-lg w-full slide-up">
-        <div className="space-y-2">
-          <div className="text-[10px] font-mono text-blue-400 uppercase tracking-widest">
-            Step 1: The Foundation
-          </div>
-          <h3 className="text-3xl font-bold">Soulbound Colorsphere</h3>
-          <p className="text-gray-400 text-xs max-w-xs mx-auto leading-relaxed">
-            This visualization is derived from your wallet signature.
-            It serves as the permanent "Key" to mint future Artist Cyphers.
-          </p>
-        </div>
+        {/* Left side: Empty space for sphere to show through */}
+        <div className="flex-1" />
 
-        <div className="flex justify-center">
-          {!privyReady ? (
-            <div className="text-sm text-gray-500">Loading...</div>
-          ) : !authenticated ? (
-            <PrivyAuthButton />
-          ) : !isWalletReady ? (
-            <div className="flex flex-col items-center gap-3">
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Setting up wallet...
+        {/* Right side: Identity Card */}
+        <div className="w-full max-w-md mr-8 lg:mr-16">
+          <div className="glass-panel p-8 rounded-3xl space-y-6 slide-up">
+            <div className="space-y-2">
+              <div className="text-[10px] font-mono text-blue-400 uppercase tracking-widest">
+                Step 1: The Foundation
               </div>
-              {walletSetupTimeout && (
-                <div className="text-center">
-                  <p className="text-xs text-orange-400 mb-2">
-                    Wallet setup is taking longer than expected
-                  </p>
-                  <button
-                    onClick={() => {
-                      logout();
-                      setWalletSetupTimeout(false);
-                    }}
-                    className="text-xs text-blue-400 hover:text-blue-300 underline"
-                  >
-                    Sign out and try again
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : isCheckingOwnership ? (
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Checking ownership...
-            </div>
-          ) : isSuccess ? (
-            <div className="text-center">
-              <div className="flex items-center justify-center gap-2 text-green-400 mb-2">
-                <CheckCircle2 className="w-5 h-5" />
-                <span className="font-medium">Minted Successfully!</span>
-              </div>
-              <p className="text-xs text-gray-500">
-                Redirecting to Color Lab...
+              <h3 className="text-3xl font-bold">Soulbound Colorsphere</h3>
+              <p className="text-gray-400 text-sm leading-relaxed">
+                This visualization is derived from your wallet signature.
+                It serves as the permanent "Key" to mint future Artist Cyphers.
               </p>
             </div>
-          ) : (
-            <button
-              onClick={handleMint}
-              disabled={isMinting || isConfirming}
-              className="px-8 py-4 bg-white text-black font-bold rounded-full hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isMinting || isConfirming ? (
-                <span className="flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  {isMinting ? 'Confirm in Wallet...' : 'Minting...'}
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  Mint Forever Identity <Lock className="w-4 h-4" />
-                </span>
-              )}
-            </button>
-          )}
-        </div>
-      </div>
 
-      {/* Info text below card */}
-      <div className="mt-6 text-center">
-        <p className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">
-          Use mode switcher above to preview your identity
-        </p>
+            <div className="flex justify-center">
+              {!privyReady ? (
+                <div className="text-sm text-gray-500">Loading...</div>
+              ) : !authenticated ? (
+                <PrivyAuthButton />
+              ) : !isWalletReady ? (
+                <div className="flex flex-col items-center gap-3">
+                  <div className="flex items-center gap-2 text-sm text-gray-500">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Setting up wallet...
+                  </div>
+                  {walletSetupTimeout && (
+                    <div className="text-center">
+                      <p className="text-xs text-orange-400 mb-2">
+                        Wallet setup is taking longer than expected
+                      </p>
+                      <button
+                        onClick={() => {
+                          logout();
+                          setWalletSetupTimeout(false);
+                        }}
+                        className="text-xs text-blue-400 hover:text-blue-300 underline"
+                      >
+                        Sign out and try again
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : isCheckingOwnership ? (
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Checking ownership...
+                </div>
+              ) : isSuccess ? (
+                <div className="text-center">
+                  <div className="flex items-center justify-center gap-2 text-green-400 mb-2">
+                    <CheckCircle2 className="w-5 h-5" />
+                    <span className="font-medium">Minted Successfully!</span>
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    Redirecting to Color Lab...
+                  </p>
+                </div>
+              ) : (
+                <button
+                  onClick={handleMint}
+                  disabled={isMinting || isConfirming}
+                  className="w-full px-8 py-4 bg-white text-black font-bold rounded-full hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isMinting || isConfirming ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {isMinting ? 'Confirm in Wallet...' : 'Minting...'}
+                    </span>
+                  ) : (
+                    <span className="flex items-center justify-center gap-2">
+                      Mint Forever Identity <Lock className="w-4 h-4" />
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* Mode switcher hint */}
+            <p className="text-[10px] font-mono text-gray-500 uppercase tracking-widest text-center">
+              Use mode switcher above to preview your identity
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

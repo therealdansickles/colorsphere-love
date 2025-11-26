@@ -105,7 +105,7 @@ export default function MintLab() {
   }, [phrase, address]);
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex flex-col pt-6 px-6">
+    <div className="h-[calc(100vh-8rem)] flex flex-col">
 
       {/* Auth Check */}
       {!privyReady ? (
@@ -145,162 +145,160 @@ export default function MintLab() {
         </div>
       ) : (
         <>
-          {/* Search / Lease Bar */}
-          <div className="space-y-2 max-w-2xl mx-auto w-full">
-            <label className="text-xs font-mono text-blue-400 uppercase tracking-widest px-2">
-              Colorsphere Marketplace
-            </label>
+          {/* TOP: Search Bar */}
+          <div className="px-6 pt-4 pb-2">
+            <div className="max-w-xl mx-auto">
+              <label className="text-xs font-mono text-blue-400 uppercase tracking-widest px-2 mb-2 block">
+                Colorsphere Marketplace
+              </label>
 
-            <div className="glass-panel rounded-2xl p-2 flex items-center gap-2 transition-all">
-              <div className="pl-4 text-gray-500 font-mono text-sm">WORD:</div>
-              <input
-                type="text"
-                value={phrase}
-                onChange={(e) => setPhrase(e.target.value)}
-                className="bg-transparent border-none outline-none text-white w-full h-12 font-mono text-lg placeholder-gray-700"
-                placeholder="Search availability (e.g. 'Solitude')"
-                autoComplete="off"
-              />
-              {phrase && (
+              <div className="glass-panel rounded-2xl p-2 flex items-center gap-2 transition-all">
+                <div className="pl-4 text-gray-500 font-mono text-sm">WORD:</div>
+                <input
+                  type="text"
+                  value={phrase}
+                  onChange={(e) => setPhrase(e.target.value)}
+                  className="bg-transparent border-none outline-none text-white w-full h-10 font-mono text-lg placeholder-gray-700"
+                  placeholder="Search availability (e.g. 'Solitude')"
+                  autoComplete="off"
+                />
+                {phrase && (
+                  <button
+                    onClick={() => setPhrase('')}
+                    className="p-2 rounded-xl hover:bg-white/10 transition-colors text-gray-500 hover:text-white"
+                    title="Clear search"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
                 <button
-                  onClick={() => setPhrase('')}
-                  className="p-2 rounded-xl hover:bg-white/10 transition-colors text-gray-500 hover:text-white"
-                  title="Clear search"
+                  className="p-3 rounded-xl bg-white/10 hover:bg-white hover:text-black transition-colors"
+                  title="Check availability"
                 >
-                  <X className="w-4 h-4" />
+                  <Search className="w-5 h-5" />
                 </button>
-              )}
-              <button
-                className="p-3 rounded-xl bg-white/10 hover:bg-white hover:text-black transition-colors"
-                title="Check availability"
-              >
-                <Search className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Action Bar */}
-            {phrase.trim() && (
-              <div className="space-y-3 mt-2">
-                {/* Status and Duration Selector Row */}
-                <div className="flex justify-between items-center px-2">
-                  <div className="text-xs text-gray-500 font-mono">
-                    {!phraseValidation.valid ? (
-                      <span className="text-red-400">{phraseValidation.error}</span>
-                    ) : isPriceLoading || isAvailabilityLoading ? (
-                      <span>Checking...</span>
-                    ) : (
-                      <span>
-                        STATUS: <span className={isAvailable ? 'text-green-400' : 'text-orange-400'}>
-                          {isAvailable ? 'AVAILABLE' : 'TAKEN'}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Duration Selector */}
-                  {isAvailable && phraseValidation.valid && (
-                    <div className="flex items-center gap-3">
-                      <span className="text-[10px] text-gray-500 font-mono uppercase tracking-wider">Duration:</span>
-                      <GlassButtonGroup
-                        options={DURATION_OPTIONS}
-                        value={durationSeconds}
-                        onChange={setDurationSeconds}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Price and Lease Button Row */}
-                <div className="flex justify-between items-center px-2">
-                  <div className="text-xs text-gray-500 font-mono">
-                    {price && phraseValidation.valid && (
-                      <span>
-                        TOTAL: <span className="text-white">{formatEther(price)} ETH</span>
-                        {(() => {
-                          const option = DURATION_OPTIONS.find(o => o.value === durationSeconds);
-                          if (option && option.discount > 0) {
-                            return <span className="text-green-400 ml-2">({option.discount}% OFF)</span>;
-                          }
-                          return null;
-                        })()}
-                      </span>
-                    )}
-                  </div>
-                  {isAvailable && contractsReady && phraseValidation.valid && (
-                    <button
-                      onClick={handleMintClick}
-                      disabled={!price || isPriceLoading}
-                      className="font-mono text-[10px] border border-white/20 px-4 py-2 rounded hover:bg-white hover:text-black transition-all uppercase disabled:opacity-50 flex items-center gap-2"
-                    >
-                      {isPriceLoading ? (
-                        <>
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                          Loading...
-                        </>
-                      ) : (
-                        `[ Lease "${phrase.toUpperCase()}" ]`
-                      )}
-                    </button>
-                  )}
-                </div>
               </div>
-            )}
+
+              {/* Action Bar (only when searching) */}
+              {phrase.trim() && (
+                <div className="space-y-2 mt-3">
+                  {/* Status and Duration Selector Row */}
+                  <div className="flex justify-between items-center px-2">
+                    <div className="text-xs text-gray-500 font-mono">
+                      {!phraseValidation.valid ? (
+                        <span className="text-red-400">{phraseValidation.error}</span>
+                      ) : isPriceLoading || isAvailabilityLoading ? (
+                        <span>Checking...</span>
+                      ) : (
+                        <span>
+                          STATUS: <span className={isAvailable ? 'text-green-400' : 'text-orange-400'}>
+                            {isAvailable ? 'AVAILABLE' : 'TAKEN'}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Duration Selector */}
+                    {isAvailable && phraseValidation.valid && (
+                      <div className="flex items-center gap-3">
+                        <span className="text-[10px] text-gray-500 font-mono uppercase tracking-wider">Duration:</span>
+                        <GlassButtonGroup
+                          options={DURATION_OPTIONS}
+                          value={durationSeconds}
+                          onChange={setDurationSeconds}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Price and Lease Button Row */}
+                  <div className="flex justify-between items-center px-2">
+                    <div className="text-xs text-gray-500 font-mono">
+                      {price && phraseValidation.valid && (
+                        <span>
+                          TOTAL: <span className="text-white">{formatEther(price)} ETH</span>
+                          {(() => {
+                            const option = DURATION_OPTIONS.find(o => o.value === durationSeconds);
+                            if (option && option.discount > 0) {
+                              return <span className="text-green-400 ml-2">({option.discount}% OFF)</span>;
+                            }
+                            return null;
+                          })()}
+                        </span>
+                      )}
+                    </div>
+                    {isAvailable && contractsReady && phraseValidation.valid && (
+                      <button
+                        onClick={handleMintClick}
+                        disabled={!price || isPriceLoading}
+                        className="font-mono text-[10px] border border-white/20 px-4 py-2 rounded hover:bg-white hover:text-black transition-all uppercase disabled:opacity-50 flex items-center gap-2"
+                      >
+                        {isPriceLoading ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            Loading...
+                          </>
+                        ) : (
+                          `[ Lease "${phrase.toUpperCase()}" ]`
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Wallet Library */}
-          <div className="border-t border-white/10 pt-6 mt-auto max-w-2xl mx-auto w-full pb-6">
-            <div className="flex items-center justify-between mb-6">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-gray-400">My Library</h4>
-              <div className="flex gap-4 text-[10px] font-mono text-gray-500">
-                <span className={hasSoulbound ? 'text-white' : ''}>
-                  {hasSoulbound ? '1' : '0'} SOULBOUND
-                </span>
-                <span className={activeCiphers.length > 0 ? 'text-white' : ''}>
-                  {activeCiphers.length} LEASED
-                </span>
-                <span>0 ARTIST MINTS</span>
-              </div>
-            </div>
+          {/* MIDDLE: Empty space for sphere (takes remaining height) */}
+          <div className="flex-1" />
 
-            <div className="grid grid-cols-3 md:grid-cols-4 gap-4">
-              {/* Soulbound Identity */}
-              <div className="group relative aspect-square rounded-xl bg-gray-900 border border-blue-500/30 flex flex-col items-center justify-center cursor-pointer overflow-hidden hover:border-blue-500/60 transition-all">
-                <div className="absolute inset-0 bg-blue-500/10 group-hover:bg-blue-500/20 transition-colors" />
-                <Lock className="w-5 h-5 text-blue-400 mb-2" />
-                <span className="text-[10px] font-mono text-blue-200">IDENTITY</span>
-                <span className="absolute bottom-2 text-[8px] text-gray-500 font-mono">FOREVER</span>
-              </div>
+          {/* BOTTOM: Library Cards (horizontal scroll) */}
+          <div className="px-6 pb-6">
+            <div className="border-t border-white/10 pt-4">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4 px-2">My Library</h4>
 
-              {/* Leased Ciphers */}
-              {ciphers?.slice(0, 2).map((cipher) => {
-                const daysLeft = differenceInDays(new Date(cipher.expiry_at), new Date());
-                const isExpiringSoon = daysLeft > 0 && daysLeft <= 30;
-                return (
-                  <div
-                    key={cipher.id}
-                    className={`group relative aspect-square rounded-xl bg-gray-900 border flex flex-col items-center justify-center cursor-pointer transition-all ${
-                      isExpiringSoon
-                        ? 'border-orange-400/30 hover:border-orange-400/60'
-                        : 'border-white/10 hover:border-white/40'
-                    }`}
-                  >
-                    <div className={`w-2 h-2 rounded-full mb-2 shadow-lg ${
-                      isExpiringSoon ? 'bg-orange-400' : 'bg-purple-400'
-                    }`} />
-                    <span className="text-[10px] font-mono text-white">"{cipher.phrase}"</span>
-                    <span className={`absolute bottom-2 text-[8px] font-mono ${
-                      isExpiringSoon ? 'text-orange-400 animate-pulse' : 'text-green-400'
-                    }`}>
-                      EXP: {daysLeft} DAYS
-                    </span>
-                  </div>
-                );
-              })}
+              <div className="flex gap-3 overflow-x-auto pb-2 px-2">
+                {/* Soulbound Identity */}
+                <div className="group relative w-20 h-20 flex-shrink-0 rounded-xl bg-gray-900/50 border border-blue-500/30 flex flex-col items-center justify-center cursor-pointer overflow-hidden hover:border-blue-500/60 transition-all">
+                  <div className="absolute inset-0 bg-blue-500/10 group-hover:bg-blue-500/20 transition-colors" />
+                  <Lock className="w-4 h-4 text-blue-400 mb-1" />
+                  <span className="text-[8px] font-mono text-blue-200">IDENTITY</span>
+                </div>
 
-              {/* Add New */}
-              <div className="aspect-square rounded-xl bg-transparent border border-white/5 border-dashed flex flex-col items-center justify-center text-gray-700 gap-2 cursor-pointer hover:border-white/20 hover:text-gray-500 transition-all">
-                <Plus className="w-4 h-4" />
-                <span className="text-[8px] font-mono">MINT NEW</span>
+                {/* Leased Ciphers */}
+                {ciphers?.slice(0, 5).map((cipher) => {
+                  const daysLeft = differenceInDays(new Date(cipher.expiry_at), new Date());
+                  const isExpiringSoon = daysLeft > 0 && daysLeft <= 30;
+                  return (
+                    <div
+                      key={cipher.id}
+                      className={`group relative w-20 h-20 flex-shrink-0 rounded-xl bg-gray-900/50 border flex flex-col items-center justify-center cursor-pointer transition-all ${
+                        isExpiringSoon
+                          ? 'border-orange-400/30 hover:border-orange-400/60'
+                          : 'border-white/10 hover:border-white/40'
+                      }`}
+                    >
+                      <div className={`w-2 h-2 rounded-full mb-1 shadow-lg ${
+                        isExpiringSoon ? 'bg-orange-400' : 'bg-purple-400'
+                      }`} />
+                      <span className="text-[8px] font-mono text-white truncate max-w-[70px] px-1">"{cipher.phrase}"</span>
+                      <span className={`text-[7px] font-mono ${
+                        isExpiringSoon ? 'text-orange-400' : 'text-green-400'
+                      }`}>
+                        {daysLeft}d
+                      </span>
+                    </div>
+                  );
+                })}
+
+                {/* Add New */}
+                <div
+                  onClick={() => document.querySelector('input')?.focus()}
+                  className="w-20 h-20 flex-shrink-0 rounded-xl bg-transparent border border-white/10 border-dashed flex flex-col items-center justify-center text-gray-600 gap-1 cursor-pointer hover:border-white/30 hover:text-gray-400 transition-all"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="text-[7px] font-mono">NEW</span>
+                </div>
               </div>
             </div>
           </div>
