@@ -132,9 +132,9 @@ export function useRenewPhrase() {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { switchChainAsync } = useSwitchChain();
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
+  const { writeContract, data: hash, isPending, error, isSuccess } = useWriteContract();
 
-  const renew = async (phraseId: `0x${string}`, duration: bigint, price: bigint) => {
+  const renew = async (phrase: string, duration: bigint, price: bigint) => {
     if (!isConnected || !address) {
       toast({
         title: 'Wallet Required',
@@ -167,7 +167,7 @@ export function useRenewPhrase() {
         address: CONTRACT_ADDRESSES.baseSepolia.controller,
         abi: CONTROLLER_ABI,
         functionName: 'renew',
-        args: [phraseId, duration],
+        args: [phrase, duration],
         value: price,
         chain: baseSepolia,
         account: address,
@@ -182,5 +182,5 @@ export function useRenewPhrase() {
     }
   };
 
-  return { renew, hash, isPending, error };
+  return { renew, hash, isPending, error, isSuccess };
 }

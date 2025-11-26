@@ -8,6 +8,7 @@ import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
 import CipherDetailPanel from '@/components/Cipher/CipherDetailPanel';
+import RenewalPanel from '@/components/Phrase/RenewalPanel';
 import { useParticles } from '@/contexts/ParticleContext';
 import { differenceInDays } from 'date-fns';
 import type { VisualizationSettings } from '@/components/ColorSphere/types';
@@ -306,15 +307,14 @@ export default function MyPhrases() {
             owner: address,
           }}
           actions={
-            <button
-              onClick={() => {
-                // TODO: Implement renewal flow
-                console.log('Renew cipher:', selectedCipher.id);
+            <RenewalPanel
+              phrase={selectedCipher.phrase}
+              currentExpiry={selectedCipher.expiry_at}
+              onSuccess={() => {
+                handlePanelClose();
+                // Refetch ciphers would happen automatically via react-query
               }}
-              className="w-full px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-transform"
-            >
-              Renew Lease
-            </button>
+            />
           }
           explorerUrl={`https://sepolia.basescan.org`}
         />
