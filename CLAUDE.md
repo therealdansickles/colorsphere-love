@@ -9,8 +9,9 @@ This file provides context for Claude Code when working on the Colorsphere proje
 **Core Design Principle:** Particle sphere graphics should be centered and unobstructed. All UI elements (panels, buttons, text, cards) should be cleanly arranged AROUND the visualization, never overlapping it.
 
 **User's Standing Notes (Nov 2025):**
-- `/soulbound` page: The Soulbound sphere (wallet address visualization) needs to be fully visible, not obscured by the glass panel
-- `/colorlab` page: The orb graphic should be centered with search, library, and stats arranged cleanly around it
+- `/soulbound` page: Side-by-side layout - sphere on left, glass panel on right ✅ IMPLEMENTED
+- `/colorlab` page: Sphere-dominant center - search at top, library at bottom ✅ IMPLEMENTED
+- `/my-phrases` page: Stats display moved here from colorlab ✅ IMPLEMENTED
 - General: Minimize overlays on graphics - users need to see their cipher manifestations clearly
 
 ## Project Overview
@@ -345,14 +346,14 @@ You can edit `contracts/scripts/add-cipher-styles.js` to customize these or add 
 
 ## Remaining Work
 
-### 🚀 Phase 2 (Next Priority) - Visual Decay & Renewal Flow
+### 🚀 Phase 2 (In Progress) - Visual Decay & Renewal Flow
 Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring ciphers:
 
-**Visual Decay System:**
-- [ ] Add decay effects to ThreeCanvas component (glitch, drift, flicker, scatter)
-- [ ] Implement decay state management in ParticleContext
-- [ ] Update MyPhrases to show visual decay on expiring cards (<30 days)
-- [ ] Add decay progression: Normal → Glitch (7d) → Drift (3d) → Flicker (1d)
+**Visual Decay System:** ✅ COMPLETE (Nov 26, 2025)
+- [x] Add decay effects to ThreeCanvas component (glitch, drift, flicker)
+- [x] Implement decay state management in ParticleContext
+- [x] Update MyPhrases to trigger visual decay when selecting expiring cards
+- [x] Decay progression: Normal → Glitch (7d) → Drift (3d) → Flicker (1d)
 
 **Renewal Flow:**
 - [ ] Create RenewalPanel component with stabilization preview
