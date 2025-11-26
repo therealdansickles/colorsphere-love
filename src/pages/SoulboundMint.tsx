@@ -7,10 +7,12 @@ import { useSoulboundMintFlow } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import { useToast } from '@/hooks/use-toast';
+import { useParticles } from '@/contexts/ParticleContext';
 
 export default function SoulboundMint() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const particles = useParticles();
   const { address } = useAccount();
   const { ready: privyReady, authenticated } = useSafePrivy();
   const { logout } = usePrivy();
@@ -65,6 +67,9 @@ export default function SoulboundMint() {
   // Show success toast and redirect when mint succeeds
   useEffect(() => {
     if (isSuccess) {
+      // Trigger burst animation on success
+      particles.triggerBurst();
+
       toast({
         title: 'Soulbound Colorsphere Minted!',
         description: 'Your identity token is now yours forever.',
@@ -73,7 +78,7 @@ export default function SoulboundMint() {
         navigate('/colorlab');
       }, 2000);
     }
-  }, [isSuccess, toast, navigate]);
+  }, [isSuccess, toast, navigate, particles]);
 
   const handleMint = async () => {
     setHasStartedMint(true);

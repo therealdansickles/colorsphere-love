@@ -11,6 +11,7 @@ import { canonicalizePhrase } from '@/lib/web3/canonicalize';
 import { useToast } from '@/hooks/use-toast';
 import { useSaveCipher } from '@/hooks/useUserCiphers';
 import { textToColors } from '@/lib/cipher';
+import { useParticles } from '@/contexts/ParticleContext';
 
 interface RegistrationModalProps {
   open: boolean;
@@ -32,6 +33,7 @@ export default function RegistrationModal({
   const { address, isConnected } = useAccount();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const particles = useParticles();
   const [step, setStep] = useState<Step>('commit');
   const [secret, setSecret] = useState<`0x${string}`>();
   const [commitment, setCommitment] = useState<`0x${string}`>();
@@ -141,6 +143,9 @@ export default function RegistrationModal({
 
   useEffect(() => {
     if (isRegisterSuccess && registerHash && address) {
+      // Trigger burst animation on success
+      particles.triggerBurst();
+
       // Save to database
       const canonical = canonicalizePhrase(phrase);
       const phraseHash = keccak256(toBytes(canonical));
@@ -177,7 +182,7 @@ export default function RegistrationModal({
         });
       });
     }
-  }, [isRegisterSuccess, registerHash, phrase, price, duration, address, saveCipher, toast]);
+  }, [isRegisterSuccess, registerHash, phrase, price, duration, address, saveCipher, toast, particles]);
 
   const handleCommit = async () => {
     if (!commitment || !isConnected) return;

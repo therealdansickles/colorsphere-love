@@ -14,6 +14,8 @@ interface ThreeCanvasProps {
   decay?: number;    // 0 = perfect, 1 = fully scattered (particles drift apart)
   glitch?: boolean;  // Random position jumps (expiry < 7 days)
   flicker?: boolean; // Opacity oscillation (expiry < 1 day)
+  burst?: boolean;   // Explosion effect on success
+  searching?: boolean; // Subtle shimmer while loading/searching
 }
 
 // V3.3 CONFIGURATION
@@ -25,7 +27,7 @@ const CONFIG = {
   maxRotationSpeed: 0.02
 };
 
-const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker = false }: ThreeCanvasProps) => {
+const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker = false, burst = false, searching = false }: ThreeCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -36,13 +38,17 @@ const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker 
   const targetsRef = useRef<Float32Array | null>(null);
   const rotationStateRef = useRef({ x: 0, y: 0, velX: 0, velY: 0 });
 
-  // Decay effect refs (updated via useEffect, read in animation loop)
-  const decayRef = useRef({ decay, glitch, flicker });
+  // Effect refs (updated via useEffect, read in animation loop)
+  const effectsRef = useRef({ decay, glitch, flicker, burst, burstProgress: 0, searching });
 
-  // Keep decay ref in sync with props
+  // Keep effects ref in sync with props
   useEffect(() => {
-    decayRef.current = { decay, glitch, flicker };
-  }, [decay, glitch, flicker]);
+    // When burst triggers, start progress from 0
+    if (burst && !effectsRef.current.burst) {
+      effectsRef.current.burstProgress = 0;
+    }
+    effectsRef.current = { ...effectsRef.current, decay, glitch, flicker, burst, searching };
+  }, [decay, glitch, flicker, burst, searching]);
 
   // 1. INITIALIZATION
   useEffect(() => {
@@ -112,19 +118,87 @@ const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker 
       // A. Morphing Logic (Lerp positions to targets)
       const positions = particleSystemRef.current.geometry.attributes.position.array as Float32Array;
       const targets = targetsRef.current;
-      const { decay: currentDecay, glitch: currentGlitch, flicker: currentFlicker } = decayRef.current;
+      const effects = effectsRef.current;
+      const { decay: currentDecay, glitch: currentGlitch, flicker: currentFlicker, burst: currentBurst, searching: currentSearching } = effects;
 
       let needsUpdate = false;
-      for (let i = 0; i < CONFIG.particleCount * 3; i++) {
-        const diff = targets[i] - positions[i];
-        if (Math.abs(diff) > 0.001) {
-          positions[i] += diff * CONFIG.morphSpeed;
+
+      // E. BURST EFFECT (Success Animation)
+      if (currentBurst) {
+        effects.burstProgress += 0.025; // Animation speed
+        const progress = effects.burstProgress;
+        const material = particleSystemRef.current.material as THREE.PointsMaterial;
+
+        if (progress < 1) {
+          // Phase 1 (0-0.3): Expand outward explosively
+          if (progress < 0.3) {
+            const expandFactor = 1 + (progress / 0.3) * 2; // Expand up to 3x
+            for (let i = 0; i < CONFIG.particleCount; i++) {
+              const idx = i * 3;
+              // Push particles outward from center
+              const dx = positions[idx];
+              const dy = positions[idx + 1];
+              const dz = positions[idx + 2];
+              const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.001;
+              const pushStrength = 0.15 * (1 - progress / 0.3);
+              positions[idx] += (dx / dist) * pushStrength;
+              positions[idx + 1] += (dy / dist) * pushStrength;
+              positions[idx + 2] += (dz / dist) * pushStrength;
+            }
+            // Bright flash
+            material.opacity = 0.9 + (0.1 * Math.sin(progress * 30));
+          }
+          // Phase 2 (0.3-1): Contract back with sparkle
+          else {
+            const contractProgress = (progress - 0.3) / 0.7;
+            for (let i = 0; i < CONFIG.particleCount * 3; i++) {
+              const diff = targets[i] - positions[i];
+              // Faster lerp during contraction
+              positions[i] += diff * (CONFIG.morphSpeed * 2);
+            }
+            // Sparkle effect during contraction
+            material.opacity = 0.8 + Math.sin(contractProgress * 10) * 0.1;
+          }
+          needsUpdate = true;
+        } else {
+          // Animation complete, reset
+          effects.burstProgress = 0;
+          material.opacity = 0.9;
+        }
+      }
+      // Normal morphing (only if not bursting)
+      else {
+        for (let i = 0; i < CONFIG.particleCount * 3; i++) {
+          const diff = targets[i] - positions[i];
+          if (Math.abs(diff) > 0.001) {
+            positions[i] += diff * CONFIG.morphSpeed;
+            needsUpdate = true;
+          }
+        }
+
+        // F. SEARCHING EFFECT (Subtle shimmer while loading)
+        if (currentSearching) {
+          const material = particleSystemRef.current.material as THREE.PointsMaterial;
+          const shimmerPhase = time * 0.1;
+
+          // Gentle particle wobble around their positions
+          for (let i = 0; i < CONFIG.particleCount; i++) {
+            const idx = i * 3;
+            // Create a wave effect using particle index
+            const wave = Math.sin(shimmerPhase + i * 0.01) * 0.015;
+            positions[idx] += wave;
+            positions[idx + 1] += Math.cos(shimmerPhase + i * 0.01) * 0.015;
+            positions[idx + 2] += Math.sin(shimmerPhase * 1.5 + i * 0.01) * 0.01;
+          }
+
+          // Subtle opacity pulse
+          material.opacity = 0.75 + Math.sin(shimmerPhase * 2) * 0.15;
           needsUpdate = true;
         }
       }
 
-      // D. DECAY EFFECTS (Phase 2)
-      if (currentDecay > 0 || currentGlitch || currentFlicker) {
+      // D. DECAY EFFECTS (Phase 2) - Skip during burst
+      if (!currentBurst && (currentDecay > 0 || currentGlitch || currentFlicker)) {
         const material = particleSystemRef.current.material as THREE.PointsMaterial;
 
         // Decay: Particles drift apart (scale up positions from center)
@@ -170,8 +244,8 @@ const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker 
         particleSystemRef.current.geometry.attributes.position.needsUpdate = true;
       }
 
-      // B. Pulse Effect (reduced when decaying)
-      const pulseAmount = currentDecay > 0 ? 0.01 : 0.02;
+      // B. Pulse Effect (reduced when decaying or bursting)
+      const pulseAmount = (currentDecay > 0 || currentBurst) ? 0.01 : 0.02;
       const scale = 1 + Math.sin(time * 0.02) * pulseAmount;
       particleSystemRef.current.scale.setScalar(scale);
 

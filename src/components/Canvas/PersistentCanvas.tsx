@@ -65,6 +65,8 @@ const PersistentCanvas = () => {
         decay={particles.decayLevel}
         glitch={particles.glitch}
         flicker={particles.flicker}
+        burst={particles.burst}
+        searching={particles.searching}
       />
     </div>
   );

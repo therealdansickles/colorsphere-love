@@ -26,6 +26,8 @@ interface ParticleState {
   decayLevel: number; // 0 = perfect, 1 = scattered
   glitch: boolean;
   flicker: boolean;
+  burst: boolean; // Explosion effect on success
+  searching: boolean; // Subtle shimmer while loading/searching
 
   // Cipher styling
   cipherStyle: CipherStyle | null;
@@ -45,6 +47,8 @@ interface ParticleContextType extends ParticleState {
   enableDecay: (enabled: boolean, level?: number) => void;
   enableGlitch: (enabled: boolean) => void;
   enableFlicker: (enabled: boolean) => void;
+  triggerBurst: () => void; // Explosion effect on success
+  setSearching: (searching: boolean) => void; // Loading/searching indicator
 
   // Cipher styling
   applyCipherStyle: (style: CipherStyle | null) => void;
@@ -68,6 +72,8 @@ const defaultState: ParticleState = {
   decayLevel: 0,
   glitch: false,
   flicker: false,
+  burst: false,
+  searching: false,
   cipherStyle: null,
   targetShape: 'dust',
 };
@@ -118,6 +124,20 @@ export function ParticleProvider({ children }: ParticleProviderProps) {
     setState(prev => ({ ...prev, flicker: enabled }));
   }, []);
 
+  // Burst effect (explosion on success)
+  const triggerBurst = useCallback(() => {
+    setState(prev => ({ ...prev, burst: true }));
+    // Auto-reset after animation completes
+    setTimeout(() => {
+      setState(prev => ({ ...prev, burst: false }));
+    }, 800);
+  }, []);
+
+  // Searching/loading indicator
+  const setSearching = useCallback((searching: boolean) => {
+    setState(prev => ({ ...prev, searching }));
+  }, []);
+
   // Apply cipher style
   const applyCipherStyle = useCallback((style: CipherStyle | null) => {
     setState(prev => ({ ...prev, cipherStyle: style }));
@@ -142,6 +162,8 @@ export function ParticleProvider({ children }: ParticleProviderProps) {
     enableDecay,
     enableGlitch,
     enableFlicker,
+    triggerBurst,
+    setSearching,
     applyCipherStyle,
     morphTo,
     reset,

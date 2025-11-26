@@ -1,6 +1,5 @@
-import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useOutletContext } from 'react-router-dom';
+import { useState, useMemo, useEffect } from 'react';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { isContractsConfigured } from '@/lib/contracts/isDeployed';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
@@ -16,8 +15,8 @@ import { Loader2, Lock, Search, Plus, X } from 'lucide-react';
 import { useAccount } from 'wagmi';
 import { differenceInDays } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect } from 'react';
 import { GlassButtonGroup } from '@/components/ui/GlassButtonGroup';
+import { useParticles } from '@/contexts/ParticleContext';
 
 type GlobalContext = {
   setText: (text: string) => void;
@@ -38,6 +37,7 @@ export default function MintLab() {
   const { address } = useAccount();
   const { toast } = useToast();
   const { setText } = useOutletContext<GlobalContext>();
+  const particles = useParticles();
   const [phrase, setPhrase] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [durationSeconds, setDurationSeconds] = useState('31536000');
@@ -70,6 +70,13 @@ export default function MintLab() {
     BigInt(durationSeconds)
   );
   const { data: isAvailable, isLoading: isAvailabilityLoading } = useCheckAvailability(phraseId);
+
+  // Trigger searching animation while loading
+  const isSearching = phrase.trim().length > 0 && (isPriceLoading || isAvailabilityLoading);
+  useEffect(() => {
+    particles.setSearching(isSearching);
+    return () => particles.setSearching(false);
+  }, [isSearching, particles]);
 
   const handleMintClick = () => {
     if (!phrase.trim() || !price) return;

@@ -355,20 +355,20 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [x] Update MyPhrases to trigger visual decay when selecting expiring cards
 - [x] Decay progression: Normal → Glitch (7d) → Drift (3d) → Flicker (1d)
 
-**Renewal Flow:**
-- [ ] Create RenewalPanel component with stabilization preview
-- [ ] Implement renewal transaction flow in MyPhrases
-- [ ] Add stabilization animation when renewal succeeds
-- [ ] Show clear renewal pricing and duration extension
+**Renewal Flow:** ✅ COMPLETE (Nov 26, 2025)
+- [x] Create RenewalPanel component with stabilization preview
+- [x] Implement renewal transaction flow in MyPhrases
+- [x] Add stabilization animation when renewal succeeds
+- [x] Show clear renewal pricing and duration extension
 
-**Particle Animations:**
-- [ ] Burst effect on successful phrase mint
-- [ ] Stabilization effect on successful renewal
+**Particle Animations:** ✅ COMPLETE (Nov 26, 2025)
+- [x] Burst effect on successful phrase mint (RegistrationModal + SoulboundMint)
+- [x] Stabilization effect on successful renewal (RenewalPanel)
 - [ ] Scatter effect when cipher expires (MyPhrases only)
 
-**Search Enhancements:**
-- [ ] Add particle-based loading states in MintLab
-- [ ] Show availability status with visual feedback
+**Search Enhancements:** ✅ COMPLETE (Nov 26, 2025)
+- [x] Add particle-based loading states in MintLab (shimmer effect while searching)
+- [x] Show availability status with visual feedback
 - [ ] Real-time phrase typing animation
 
 ### High Priority - V3.3 UX Refinements
