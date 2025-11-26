@@ -337,7 +337,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - **Design Team** - V3.3 aesthetic and UX vision
 - **Base** - L2 infrastructure
 - **Privy** - Wallet authentication
-- **Lovable** - Initial scaffolding
 
 ---
 
