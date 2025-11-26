@@ -39,9 +39,9 @@ const App = () => (
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
-                {/* Global Persistent Canvas - Never unmounts */}
-                <PersistentCanvas />
                 <BrowserRouter>
+                  {/* Global Persistent Canvas - Never unmounts, must be inside Router for useLocation */}
+                  <PersistentCanvas />
                   <Routes>
                     {/* Main app routes wrapped in GlobalLayout */}
                     <Route element={<GlobalLayout />}>
