@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { getColorForChar } from '@/lib/legacyCipher';
 import { VisualizationMode, VisualizationSettings } from './types';
+import { getOptimalParticleCount, getOptimalPixelRatio, isMobile, getPerformanceTier } from '@/lib/utils/device';
 
 interface ThreeCanvasProps {
   text: string;
@@ -18,13 +19,23 @@ interface ThreeCanvasProps {
   searching?: boolean; // Subtle shimmer while loading/searching
 }
 
-// V3.3 CONFIGURATION
-const CONFIG = {
-  particleCount: 8000,
-  particleSize: 0.035,
-  morphSpeed: 0.04,
-  mouseSensitivity: 0.01,
-  maxRotationSpeed: 0.02
+// V3.3 CONFIGURATION - Dynamic based on device
+const getConfig = () => {
+  const performanceTier = getPerformanceTier();
+  const particleCount = getOptimalParticleCount();
+  const mobile = isMobile();
+
+  return {
+    particleCount,
+    // Slightly larger particles on mobile for visibility with fewer particles
+    particleSize: mobile ? 0.045 : 0.035,
+    // Faster morphing on mobile for responsiveness
+    morphSpeed: performanceTier === 1 ? 0.06 : 0.04,
+    mouseSensitivity: 0.01,
+    maxRotationSpeed: 0.02,
+    // Disable antialiasing on low-power devices
+    antialias: performanceTier > 1,
+  };
 };
 
 const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker = false, burst = false, searching = false }: ThreeCanvasProps) => {
@@ -32,6 +43,9 @@ const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker 
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+
+  // Memoize config to prevent recalculation on every render
+  const CONFIG = useMemo(() => getConfig(), []);
 
   // Scene State
   const particleSystemRef = useRef<THREE.Points | null>(null);
@@ -63,9 +77,11 @@ const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker 
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasRef.current,
       alpha: true,
-      antialias: true
+      antialias: CONFIG.antialias,
+      // Optimize power preference for mobile
+      powerPreference: isMobile() ? 'low-power' : 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(getOptimalPixelRatio());
     rendererRef.current = renderer;
 
     // Orbit Controls (For Inspection Mode)
@@ -76,6 +92,19 @@ const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker 
     controls.minDistance = 2;
     controls.maxDistance = 10;
     controls.enabled = false; // Disabled by default
+
+    // Mobile-optimized touch settings
+    if (isMobile()) {
+      controls.enablePan = false; // Disable pan on mobile (prevent accidental drags)
+      controls.rotateSpeed = 0.5; // Slower rotation for precision on touch
+      controls.zoomSpeed = 0.8;   // Slower zoom for control
+      // Enable touch for two-finger interactions
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_ROTATE
+      };
+    }
+
     controlsRef.current = controls;
 
     // Particle System Initialization

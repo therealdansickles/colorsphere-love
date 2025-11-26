@@ -391,3 +391,179 @@
     box-shadow: 0 0 30px rgba(96, 165, 250, 0.5), 0 0 60px rgba(192, 132, 252, 0.3);
   }
 }
+
+/* ================================
+   MOBILE RESPONSIVE STYLES
+   ================================ */
+
+/* Mobile-first breakpoints */
+@media (max-width: 768px) {
+  /* Reduce padding on mobile */
+  body {
+    font-size: 14px;
+  }
+
+  /* Smaller glass panels on mobile */
+  .glass-panel {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  /* Mode buttons - larger touch targets */
+  .mode-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Ensure touch-friendly button sizes */
+  button {
+    min-height: 44px;
+  }
+
+  /* Reduce hero text size */
+  h1 {
+    font-size: 2rem !important;
+  }
+
+  h2 {
+    font-size: 1.5rem !important;
+  }
+
+  h3 {
+    font-size: 1.25rem !important;
+  }
+
+  /* Tighter spacing on mobile */
+  .space-y-6 > * + * {
+    margin-top: 1rem;
+  }
+
+  .space-y-8 > * + * {
+    margin-top: 1.5rem;
+  }
+
+  /* Mobile navigation adjustments */
+  .glass-panel.px-4 {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  /* Smaller gaps on mobile */
+  .gap-6 {
+    gap: 1rem;
+  }
+
+  .gap-4 {
+    gap: 0.75rem;
+  }
+
+  /* Grid adjustments for mobile */
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Full-width inputs on mobile */
+  input[type="text"],
+  input[type="email"] {
+    font-size: 16px; /* Prevent iOS zoom */
+  }
+}
+
+/* Small phones */
+@media (max-width: 480px) {
+  h1 {
+    font-size: 1.75rem !important;
+  }
+
+  /* Stack elements vertically */
+  .flex.gap-2 {
+    gap: 0.5rem;
+  }
+
+  /* Even tighter on very small screens */
+  .p-6 {
+    padding: 1rem;
+  }
+
+  .px-6 {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  /* Smaller mode buttons on tiny screens */
+  .mode-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Reduce card sizes */
+  .aspect-square {
+    min-height: 100px;
+  }
+}
+
+/* Touch-friendly improvements */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger touch targets */
+  .mode-btn,
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  /* Remove hover states that don't work well on touch */
+  .hover\:scale-105:hover {
+    transform: none;
+  }
+
+  /* Active state instead of hover for touch */
+  .hover\:scale-105:active {
+    transform: scale(0.98);
+  }
+
+  /* Better glass panel interactions on touch */
+  .glass-panel:active {
+    background: rgba(20, 20, 20, 0.8);
+  }
+}
+
+/* Safe area insets for notched phones */
+@supports (padding-top: env(safe-area-inset-top)) {
+  .fixed.top-0 {
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+  }
+
+  .fixed.bottom-0 {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .animate-pulse {
+    animation: none;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .glass-panel {
+    background: rgba(0, 0, 0, 0.9);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .text-gray-400,
+  .text-gray-500 {
+    color: rgba(255, 255, 255, 0.8);
+  }
+}

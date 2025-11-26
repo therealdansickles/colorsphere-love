@@ -104,6 +104,78 @@ View on BaseScan: https://sepolia.basescan.org/address/0x05c493E90fcc55d95a8cCa1
 
 ## Recent Changes
 
+### Phase 2.5: Mobile Optimization & CipherNFT Minting (Nov 26, 2025)
+
+Complete mobile optimization and CipherNFT minting implementation.
+
+**Mobile Performance Optimization:**
+- **Device Detection** (`src/lib/utils/device.ts`)
+  - `isMobile()` - detects mobile devices via touch/screen/UA
+  - `isLowPowerDevice()` - detects low memory/CPU devices
+  - `getOptimalParticleCount()` - returns 2000/4000/8000 based on device tier
+  - `getOptimalPixelRatio()` - caps at 1/1.5/2 based on device
+  - `getPerformanceTier()` - returns 1/2/3 for low/medium/high
+
+- **Dynamic Particle System** (`src/components/ColorSphere/ThreeCanvas.tsx`)
+  - Desktop: 8000 particles, antialiased, high-performance GPU
+  - Mobile: 4000 particles, antialiased, balanced
+  - Low-power: 2000 particles, no antialias, power-saving mode
+  - Larger particle size on mobile (0.045 vs 0.035) for visibility
+  - Touch-optimized OrbitControls (disabled pan, slower rotate/zoom)
+
+- **Responsive CSS** (`src/index.css`)
+  - Mobile breakpoints at 768px and 480px
+  - 44px minimum touch targets
+  - Safe area insets for notched phones
+  - `prefers-reduced-motion` support
+  - High contrast mode support
+  - Touch-specific interactions (no hover, active states)
+
+- **Responsive Navigation** (`src/components/Layout/GlobalLayout.tsx`)
+  - Compact padding/gaps on mobile
+  - Abbreviated wallet addresses
+  - Responsive icon and text sizes
+  - ARIA labels for accessibility
+
+- **Mobile Loader** (`src/components/ui/MobileLoader.tsx`)
+  - GPU-accelerated CSS spinner for mobile
+  - Fancy dot animation for desktop
+  - Skeleton loader component
+
+**Expanded Wallet Options:**
+- **Privy Configuration** (`src/lib/web3/privy-config.ts`)
+  - Added `externalWallets.walletConnect.enabled: true`
+  - Added `showWalletLoginFirst: true` for better UX
+  - Users can now connect via MetaMask, Rainbow, Trust Wallet, etc. via WalletConnect
+
+**CipherNFT Minting UI:**
+- **CipherMintPanel** (`src/components/Cipher/CipherMintPanel.tsx`)
+  - Mint type selector: Leased Phrase vs Soulbound Identity
+  - Phrase selector showing user's active (non-expired) phrases
+  - Cipher info display: price, royalty, supply, remaining claims
+  - Transaction status indicators (waiting, confirming, success)
+  - Burst animation on successful mint
+
+- **Foundry Integration** (`src/pages/Foundry.tsx`)
+  - Real minting flow replacing "Coming Soon" placeholder
+  - Auto-closes panel after successful mint
+  - Staggered animation for cipher gallery
+
+**Route Transition Animations:**
+- **PageTransition** (`src/components/Layout/PageTransition.tsx`)
+  - Fade + slide-up animation variants
+  - Stagger container/item variants for lists
+
+- **Animated Pages**
+  - Menu overlay: fade backdrop + spring scale panel
+  - Route transitions: AnimatePresence with location key
+  - MyPhrases: staggered grid card animations
+  - Foundry: staggered cipher gallery animations
+
+**UX Polish:**
+- Mode switching toast notifications
+- Enhanced mode button styles (hover, active, click animation)
+
 ### Phase 1: Global Canvas & The Foundry (Nov 2025)
 
 Complete implementation of global canvas architecture and cipher marketplace per UNIFIED_IMPLEMENTATION_PLAN.md.

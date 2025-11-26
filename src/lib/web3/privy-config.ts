@@ -8,6 +8,19 @@ export const privyConfig = {
     appearance: {
       theme: 'dark',
       accentColor: '#8B5CF6',
+      // Show wallet list with logos
+      showWalletLoginFirst: true,
+    },
+    // External wallet configuration - show all major wallets
+    externalWallets: {
+      // Configure WalletConnect to show all compatible wallets
+      walletConnect: {
+        enabled: true,
+      },
+      // Enable specific wallet integrations
+      coinbaseWallet: {
+        connectionOptions: 'smartWalletOnly', // Use smart wallet for better UX
+      },
     },
     embeddedWallets: {
       createOnLogin: 'users-without-wallets',

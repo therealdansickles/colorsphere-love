@@ -1,11 +1,10 @@
-import { useWriteContract, useReadContract, useAccount } from 'wagmi';
+import { useWriteContract, useReadContract, useAccount, useWaitForTransactionReceipt } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
 
-// Note: This will need to be updated once CipherNFT is deployed
-// For now, we'll use a placeholder address
-const CIPHER_NFT_ADDRESS = '0x0000000000000000000000000000000000000000' as `0x${string}`;
+// CipherNFT contract address from deployment
+const CIPHER_NFT_ADDRESS = CONTRACT_ADDRESSES.baseSepolia.cipherNFT;
 
 // Simplified ABI for the functions we need
 const CIPHER_NFT_ABI = [

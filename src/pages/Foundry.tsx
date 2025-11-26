@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAccount } from 'wagmi';
+import { motion } from 'framer-motion';
 import { Loader2, Lock, Sparkles, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
@@ -8,8 +9,35 @@ import { useParticles } from '@/contexts/ParticleContext';
 import { useAllCiphers, useCipherData } from '@/hooks/useCipherRegistry';
 import CipherStyleOrb from '@/components/Cipher/CipherStyleOrb';
 import CipherDetailPanel from '@/components/Cipher/CipherDetailPanel';
+import CipherMintPanel from '@/components/Cipher/CipherMintPanel';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import { isContractsConfigured } from '@/lib/contracts/isDeployed';
+
+// Stagger animation for cipher gallery
+const galleryVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.2,
+    },
+  },
+};
+
+const cipherItemVariants = {
+  hidden: { opacity: 0, x: -20, scale: 0.9 },
+  show: {
+    opacity: 1,
+    x: 0,
+    scale: 1,
+    transition: {
+      type: 'spring',
+      damping: 20,
+      stiffness: 200,
+    },
+  },
+};
 
 /**
  * The Foundry - Cipher Marketplace
@@ -33,6 +61,9 @@ export default function Foundry() {
 
   // Load first cipher data for testing (when available)
   const { data: firstCipher } = useCipherData(cipherCount > 0 ? 1 : undefined);
+
+  // Load active cipher's full data for minting
+  const { data: activeCipherData } = useCipherData(activeCipherId ?? undefined);
 
   // Load user's active visualization (Soulbound identity)
   useEffect(() => {
@@ -180,7 +211,12 @@ export default function Foundry() {
                   </p>
                 </div>
               ) : (
-                <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+                <motion.div
+                  className="flex gap-4 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent"
+                  variants={galleryVariants}
+                  initial="hidden"
+                  animate="show"
+                >
                   {/* Render cipher style orbs */}
                   {Array.from({ length: cipherCount }, (_, i) => {
                     const cipherId = i + 1;
@@ -189,19 +225,21 @@ export default function Foundry() {
                     // Use CipherStyleOrb if we have real cipher data
                     if (firstCipher && cipherId === 1) {
                       return (
-                        <CipherStyleOrb
-                          key={cipherId}
-                          cipher={firstCipher}
-                          onTryOn={handleTryOn}
-                          isActive={isActive}
-                        />
+                        <motion.div key={cipherId} variants={cipherItemVariants}>
+                          <CipherStyleOrb
+                            cipher={firstCipher}
+                            onTryOn={handleTryOn}
+                            isActive={isActive}
+                          />
+                        </motion.div>
                       );
                     }
 
                     // Placeholder for additional ciphers
                     return (
-                      <button
+                      <motion.button
                         key={cipherId}
+                        variants={cipherItemVariants}
                         onClick={() => handleTryOn(cipherId)}
                         className={`flex-shrink-0 glass-panel p-4 rounded-2xl transition-all hover:scale-105 ${
                           isActive ? 'ring-2 ring-blue-400' : ''
@@ -218,52 +256,36 @@ export default function Foundry() {
                           <div className="text-gray-400 text-xs">Loading...</div>
                           <div className="text-blue-400 text-xs font-mono mt-1">-- ETH</div>
                         </div>
-                      </button>
+                      </motion.button>
                     );
                   })}
-                </div>
+                </motion.div>
               )}
             </div>
           </div>
 
           {/* Cipher Detail / Mint Panel */}
-          {showMintPanel && activeCipherId && (
+          {showMintPanel && activeCipherId && activeCipherData && (
             <CipherDetailPanel
               open={showMintPanel}
               onClose={() => setShowMintPanel(false)}
               cipher={{
                 id: activeCipherId,
-                phrase: 'Cipher Style',
+                phrase: activeCipherData.name,
               }}
               actions={
-                <div className="space-y-3">
-                  <div className="glass-panel p-4 rounded-xl">
-                    <div className="text-xs text-gray-400 mb-2">Mint Options</div>
-                    <div className="space-y-2 text-sm">
-                      <label className="flex items-center gap-2">
-                        <input type="radio" name="mintType" value="phrase" defaultChecked className="text-blue-500" />
-                        <span>For Leased Phrase</span>
-                      </label>
-                      <label className="flex items-center gap-2">
-                        <input type="radio" name="mintType" value="soulbound" className="text-blue-500" />
-                        <span>For Soulbound Identity</span>
-                      </label>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      // TODO: Implement actual minting
-                      console.log('Mint cipher:', activeCipherId);
-                    }}
-                    disabled
-                    className="w-full px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Mint (Coming Soon)
-                  </button>
-                  <div className="text-xs text-center text-gray-500">
-                    CipherNFT contract deployment required
-                  </div>
-                </div>
+                <CipherMintPanel
+                  cipher={activeCipherData}
+                  onSuccess={() => {
+                    // Close panel after successful mint
+                    setTimeout(() => {
+                      setShowMintPanel(false);
+                      setActiveCipherId(null);
+                      particles.applyCipherStyle(null);
+                    }, 2000);
+                  }}
+                  onClose={() => setShowMintPanel(false)}
+                />
               }
             />
           )}

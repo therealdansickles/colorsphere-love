@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useAccount } from 'wagmi';
+import { motion } from 'framer-motion';
 import { Loader2, Lock, Plus } from 'lucide-react';
 import { useUserCiphers } from '@/hooks/useUserCiphers';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
@@ -13,6 +14,32 @@ import { useParticles } from '@/contexts/ParticleContext';
 import { differenceInDays } from 'date-fns';
 import type { VisualizationSettings } from '@/components/ColorSphere/types';
 import type { Tables } from '@/integrations/supabase/types';
+
+// Stagger animation variants
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.1,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20, scale: 0.95 },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      type: 'spring',
+      damping: 20,
+      stiffness: 300,
+    },
+  },
+};
 
 type UserCipher = Tables<'user_ciphers'>;
 
@@ -162,11 +189,17 @@ export default function MyPhrases() {
         ) : (
           <div className="space-y-8">
             {/* Library Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <motion.div
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+              variants={containerVariants}
+              initial="hidden"
+              animate="show"
+            >
 
               {/* 1. Soulbound Identity Card */}
               {hasSoulbound ? (
-                <div
+                <motion.div
+                  variants={itemVariants}
                   onClick={() => {
                     // TODO: Add soulbound detail view
                     console.log('Soulbound clicked');
@@ -191,9 +224,10 @@ export default function MyPhrases() {
                     </div>
                     <span className="text-[8px] text-gray-400 font-mono">FOREVER</span>
                   </div>
-                </div>
+                </motion.div>
               ) : (
-                <div
+                <motion.div
+                  variants={itemVariants}
                   onClick={() => navigate('/soulbound')}
                   className="group relative aspect-square rounded-xl bg-gray-900 border border-dashed border-blue-500/30 flex flex-col items-center justify-center cursor-pointer overflow-hidden hover:border-blue-500/60 transition-all"
                 >
@@ -201,7 +235,7 @@ export default function MyPhrases() {
                   <Plus className="w-5 h-5 text-blue-400 mb-2" />
                   <span className="text-[10px] font-mono text-blue-300">MINT IDENTITY</span>
                   <span className="absolute bottom-2 text-[8px] text-gray-500 font-mono">REQUIRED</span>
-                </div>
+                </motion.div>
               )}
 
               {/* 2. Leased Colorspheres (Ciphers) */}
@@ -212,8 +246,9 @@ export default function MyPhrases() {
                 const isExpiringSoon = daysLeft > 0 && daysLeft <= 30;
 
                 return (
-                  <div
+                  <motion.div
                     key={cipher.id}
+                    variants={itemVariants}
                     onClick={() => handleCipherSelect(cipher)}
                     className={`group relative aspect-square rounded-xl bg-gray-900 border overflow-hidden cursor-pointer transition-all ${
                       isExpired
@@ -251,19 +286,20 @@ export default function MyPhrases() {
                         }
                       </span>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
 
               {/* Add New Card */}
-              <div
+              <motion.div
+                variants={itemVariants}
                 onClick={() => navigate('/colorlab')}
                 className="aspect-square rounded-xl bg-transparent border border-white/5 border-dashed flex flex-col items-center justify-center text-gray-700 gap-2 cursor-pointer hover:border-white/20 hover:text-gray-500 transition-all"
               >
                 <Plus className="w-4 h-4" />
                 <span className="text-[8px] font-mono">MINT NEW</span>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
 
             {/* Empty State */}
             {!hasSoulbound && (!ciphers || ciphers.length === 0) && (
