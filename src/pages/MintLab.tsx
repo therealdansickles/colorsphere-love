@@ -76,7 +76,8 @@ export default function MintLab() {
   useEffect(() => {
     particles.setSearching(isSearching);
     return () => particles.setSearching(false);
-  }, [isSearching, particles]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSearching]); // particles.setSearching is stable (memoized)
 
   const handleMintClick = () => {
     if (!phrase.trim() || !price) return;

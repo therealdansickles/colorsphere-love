@@ -40,6 +40,7 @@ export default function RegistrationModal({
   const [commitment, setCommitment] = useState<`0x${string}`>();
   const [waitProgress, setWaitProgress] = useState(0);
   const [commitmentError, setCommitmentError] = useState(false);
+  const [confirmationTimeout, setConfirmationTimeout] = useState(false);
 
   const { commit, hash: commitHash, isPending: isCommitting, error: commitError, reset: resetCommit } = useCommitToRegister();
   const { register, hash: registerHash, isPending: isRegistering, error: registerError } = useRegisterPhrase();
@@ -143,6 +144,26 @@ export default function RegistrationModal({
       resetCommit();
     }
   }, [isCommitError, toast, resetCommit]);
+
+  // Timeout for confirmation - show manual proceed option after 30 seconds
+  useEffect(() => {
+    if (commitHash && isCommitConfirming && step === 'commit') {
+      setConfirmationTimeout(false);
+      const timer = setTimeout(() => {
+        setConfirmationTimeout(true);
+      }, 30000); // 30 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [commitHash, isCommitConfirming, step]);
+
+  // Manual proceed function for when confirmation is stuck
+  const handleManualProceed = () => {
+    toast({
+      title: 'Proceeding to wait step',
+      description: 'Please verify your transaction on BaseScan before completing registration.',
+    });
+    setStep('waiting');
+  };
 
   useEffect(() => {
     if (isCommitSuccess) {
@@ -251,6 +272,7 @@ export default function RegistrationModal({
     setSecret(undefined);
     setCommitment(undefined);
     setCommitmentError(false);
+    setConfirmationTimeout(false);
     resetCommit(); // Reset wagmi state
     onOpenChange(false);
   };
@@ -294,16 +316,47 @@ export default function RegistrationModal({
                 </div>
               </div>
 
+              {/* Show transaction hash if submitted */}
+              {commitHash && (
+                <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                  <p className="text-xs text-blue-200 mb-1">Transaction submitted!</p>
+                  <a
+                    href={`https://sepolia.basescan.org/tx/${commitHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-blue-400 hover:underline font-mono break-all"
+                  >
+                    {commitHash.slice(0, 20)}...{commitHash.slice(-8)}
+                  </a>
+                  <p className="text-[10px] text-gray-400 mt-2">
+                    Waiting for blockchain confirmation...
+                  </p>
+                  {confirmationTimeout && (
+                    <button
+                      onClick={handleManualProceed}
+                      className="mt-2 text-xs text-orange-400 hover:text-orange-300 underline"
+                    >
+                      Taking too long? Proceed anyway →
+                    </button>
+                  )}
+                </div>
+              )}
+
               <Button
                 onClick={handleCommit}
                 disabled={isCommitting || isCommitConfirming || !isConnected || !commitment || commitmentError}
                 className="w-full"
                 size="lg"
               >
-                {isCommitting || isCommitConfirming ? (
+                {commitHash && isCommitConfirming ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Committing...
+                    Confirming on chain...
+                  </>
+                ) : isCommitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Approve in wallet...
                   </>
                 ) : commitmentError ? (
                   'Error - Close and try again'

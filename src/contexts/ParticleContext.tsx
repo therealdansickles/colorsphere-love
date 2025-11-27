@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
 import { VisualizationMode } from '@/components/ColorSphere/types';
 
 // Particle shape targets
@@ -153,7 +153,8 @@ export function ParticleProvider({ children }: ParticleProviderProps) {
     setState(defaultState);
   }, []);
 
-  const value: ParticleContextType = {
+  // Memoize context value to prevent unnecessary re-renders
+  const value = useMemo<ParticleContextType>(() => ({
     ...state,
     setText,
     setMode,
@@ -167,7 +168,21 @@ export function ParticleProvider({ children }: ParticleProviderProps) {
     applyCipherStyle,
     morphTo,
     reset,
-  };
+  }), [
+    state,
+    setText,
+    setMode,
+    setRotationSpeed,
+    setOpacity,
+    enableDecay,
+    enableGlitch,
+    enableFlicker,
+    triggerBurst,
+    setSearching,
+    applyCipherStyle,
+    morphTo,
+    reset,
+  ]);
 
   return (
     <ParticleContext.Provider value={value}>
