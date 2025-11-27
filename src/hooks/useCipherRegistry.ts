@@ -62,8 +62,9 @@ export function useCipherData(cipherId: number | undefined) {
   });
 
   // Transform the tuple result into a more usable object
+  // Convert uint32/uint96 values to Number for safe arithmetic
   const data: CipherData | undefined = result.data ? {
-    id: result.data[0],
+    id: typeof result.data[0] === 'bigint' ? Number(result.data[0]) : result.data[0],
     name: result.data[1],
     artist: result.data[2],
     maxClaimsPerPhrase: result.data[3],
@@ -72,7 +73,7 @@ export function useCipherData(cipherId: number | undefined) {
     totalSupply: result.data[6],
     claimFee: result.data[7],
     royaltyReceiver: result.data[8],
-    royaltyBps: result.data[9],
+    royaltyBps: typeof result.data[9] === 'bigint' ? Number(result.data[9]) : result.data[9],
     active: result.data[10],
   } : undefined;
 

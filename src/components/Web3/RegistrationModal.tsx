@@ -6,6 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { CheckCircle2, Clock, Loader2, X } from 'lucide-react';
 import { useCommitToRegister, useRegisterPhrase } from '@/hooks/useColorsphereController';
 import { useWaitForTransactionReceipt, useAccount } from 'wagmi';
+import { baseSepolia } from 'wagmi/chains';
 import { keccak256, toBytes, formatEther, encodeAbiParameters, parseAbiParameters } from 'viem';
 import { canonicalizePhrase } from '@/lib/web3/canonicalize';
 import { useToast } from '@/hooks/use-toast';
@@ -45,10 +46,28 @@ export default function RegistrationModal({
   const { mutateAsync: saveCipher } = useSaveCipher();
 
   const { isLoading: isCommitConfirming, isSuccess: isCommitSuccess, isError: isCommitError } =
-    useWaitForTransactionReceipt({ hash: commitHash });
+    useWaitForTransactionReceipt({
+      hash: commitHash,
+      chainId: baseSepolia.id,
+    });
 
   const { isLoading: isRegisterConfirming, isSuccess: isRegisterSuccess, isError: isRegisterError } =
-    useWaitForTransactionReceipt({ hash: registerHash });
+    useWaitForTransactionReceipt({
+      hash: registerHash,
+      chainId: baseSepolia.id,
+    });
+
+  // Debug: Track commit confirmation state
+  useEffect(() => {
+    if (commitHash) {
+      console.log('[RegistrationModal] Commit confirmation state:', {
+        hash: commitHash,
+        isConfirming: isCommitConfirming,
+        isSuccess: isCommitSuccess,
+        isError: isCommitError,
+      });
+    }
+  }, [commitHash, isCommitConfirming, isCommitSuccess, isCommitError]);
 
   useEffect(() => {
     if (open && step === 'commit' && address) {

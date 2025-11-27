@@ -13,8 +13,14 @@ interface CipherStyleOrbProps {
  * Displays cipher preview with artist info and mint fee
  */
 export function CipherStyleOrb({ cipher, onTryOn, isActive }: CipherStyleOrbProps) {
+  // Convert BigInt values to Number for safe arithmetic
+  const cipherId = typeof cipher.id === 'bigint' ? Number(cipher.id) : cipher.id;
+  const maxSupply = typeof cipher.maxSupply === 'bigint' ? cipher.maxSupply : BigInt(cipher.maxSupply || 0);
+  const totalSupply = typeof cipher.totalSupply === 'bigint' ? cipher.totalSupply : BigInt(cipher.totalSupply || 0);
+  const royaltyBps = typeof cipher.royaltyBps === 'bigint' ? Number(cipher.royaltyBps) : cipher.royaltyBps;
+
   const handleClick = () => {
-    onTryOn(cipher.id);
+    onTryOn(cipherId);
   };
 
   // Truncate address for display
@@ -23,10 +29,10 @@ export function CipherStyleOrb({ cipher, onTryOn, isActive }: CipherStyleOrbProp
   };
 
   // Calculate availability
-  const isAvailable = cipher.active && (cipher.maxSupply === BigInt(0) || cipher.totalSupply < cipher.maxSupply);
-  const remainingSupply = cipher.maxSupply === BigInt(0)
+  const isAvailable = cipher.active && (maxSupply === BigInt(0) || totalSupply < maxSupply);
+  const remainingSupply = maxSupply === BigInt(0)
     ? null
-    : Number(cipher.maxSupply - cipher.totalSupply);
+    : Number(maxSupply - totalSupply);
 
   return (
     <button
@@ -91,9 +97,9 @@ export function CipherStyleOrb({ cipher, onTryOn, isActive }: CipherStyleOrbProp
         )}
 
         {/* Royalty badge */}
-        {cipher.royaltyBps > 0 && (
+        {royaltyBps > 0 && (
           <div className="inline-block px-2 py-0.5 bg-purple-500/20 rounded-full text-[8px] text-purple-400 font-mono">
-            {(cipher.royaltyBps / 100).toFixed(1)}% royalty
+            {(royaltyBps / 100).toFixed(1)}% royalty
           </div>
         )}
       </div>

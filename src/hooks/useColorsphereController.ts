@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useWriteContract, useAccount, useSwitchChain, useChainId } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
@@ -70,13 +71,21 @@ export function useCommitToRegister() {
     }
   };
 
-  // Log state changes for debugging
-  if (error) {
-    console.error('[Commit] Error state:', error);
-  }
-  if (hash) {
-    console.log('[Commit] Transaction hash:', hash);
-  }
+  // Track if we've logged this hash already to prevent duplicate logs
+  const loggedHashRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (hash && hash !== loggedHashRef.current) {
+      console.log('[Commit] Transaction hash:', hash);
+      loggedHashRef.current = hash;
+    }
+  }, [hash]);
+
+  useEffect(() => {
+    if (error) {
+      console.error('[Commit] Error state:', error);
+    }
+  }, [error]);
 
   return { commit, hash, isPending, error, reset };
 }
