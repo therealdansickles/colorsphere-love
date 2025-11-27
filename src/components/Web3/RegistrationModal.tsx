@@ -50,12 +50,16 @@ export default function RegistrationModal({
     useWaitForTransactionReceipt({
       hash: commitHash,
       chainId: baseSepolia.id,
+      confirmations: 1,
+      pollingInterval: 2000, // Poll every 2 seconds
     });
 
   const { isLoading: isRegisterConfirming, isSuccess: isRegisterSuccess, isError: isRegisterError } =
     useWaitForTransactionReceipt({
       hash: registerHash,
       chainId: baseSepolia.id,
+      confirmations: 1,
+      pollingInterval: 2000,
     });
 
   // Debug: Track commit confirmation state
