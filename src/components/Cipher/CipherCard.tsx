@@ -3,14 +3,20 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
-import type { Tables } from '@/integrations/supabase/types';
 import { formatDistanceToNow } from 'date-fns';
 import type { VisualizationSettings } from '@/components/ColorSphere/types';
 
-type UserCipher = Tables<'user_ciphers'>;
+// Generic cipher data interface that works with both Supabase and blockchain data
+interface CipherData {
+  id: string | number;
+  phrase: string;
+  wallet_address?: string;
+  minted_at: string;
+  expiry_at: string;
+}
 
 interface CipherCardProps {
-  cipher: UserCipher;
+  cipher: CipherData;
   onRenew?: () => void;
 }
 

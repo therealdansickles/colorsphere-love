@@ -86,6 +86,9 @@ L2 Base
 | `useL1IdentityFlow` | `useL1Identity.ts` | L1 identity verification |
 | `useMintCipherNFT` | `useCipherNFT.ts` | Mint cipher-styled NFTs |
 | `useHasSoulbound` | `useSoulboundColorsphere.ts` | Check Soulbound ownership |
+| `useUserPhrasesOnChain` | `useUserPhrasesOnChain.ts` | Get user's phrases from blockchain |
+| `useAllPhrasesOnChain` | `useUserPhrasesOnChain.ts` | Get all phrases from blockchain |
+| `useUserCipherNFTsOnChain` | `useUserCipherNFTsOnChain.ts` | Get user's CipherNFTs from blockchain |
 
 ## Contract Addresses (Base Sepolia - Deployed 2025-11-23)
 
@@ -103,6 +106,41 @@ All contracts deployed and addresses updated in `src/lib/contracts/addresses.ts`
 View on BaseScan: https://sepolia.basescan.org/address/0x05c493E90fcc55d95a8cCa1B40150565C09663d3
 
 ## Recent Changes
+
+### Blockchain Data Consistency Update (Nov 26, 2025)
+
+Migrated from Supabase to blockchain-based data fetching for production readiness.
+
+**Problem Solved:**
+- Previously, MyPhrases and Explore pages read data from Supabase (`user_ciphers` table)
+- This caused inconsistent data across devices if Supabase sync failed
+- Blockchain is the source of truth for NFT ownership
+
+**New Hooks Created:**
+- **`useUserPhrasesOnChain`** (`src/hooks/useUserPhrasesOnChain.ts`)
+  - Fetches user's owned phrases by reading `NameRegistered` events from Controller
+  - Verifies current ownership via `ownerOf` calls to PhraseRegistry
+  - Returns phrase text, expiry, mint date from blockchain
+
+- **`useAllPhrasesOnChain`** (`src/hooks/useUserPhrasesOnChain.ts`)
+  - Fetches all registered phrases for Explore page
+  - Reads events from earliest block, verifies current state
+
+- **`useUserCipherNFTsOnChain`** (`src/hooks/useUserCipherNFTsOnChain.ts`)
+  - Fetches user's CipherNFTs by checking ownership of all token IDs
+  - Returns cipher style, phrase association, mint date
+
+**Pages Updated:**
+- `MyPhrases.tsx` - Now uses `useUserPhrasesOnChain` instead of `useUserCiphers`
+- `Explore.tsx` - Now uses `useAllPhrasesOnChain` instead of `useAllCiphers`
+- `CipherCard.tsx` - Updated to accept generic interface (works with both data sources)
+
+**Benefits:**
+- Data is always consistent across all users/devices
+- No dependency on Supabase for core functionality
+- Blockchain events are the single source of truth
+
+**Note:** Supabase hooks (`useUserCiphers`, `useAllCiphers`) still exist for backward compatibility but are no longer used by main pages.
 
 ### Phase 2.5: Mobile Optimization & CipherNFT Minting (Nov 26, 2025)
 

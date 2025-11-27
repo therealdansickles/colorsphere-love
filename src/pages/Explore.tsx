@@ -1,29 +1,28 @@
 import { useState, useMemo } from 'react';
 import { CipherCard } from '@/components/Cipher/CipherCard';
-import { useAllCiphers } from '@/hooks/useUserCiphers';
+import { useAllPhrasesOnChain, type OwnedPhrase } from '@/hooks/useUserPhrasesOnChain';
 import { Loader2, Search, TrendingUp, Clock, Sparkles } from 'lucide-react';
-import type { Tables } from '@/integrations/supabase/types';
 
-type UserCipher = Tables<'user_ciphers'>;
 type SortMode = 'recent' | 'expiring' | 'oldest';
 
 export default function Explore() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('recent');
 
-  const { data: allCiphers, isLoading } = useAllCiphers(100);
+  // Use blockchain data instead of Supabase
+  const { data: allPhrases, isLoading } = useAllPhrasesOnChain(100);
 
-  // Filter and sort ciphers
-  const filteredCiphers = useMemo(() => {
-    if (!allCiphers) return [];
+  // Filter and sort phrases
+  const filteredPhrases = useMemo(() => {
+    if (!allPhrases) return [];
 
-    let filtered = allCiphers;
+    let filtered = allPhrases;
 
     // Search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(cipher =>
-        cipher.phrase.toLowerCase().includes(query)
+      filtered = filtered.filter(phrase =>
+        phrase.phrase.toLowerCase().includes(query)
       );
     }
 
@@ -31,32 +30,32 @@ export default function Explore() {
     const sorted = [...filtered].sort((a, b) => {
       switch (sortMode) {
         case 'recent':
-          return new Date(b.minted_at).getTime() - new Date(a.minted_at).getTime();
+          return b.mintedAt.getTime() - a.mintedAt.getTime();
         case 'expiring':
-          return new Date(a.expiry_at).getTime() - new Date(b.expiry_at).getTime();
+          return a.expiryDate.getTime() - b.expiryDate.getTime();
         case 'oldest':
-          return new Date(a.minted_at).getTime() - new Date(b.minted_at).getTime();
+          return a.mintedAt.getTime() - b.mintedAt.getTime();
         default:
           return 0;
       }
     });
 
     return sorted;
-  }, [allCiphers, searchQuery, sortMode]);
+  }, [allPhrases, searchQuery, sortMode]);
 
   const stats = useMemo(() => {
-    if (!allCiphers) return { total: 0, active: 0, expired: 0 };
+    if (!allPhrases) return { total: 0, active: 0, expired: 0 };
 
     const now = Date.now();
-    const active = allCiphers.filter(c => new Date(c.expiry_at).getTime() > now).length;
-    const expired = allCiphers.length - active;
+    const active = allPhrases.filter(p => p.expiryDate.getTime() > now).length;
+    const expired = allPhrases.length - active;
 
     return {
-      total: allCiphers.length,
+      total: allPhrases.length,
       active,
       expired
     };
-  }, [allCiphers]);
+  }, [allPhrases]);
 
   return (
     <div className="h-[calc(100vh-8rem)] overflow-auto px-6 py-8">
@@ -149,16 +148,25 @@ export default function Explore() {
           <div className="flex items-center justify-center py-24">
             <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
           </div>
-        ) : filteredCiphers.length === 0 ? (
+        ) : filteredPhrases.length === 0 ? (
           <div className="glass-panel p-12 text-center rounded-3xl">
             <p className="text-gray-400">
-              {searchQuery ? 'No ciphers found matching your search.' : 'No ciphers have been minted yet.'}
+              {searchQuery ? 'No phrases found matching your search.' : 'No phrases have been registered yet.'}
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-8">
-            {filteredCiphers.map((cipher) => (
-              <CipherCard key={cipher.id} cipher={cipher} />
+            {filteredPhrases.map((phrase) => (
+              <CipherCard
+                key={phrase.phraseId}
+                cipher={{
+                  id: phrase.phraseId,
+                  phrase: phrase.phrase,
+                  wallet_address: phrase.owner,
+                  minted_at: phrase.mintedAt.toISOString(),
+                  expiry_at: phrase.expiryDate.toISOString(),
+                }}
+              />
             ))}
           </div>
         )}

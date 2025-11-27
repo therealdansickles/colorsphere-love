@@ -57,7 +57,7 @@ export default function Foundry() {
   const contractsReady = isContractsConfigured();
 
   // Get available cipher count (actual cipher data will be loaded per-cipher)
-  const { cipherCount } = useAllCiphers();
+  const { cipherCount, isLoading: isLoadingCiphers } = useAllCiphers();
 
   // Load first cipher data for testing (when available)
   const { data: firstCipher } = useCipherData(cipherCount > 0 ? 1 : undefined);
@@ -202,6 +202,11 @@ export default function Foundry() {
                   <div className="text-xs text-gray-500 font-mono">
                     See DEPLOYMENT_GUIDE.md for deployment instructions
                   </div>
+                </div>
+              ) : isLoadingCiphers ? (
+                <div className="glass-panel p-12 text-center rounded-2xl">
+                  <Loader2 className="w-8 h-8 text-blue-400 mx-auto mb-4 animate-spin" />
+                  <p className="text-gray-400 text-sm">Loading cipher styles...</p>
                 </div>
               ) : cipherCount === 0 ? (
                 <div className="glass-panel p-12 text-center rounded-2xl">

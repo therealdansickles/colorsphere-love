@@ -40,7 +40,7 @@ export default function RegistrationModal({
   const [waitProgress, setWaitProgress] = useState(0);
   const [commitmentError, setCommitmentError] = useState(false);
 
-  const { commit, hash: commitHash, isPending: isCommitting, error: commitError } = useCommitToRegister();
+  const { commit, hash: commitHash, isPending: isCommitting, error: commitError, reset: resetCommit } = useCommitToRegister();
   const { register, hash: registerHash, isPending: isRegistering, error: registerError } = useRegisterPhrase();
   const { mutateAsync: saveCipher } = useSaveCipher();
 
@@ -84,16 +84,46 @@ export default function RegistrationModal({
     }
   }, [open, phrase, address, step, toast]);
 
-  // Handle commit errors
+  // Handle commit errors (including user rejection)
   useEffect(() => {
-    if (commitError || isCommitError) {
+    if (commitError) {
+      console.error('[RegistrationModal] Commit error:', commitError);
+      const errorMessage = commitError.message || 'Unknown error';
+
+      // Check for user rejection
+      if (errorMessage.toLowerCase().includes('rejected') ||
+          errorMessage.toLowerCase().includes('denied') ||
+          errorMessage.toLowerCase().includes('cancelled') ||
+          errorMessage.toLowerCase().includes('user refused')) {
+        toast({
+          title: 'Transaction Cancelled',
+          description: 'You cancelled the transaction. Click "Commit Transaction" to try again.',
+        });
+      } else {
+        toast({
+          title: 'Commit Failed',
+          description: errorMessage.length > 100
+            ? 'Failed to submit commitment. Please try again.'
+            : errorMessage,
+          variant: 'destructive',
+        });
+      }
+      // Reset the commit state so user can try again
+      resetCommit();
+    }
+  }, [commitError, toast, resetCommit]);
+
+  // Handle on-chain commit failure
+  useEffect(() => {
+    if (isCommitError) {
       toast({
-        title: 'Commit Failed',
-        description: 'Failed to submit commitment. Please try again.',
+        title: 'Transaction Failed',
+        description: 'The commit transaction failed on-chain. Please try again.',
         variant: 'destructive',
       });
+      resetCommit();
     }
-  }, [commitError, isCommitError, toast]);
+  }, [isCommitError, toast, resetCommit]);
 
   useEffect(() => {
     if (isCommitSuccess) {
@@ -202,6 +232,7 @@ export default function RegistrationModal({
     setSecret(undefined);
     setCommitment(undefined);
     setCommitmentError(false);
+    resetCommit(); // Reset wagmi state
     onOpenChange(false);
   };
 

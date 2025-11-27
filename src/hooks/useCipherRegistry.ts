@@ -102,14 +102,21 @@ export function useNextCipherId() {
  * Hook to get multiple ciphers (useful for listing available ciphers)
  */
 export function useAllCiphers() {
-  const { data: nextId } = useNextCipherId();
+  const { data: nextId, isLoading, error } = useNextCipherId();
 
-  // This is a simplified version - in production you'd want to batch these calls
-  // or use a multicall approach
-  const cipherCount = nextId ? Number(nextId) - 1 : 0;
+  // Safely convert BigInt to number - nextId is uint32 so safe to convert
+  // nextId = 1 means no ciphers yet (IDs start at 1)
+  let cipherCount = 0;
+  if (nextId !== undefined && nextId !== null) {
+    // Handle both BigInt and number types
+    const nextIdNum = typeof nextId === 'bigint' ? Number(nextId) : nextId;
+    cipherCount = Math.max(0, nextIdNum - 1);
+  }
 
   return {
     cipherCount,
+    isLoading,
+    error,
     // Individual cipher queries would be made by the consuming component
   };
 }

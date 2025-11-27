@@ -3,7 +3,7 @@ import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useAccount } from 'wagmi';
 import { motion } from 'framer-motion';
 import { Loader2, Lock, Plus } from 'lucide-react';
-import { useUserCiphers } from '@/hooks/useUserCiphers';
+import { useUserPhrasesOnChain, type OwnedPhrase } from '@/hooks/useUserPhrasesOnChain';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
@@ -13,7 +13,6 @@ import RenewalPanel from '@/components/Phrase/RenewalPanel';
 import { useParticles } from '@/contexts/ParticleContext';
 import { differenceInDays } from 'date-fns';
 import type { VisualizationSettings } from '@/components/ColorSphere/types';
-import type { Tables } from '@/integrations/supabase/types';
 
 // Stagger animation variants
 const containerVariants = {
@@ -40,8 +39,6 @@ const itemVariants = {
     },
   },
 };
-
-type UserCipher = Tables<'user_ciphers'>;
 
 // Calculate decay effects based on days until expiry
 function calculateDecayEffects(daysLeft: number) {
@@ -87,29 +84,31 @@ export default function MyPhrases() {
   const { setMode } = useOutletContext<GlobalContext>();
   const particles = useParticles();
 
-  const [selectedCipher, setSelectedCipher] = useState<UserCipher | null>(null);
+  const [selectedPhrase, setSelectedPhrase] = useState<OwnedPhrase | null>(null);
+  const [showSoulboundPanel, setShowSoulboundPanel] = useState(false);
 
-  const { data: ciphers, isLoading: isLoadingCiphers } = useUserCiphers(address);
+  // Use blockchain data instead of Supabase
+  const { data: phrases, isLoading: isLoadingPhrases } = useUserPhrasesOnChain();
   const { hasSoulbound, isLoading: isLoadingSoulbound } = useHasSoulbound();
 
-  const isLoading = isLoadingCiphers || isLoadingSoulbound;
+  const isLoading = isLoadingPhrases || isLoadingSoulbound;
 
   // Calculate stats
-  const activeCiphers = ciphers?.filter(c => new Date(c.expiry_at) > new Date()) || [];
-  const expiringSoon = ciphers?.filter(c => {
-    const daysLeft = differenceInDays(new Date(c.expiry_at), new Date());
+  const activePhrases = phrases?.filter(p => p.expiryDate > new Date()) || [];
+  const expiringSoon = phrases?.filter(p => {
+    const daysLeft = differenceInDays(p.expiryDate, new Date());
     return daysLeft > 0 && daysLeft <= 30;
   }) || [];
 
-  // Apply decay effects when a cipher is selected
-  const handleCipherSelect = (cipher: UserCipher) => {
-    setSelectedCipher(cipher);
+  // Apply decay effects when a phrase is selected
+  const handlePhraseSelect = (phrase: OwnedPhrase) => {
+    setSelectedPhrase(phrase);
 
     // Update global particle text to show the selected phrase
-    particles.setText(cipher.phrase);
+    particles.setText(phrase.phrase);
 
     // Calculate and apply decay effects based on expiry
-    const daysLeft = differenceInDays(new Date(cipher.expiry_at), new Date());
+    const daysLeft = differenceInDays(phrase.expiryDate, new Date());
     const effects = calculateDecayEffects(daysLeft);
 
     particles.enableDecay(effects.decay > 0, effects.decay);
@@ -119,7 +118,7 @@ export default function MyPhrases() {
 
   // Reset decay effects when panel closes
   const handlePanelClose = () => {
-    setSelectedCipher(null);
+    setSelectedPhrase(null);
     particles.enableDecay(false);
     particles.enableGlitch(false);
     particles.enableFlicker(false);
@@ -157,8 +156,8 @@ export default function MyPhrases() {
               <span className={hasSoulbound ? 'text-white' : ''}>
                 {hasSoulbound ? '1' : '0'} SOULBOUND
               </span>
-              <span className={activeCiphers.length > 0 ? 'text-white' : ''}>
-                {activeCiphers.length} LEASED
+              <span className={activePhrases.length > 0 ? 'text-white' : ''}>
+                {activePhrases.length} LEASED
               </span>
               <span>0 ARTIST MINTS</span>
               {expiringSoon.length > 0 && (
@@ -201,8 +200,12 @@ export default function MyPhrases() {
                 <motion.div
                   variants={itemVariants}
                   onClick={() => {
-                    // TODO: Add soulbound detail view
-                    console.log('Soulbound clicked');
+                    setShowSoulboundPanel(true);
+                    particles.setText(address || 'Identity');
+                    // Clear any decay effects for Soulbound (it's permanent)
+                    particles.enableDecay(false);
+                    particles.enableGlitch(false);
+                    particles.enableFlicker(false);
                   }}
                   className="group relative aspect-square rounded-xl bg-gray-900 border border-blue-500/30 overflow-hidden hover:border-blue-500/60 transition-all cursor-pointer"
                 >
@@ -238,18 +241,17 @@ export default function MyPhrases() {
                 </motion.div>
               )}
 
-              {/* 2. Leased Colorspheres (Ciphers) */}
-              {ciphers?.map((cipher) => {
-                const expiryDate = new Date(cipher.expiry_at);
-                const daysLeft = differenceInDays(expiryDate, new Date());
+              {/* 2. Leased Colorspheres (Phrases from blockchain) */}
+              {phrases?.map((phrase) => {
+                const daysLeft = differenceInDays(phrase.expiryDate, new Date());
                 const isExpired = daysLeft <= 0;
                 const isExpiringSoon = daysLeft > 0 && daysLeft <= 30;
 
                 return (
                   <motion.div
-                    key={cipher.id}
+                    key={phrase.phraseId}
                     variants={itemVariants}
-                    onClick={() => handleCipherSelect(cipher)}
+                    onClick={() => handlePhraseSelect(phrase)}
                     className={`group relative aspect-square rounded-xl bg-gray-900 border overflow-hidden cursor-pointer transition-all ${
                       isExpired
                         ? 'border-red-500/30 hover:border-red-500/60'
@@ -261,7 +263,7 @@ export default function MyPhrases() {
                     {/* 3D Visualization */}
                     <div className="absolute inset-0">
                       <ThreeCanvas
-                        text={cipher.phrase}
+                        text={phrase.phrase}
                         mode="sphere"
                         settings={defaultSettings}
                         layerOpacities={[]}
@@ -271,7 +273,7 @@ export default function MyPhrases() {
                     {/* Overlay with info */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-3">
                       <span className="text-[10px] font-mono text-white uppercase truncate">
-                        "{cipher.phrase}"
+                        "{phrase.phrase}"
                       </span>
                       <span className={`text-[8px] font-mono ${
                         isExpired
@@ -302,7 +304,7 @@ export default function MyPhrases() {
             </motion.div>
 
             {/* Empty State */}
-            {!hasSoulbound && (!ciphers || ciphers.length === 0) && (
+            {!hasSoulbound && (!phrases || phrases.length === 0) && (
               <div className="glass-panel p-12 text-center rounded-3xl mt-8">
                 <div className="max-w-md mx-auto space-y-6">
                   <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 mx-auto flex items-center justify-center">
@@ -330,27 +332,69 @@ export default function MyPhrases() {
         )}
       </div>
 
-      {/* Cipher Detail Panel */}
-      {selectedCipher && (
+      {/* Phrase Detail Panel */}
+      {selectedPhrase && (
         <CipherDetailPanel
-          open={!!selectedCipher}
+          open={!!selectedPhrase}
           onClose={handlePanelClose}
           cipher={{
-            id: selectedCipher.id,
-            phrase: selectedCipher.phrase,
-            minted_at: selectedCipher.minted_at,
-            expiry_at: selectedCipher.expiry_at,
+            id: selectedPhrase.phraseId,
+            phrase: selectedPhrase.phrase,
+            minted_at: selectedPhrase.mintedAt.toISOString(),
+            expiry_at: selectedPhrase.expiryDate.toISOString(),
             owner: address,
           }}
           actions={
             <RenewalPanel
-              phrase={selectedCipher.phrase}
-              currentExpiry={selectedCipher.expiry_at}
+              phrase={selectedPhrase.phrase}
+              currentExpiry={selectedPhrase.expiryDate.toISOString()}
               onSuccess={() => {
                 handlePanelClose();
-                // Refetch ciphers would happen automatically via react-query
+                // Data will be refetched from blockchain on next render
               }}
             />
+          }
+          explorerUrl={`https://sepolia.basescan.org`}
+        />
+      )}
+
+      {/* Soulbound Identity Panel */}
+      {showSoulboundPanel && (
+        <CipherDetailPanel
+          open={showSoulboundPanel}
+          onClose={() => {
+            setShowSoulboundPanel(false);
+            particles.setText(address || 'Colorsphere');
+          }}
+          cipher={{
+            id: 'soulbound',
+            phrase: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : 'Identity',
+            minted_at: new Date().toISOString(), // TODO: Get actual mint date from contract
+            owner: address,
+          }}
+          actions={
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                <div className="flex items-center gap-2 mb-2">
+                  <Lock className="w-4 h-4 text-blue-400" />
+                  <span className="text-sm font-bold text-blue-200">Soulbound Identity</span>
+                </div>
+                <p className="text-xs text-gray-400">
+                  This is your permanent on-chain identity. It cannot be transferred or sold.
+                  Your Soulbound Colorsphere unlocks access to phrase minting and The Foundry.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-lg bg-white/5">
+                  <span className="text-gray-500 block mb-1">Status</span>
+                  <span className="text-green-400 font-mono">PERMANENT</span>
+                </div>
+                <div className="p-3 rounded-lg bg-white/5">
+                  <span className="text-gray-500 block mb-1">Type</span>
+                  <span className="text-blue-400 font-mono">ERC721</span>
+                </div>
+              </div>
+            </div>
           }
           explorerUrl={`https://sepolia.basescan.org`}
         />
