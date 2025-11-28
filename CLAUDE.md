@@ -107,6 +107,71 @@ View on BaseScan: https://sepolia.basescan.org/address/0x05c493E90fcc55d95a8cCa1
 
 ## Recent Changes
 
+### 🚨 CRITICAL: Registration Flow Issues (Nov 27, 2025)
+
+**Status:** UNRESOLVED - Transaction receipt detection unreliable on Base Sepolia
+
+The phrase registration flow (commit → wait → reveal) has persistent issues with transaction receipt detection. Despite multiple fix attempts, the modal gets stuck at "Committing..." or "Registering..." even when transactions complete successfully in the wallet.
+
+**Symptoms:**
+1. User clicks "Lease" → Commit transaction sent
+2. Wallet shows transaction as "complete"
+3. App stuck on "Committing..." spinner indefinitely
+4. Console shows `useWaitForTransactionReceipt` with `isConfirming: true, isSuccess: false`
+5. Same issue occurs at "Registering..." step after the 60-second wait
+
+**Root Cause Analysis:**
+The `useWaitForTransactionReceipt` hook from wagmi v2 is not reliably detecting transaction confirmations on Base Sepolia testnet. Possible causes:
+- RPC endpoint issues (tried both default and `https://sepolia.base.org`)
+- Chain ID mismatch or configuration issues
+- wagmi/viem internal polling not working correctly
+- Base Sepolia testnet instability
+
+**Fixes Attempted (all committed):**
+1. ✅ Added explicit `chainId: baseSepolia.id` to `useWaitForTransactionReceipt`
+2. ✅ Changed RPC to Base's official endpoint with retry logic
+3. ✅ Added 2-second polling interval
+4. ✅ Added 30-second timeout with "Proceed anyway" / "Complete anyway" buttons
+5. ✅ Display transaction hash with BaseScan link for manual verification
+6. ✅ Fixed timer not counting down (changed useEffect dependency from `isCommitSuccess` to `step === 'waiting'`)
+7. ✅ Fixed infinite render loops in ParticleContext, MintLab, PersistentCanvas
+
+**Current Workaround:**
+Users can click "Proceed anyway" (commit step) or "Complete anyway" (register step) after 30 seconds to bypass the stuck receipt detection. They should verify on BaseScan that their transaction succeeded.
+
+**Files Modified:**
+- `src/components/Web3/RegistrationModal.tsx` - Main registration modal with timeouts
+- `src/lib/web3/wagmi-config.ts` - RPC configuration
+- `src/contexts/ParticleContext.tsx` - Fixed infinite loop (useMemo)
+- `src/pages/MintLab.tsx` - Fixed infinite loop (useEffect deps)
+- `src/components/Canvas/PersistentCanvas.tsx` - Fixed infinite loop (useEffect deps)
+
+**Next Steps to Investigate:**
+1. Try using viem's `waitForTransactionReceipt` directly instead of wagmi hook
+2. Check if Privy's wallet provider is interfering with receipt detection
+3. Test with a different RPC provider (Alchemy, Infura for Base Sepolia)
+4. Add more detailed logging around the receipt watcher
+5. Consider switching to event-based confirmation (listen for `NameRegistered` event)
+6. Test on Base mainnet to see if it's testnet-specific
+
+**Relevant Code Location:**
+```typescript
+// src/components/Web3/RegistrationModal.tsx
+const { isLoading: isCommitConfirming, isSuccess: isCommitSuccess } = useWaitForTransactionReceipt({
+  hash: commitHash,
+  chainId: baseSepolia.id,
+  pollingInterval: 2000,
+});
+```
+
+**Console Debug Output Pattern:**
+```
+Commit hash: 0x...
+isCommitConfirming: true, isCommitSuccess: false  // Stays here forever
+```
+
+---
+
 ### Blockchain Data Consistency Update (Nov 26, 2025)
 
 Migrated from Supabase to blockchain-based data fetching for production readiness.
@@ -494,6 +559,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [ ] **Ambient vs Interactive transition** - Smooth fade animation when changing routes
 
 ### High Priority - Critical Bugs
+- [ ] **🚨 FIX REGISTRATION FLOW** - `useWaitForTransactionReceipt` not detecting confirmations on Base Sepolia. See "CRITICAL: Registration Flow Issues" section above. Current workaround: 30-second timeout buttons.
 - [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
 - [ ] Add route guards for authenticated pages (`/soulbound`, `/my-phrases`, `/colorlab`)
 - [ ] Price oracle uses placeholder ABI - should import actual compiled ABI
@@ -708,6 +774,18 @@ ATTESTATION_SIGNER_KEY=...
 - **Issue**: Modal stuck open after errors or during waiting
 - **Fix**: Added cancel buttons at all steps, reset state on close
 - See `RegistrationModal.tsx` for implementation
+
+### Registration flow stuck on "Committing..." or "Registering..."
+- **Issue**: Transaction completes in wallet but app doesn't detect it
+- **Cause**: `useWaitForTransactionReceipt` from wagmi v2 unreliable on Base Sepolia
+- **Symptoms**: Console shows `isConfirming: true, isSuccess: false` indefinitely
+- **Current workaround**: 30-second timeout shows "Proceed anyway" / "Complete anyway" button
+- **Attempted fixes that didn't fully resolve**:
+  - Added explicit `chainId: baseSepolia.id`
+  - Changed RPC to `https://sepolia.base.org` with retries
+  - Added `pollingInterval: 2000`
+- **Future investigation needed**: Try viem directly, check Privy interference, test different RPC
+- See "CRITICAL: Registration Flow Issues" section in Recent Changes for full details
 
 ## Key Configuration Files
 
