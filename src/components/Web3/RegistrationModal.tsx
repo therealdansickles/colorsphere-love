@@ -169,13 +169,22 @@ export default function RegistrationModal({
     setStep('waiting');
   };
 
+  // Transition to waiting step when commit is confirmed
   useEffect(() => {
-    if (isCommitSuccess) {
+    if (isCommitSuccess && step === 'commit') {
       setStep('waiting');
-      // Start 60 second countdown
+    }
+  }, [isCommitSuccess, step]);
+
+  // Start 60-second countdown when entering waiting step
+  // This runs whether triggered by isCommitSuccess OR manual proceed
+  useEffect(() => {
+    if (step === 'waiting') {
+      // Reset progress when entering waiting step
+      setWaitProgress(0);
       let progress = 0;
       const interval = setInterval(() => {
-        progress += 100 / 60; // 60 seconds
+        progress += 100 / 60; // 60 seconds total
         setWaitProgress(progress);
         if (progress >= 100) {
           clearInterval(interval);
@@ -184,7 +193,7 @@ export default function RegistrationModal({
       }, 1000);
       return () => clearInterval(interval);
     }
-  }, [isCommitSuccess]);
+  }, [step]);
 
   // Handle registration errors (e.g., phrase already claimed)
   useEffect(() => {
