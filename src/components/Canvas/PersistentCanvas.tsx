@@ -23,7 +23,8 @@ const PersistentCanvas = () => {
     } else {
       particles.setRotationSpeed(1.0); // Active rotation
     }
-  }, [isInteractive, particles]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInteractive]); // particles.setRotationSpeed is stable (memoized)
 
   // Map current settings for ThreeCanvas
   const currentSettings: VisualizationSettings = {

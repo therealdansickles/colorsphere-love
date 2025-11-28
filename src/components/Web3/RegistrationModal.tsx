@@ -41,6 +41,7 @@ export default function RegistrationModal({
   const [waitProgress, setWaitProgress] = useState(0);
   const [commitmentError, setCommitmentError] = useState(false);
   const [confirmationTimeout, setConfirmationTimeout] = useState(false);
+  const [registerConfirmationTimeout, setRegisterConfirmationTimeout] = useState(false);
 
   const { commit, hash: commitHash, isPending: isCommitting, error: commitError, reset: resetCommit } = useCommitToRegister();
   const { register, hash: registerHash, isPending: isRegistering, error: registerError } = useRegisterPhrase();
@@ -160,13 +161,35 @@ export default function RegistrationModal({
     }
   }, [commitHash, isCommitConfirming, step]);
 
-  // Manual proceed function for when confirmation is stuck
+  // Manual proceed function for when commit confirmation is stuck
   const handleManualProceed = () => {
     toast({
       title: 'Proceeding to wait step',
       description: 'Please verify your transaction on BaseScan before completing registration.',
     });
     setStep('waiting');
+  };
+
+  // Timeout for register confirmation - show manual complete option after 30 seconds
+  useEffect(() => {
+    if (registerHash && isRegisterConfirming && step === 'register') {
+      setRegisterConfirmationTimeout(false);
+      const timer = setTimeout(() => {
+        setRegisterConfirmationTimeout(true);
+      }, 30000); // 30 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [registerHash, isRegisterConfirming, step]);
+
+  // Manual complete function for when register confirmation is stuck
+  const handleManualComplete = () => {
+    toast({
+      title: 'Registration likely complete!',
+      description: 'Please check BaseScan to verify. Your phrase should appear in your library.',
+    });
+    // Trigger burst animation
+    particles.triggerBurst();
+    setStep('success');
   };
 
   // Transition to waiting step when commit is confirmed
@@ -286,6 +309,7 @@ export default function RegistrationModal({
     setCommitment(undefined);
     setCommitmentError(false);
     setConfirmationTimeout(false);
+    setRegisterConfirmationTimeout(false);
     resetCommit(); // Reset wagmi state
     onOpenChange(false);
   };
@@ -444,23 +468,54 @@ export default function RegistrationModal({
                 </p>
               </div>
 
+              {/* Show register transaction hash if submitted */}
+              {registerHash && (
+                <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
+                  <p className="text-xs text-green-200 mb-1">Payment submitted!</p>
+                  <a
+                    href={`https://sepolia.basescan.org/tx/${registerHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-green-400 hover:underline font-mono break-all"
+                  >
+                    {registerHash.slice(0, 20)}...{registerHash.slice(-8)}
+                  </a>
+                  <p className="text-[10px] text-gray-400 mt-2">
+                    Waiting for blockchain confirmation...
+                  </p>
+                  {registerConfirmationTimeout && (
+                    <button
+                      onClick={handleManualComplete}
+                      className="mt-2 text-xs text-orange-400 hover:text-orange-300 underline"
+                    >
+                      Taking too long? Complete anyway →
+                    </button>
+                  )}
+                </div>
+              )}
+
               <Button
                 onClick={handleRegister}
                 disabled={isRegistering || isRegisterConfirming}
                 className="w-full"
                 size="lg"
               >
-                {isRegistering || isRegisterConfirming ? (
+                {registerHash && isRegisterConfirming ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Registering...
+                    Confirming payment...
+                  </>
+                ) : isRegistering ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Approve in wallet...
                   </>
                 ) : (
                   `Register & Pay ${formatEther(price)} ETH`
                 )}
               </Button>
 
-              {canCancel && (
+              {canCancel && !registerHash && (
                 <Button
                   variant="ghost"
                   onClick={handleClose}
