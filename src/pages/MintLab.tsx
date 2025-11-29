@@ -17,6 +17,8 @@ import { differenceInDays } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { GlassButtonGroup } from '@/components/ui/GlassButtonGroup';
 import { useParticles } from '@/contexts/ParticleContext';
+import TwoColumnLayout from '@/components/Layout/TwoColumnLayout';
+import ModeSwitcher from '@/components/UI/ModeSwitcher';
 
 type GlobalContext = {
   setText: (text: string) => void;
@@ -112,185 +114,197 @@ export default function MintLab() {
     return validatePhrase(phrase.trim(), address);
   }, [phrase, address]);
 
+  // Loading state
+  if (!privyReady) {
+    return (
+      <div className="fixed inset-0 z-10 flex items-center justify-center">
+        <div className="text-sm text-gray-500">Loading...</div>
+      </div>
+    );
+  }
+
+  // Not authenticated
+  if (!authenticated) {
+    return (
+      <div className="fixed inset-0 z-10 flex items-center justify-center pointer-events-none">
+        <div className="glass-panel p-8 rounded-3xl text-center space-y-4 max-w-md pointer-events-auto">
+          <h3 className="text-xl font-bold">Connect Your Wallet</h3>
+          <p className="text-gray-400 text-sm">Sign in to access the Colorsphere Marketplace</p>
+          <PrivyAuthButton />
+        </div>
+      </div>
+    );
+  }
+
+  // Checking soulbound
+  if (isCheckingSoulbound) {
+    return (
+      <div className="fixed inset-0 z-10 flex items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-gray-500">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          Checking Soulbound status...
+        </div>
+      </div>
+    );
+  }
+
+  // No soulbound
+  if (!hasSoulbound) {
+    return (
+      <div className="fixed inset-0 z-10 flex items-center justify-center pointer-events-none">
+        <div className="glass-panel p-8 rounded-3xl text-center space-y-4 max-w-md pointer-events-auto">
+          <Lock className="w-8 h-8 text-blue-400 mx-auto" />
+          <h3 className="text-xl font-bold">Soulbound Required</h3>
+          <p className="text-gray-400 text-sm">
+            You need to mint your Soulbound Colorsphere identity first.
+          </p>
+          <button
+            onClick={() => navigate('/soulbound')}
+            className="px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-transform"
+          >
+            Mint Soulbound Identity
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Main content with TwoColumnLayout
   return (
-    <div className="h-[calc(100vh-8rem)] flex flex-col">
-
-      {/* Auth Check */}
-      {!privyReady ? (
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-sm text-gray-500">Loading...</div>
-        </div>
-      ) : !authenticated ? (
-        <div className="flex-1 flex items-center justify-center">
-          <div className="glass-panel p-8 rounded-3xl text-center space-y-4 max-w-md">
-            <h3 className="text-xl font-bold">Connect Your Wallet</h3>
-            <p className="text-gray-400 text-sm">Sign in to access the Colorsphere Marketplace</p>
-            <PrivyAuthButton />
-          </div>
-        </div>
-      ) : isCheckingSoulbound ? (
-        <div className="flex-1 flex items-center justify-center">
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Checking Soulbound status...
-          </div>
-        </div>
-      ) : !hasSoulbound ? (
-        <div className="flex-1 flex items-center justify-center">
-          <div className="glass-panel p-8 rounded-3xl text-center space-y-4 max-w-md">
-            <Lock className="w-8 h-8 text-blue-400 mx-auto" />
-            <h3 className="text-xl font-bold">Soulbound Required</h3>
-            <p className="text-gray-400 text-sm">
-              You need to mint your Soulbound Colorsphere identity first.
-            </p>
-            <button
-              onClick={() => navigate('/soulbound')}
-              className="px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-transform"
-            >
-              Mint Soulbound Identity
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex-1 flex flex-col">
-          {/* MAIN CONTENT: Side-by-side layout */}
-          <div className="flex-1 flex items-center px-6">
-            {/* LEFT: Empty space for sphere */}
-            <div className="flex-1" />
-
-            {/* RIGHT: Control Panel */}
-            <div className="w-full max-w-sm mr-4 lg:mr-8">
-              <div className="glass-panel p-6 rounded-3xl space-y-5">
-                {/* Header */}
-                <div className="space-y-1">
-                  <div className="text-[10px] font-mono text-blue-400 uppercase tracking-widest">
-                    Colorsphere Marketplace
-                  </div>
-                  <h3 className="text-xl font-bold">Search & Lease</h3>
+    <>
+      <TwoColumnLayout
+        leftContent={<ModeSwitcher />}
+        rightContent={
+          <div className="flex flex-col gap-6 h-full">
+            {/* Search Panel */}
+            <div className="glass-panel p-6 rounded-3xl space-y-5">
+              {/* Header */}
+              <div className="space-y-1">
+                <div className="text-[10px] font-mono text-blue-400 uppercase tracking-widest">
+                  Colorsphere Marketplace
                 </div>
+                <h3 className="text-xl font-bold">Search & Lease</h3>
+              </div>
 
-                {/* Search Input */}
-                <div className="glass-panel rounded-xl p-2 flex items-center gap-2">
-                  <div className="pl-2 text-gray-500 font-mono text-xs">WORD:</div>
-                  <input
-                    type="text"
-                    value={phrase}
-                    onChange={(e) => setPhrase(e.target.value)}
-                    className="bg-transparent border-none outline-none text-white w-full h-8 font-mono text-sm placeholder-gray-700"
-                    placeholder="e.g. 'Solitude'"
-                    autoComplete="off"
-                  />
-                  {phrase && (
+              {/* Search Input */}
+              <div className="glass-panel rounded-xl p-2 flex items-center gap-2">
+                <div className="pl-2 text-gray-500 font-mono text-xs">WORD:</div>
+                <input
+                  type="text"
+                  value={phrase}
+                  onChange={(e) => setPhrase(e.target.value)}
+                  className="bg-transparent border-none outline-none text-white w-full h-8 font-mono text-sm placeholder-gray-700"
+                  placeholder="e.g. 'Solitude'"
+                  autoComplete="off"
+                />
+                {phrase && (
+                  <button
+                    onClick={() => setPhrase('')}
+                    className="p-1.5 rounded-lg hover:bg-white/10 transition-colors text-gray-500 hover:text-white"
+                    title="Clear"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                <button
+                  className="p-2 rounded-lg bg-white/10 hover:bg-white hover:text-black transition-colors"
+                  title="Search"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Status Display */}
+              {phrase.trim() && (
+                <div className="space-y-4">
+                  {/* Status */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono text-gray-500 uppercase">Status</span>
+                    <span className="text-xs font-mono">
+                      {!phraseValidation.valid ? (
+                        <span className="text-red-400">{phraseValidation.error}</span>
+                      ) : isPriceLoading || isAvailabilityLoading ? (
+                        <span className="text-gray-400 flex items-center gap-1">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          Checking...
+                        </span>
+                      ) : (
+                        <span className={isAvailable ? 'text-green-400' : 'text-orange-400'}>
+                          {isAvailable ? 'AVAILABLE' : 'TAKEN'}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Duration Selector */}
+                  {isAvailable && phraseValidation.valid && (
+                    <div className="space-y-2">
+                      <span className="text-xs font-mono text-gray-500 uppercase">Duration</span>
+                      <GlassButtonGroup
+                        options={DURATION_OPTIONS}
+                        value={durationSeconds}
+                        onChange={setDurationSeconds}
+                      />
+                    </div>
+                  )}
+
+                  {/* Price */}
+                  {price && phraseValidation.valid && isAvailable && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono text-gray-500 uppercase">Total</span>
+                      <div className="text-right">
+                        <span className="text-lg font-bold text-white">{formatEther(price)} ETH</span>
+                        {(() => {
+                          const option = DURATION_OPTIONS.find(o => o.value === durationSeconds);
+                          if (option && option.discount > 0) {
+                            return <span className="text-xs text-green-400 ml-2">({option.discount}% OFF)</span>;
+                          }
+                          return null;
+                        })()}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Lease Button */}
+                  {isAvailable && contractsReady && phraseValidation.valid && (
                     <button
-                      onClick={() => setPhrase('')}
-                      className="p-1.5 rounded-lg hover:bg-white/10 transition-colors text-gray-500 hover:text-white"
-                      title="Clear"
+                      onClick={handleMintClick}
+                      disabled={!price || isPriceLoading}
+                      className="w-full px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                     >
-                      <X className="w-3 h-3" />
+                      {isPriceLoading ? (
+                        <span className="flex items-center justify-center gap-2">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Loading...
+                        </span>
+                      ) : (
+                        `Lease "${phrase}"`
+                      )}
                     </button>
                   )}
-                  <button
-                    className="p-2 rounded-lg bg-white/10 hover:bg-white hover:text-black transition-colors"
-                    title="Search"
-                  >
-                    <Search className="w-4 h-4" />
-                  </button>
+
+                  {/* Taken message */}
+                  {!isAvailable && !isPriceLoading && !isAvailabilityLoading && phraseValidation.valid && (
+                    <p className="text-xs text-gray-500 text-center">
+                      This phrase is already registered. Try another word.
+                    </p>
+                  )}
                 </div>
+              )}
 
-                {/* Status Display */}
-                {phrase.trim() && (
-                  <div className="space-y-4">
-                    {/* Status */}
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono text-gray-500 uppercase">Status</span>
-                      <span className="text-xs font-mono">
-                        {!phraseValidation.valid ? (
-                          <span className="text-red-400">{phraseValidation.error}</span>
-                        ) : isPriceLoading || isAvailabilityLoading ? (
-                          <span className="text-gray-400 flex items-center gap-1">
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                            Checking...
-                          </span>
-                        ) : (
-                          <span className={isAvailable ? 'text-green-400' : 'text-orange-400'}>
-                            {isAvailable ? 'AVAILABLE' : 'TAKEN'}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-
-                    {/* Duration Selector */}
-                    {isAvailable && phraseValidation.valid && (
-                      <div className="space-y-2">
-                        <span className="text-xs font-mono text-gray-500 uppercase">Duration</span>
-                        <GlassButtonGroup
-                          options={DURATION_OPTIONS}
-                          value={durationSeconds}
-                          onChange={setDurationSeconds}
-                        />
-                      </div>
-                    )}
-
-                    {/* Price */}
-                    {price && phraseValidation.valid && isAvailable && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-mono text-gray-500 uppercase">Total</span>
-                        <div className="text-right">
-                          <span className="text-lg font-bold text-white">{formatEther(price)} ETH</span>
-                          {(() => {
-                            const option = DURATION_OPTIONS.find(o => o.value === durationSeconds);
-                            if (option && option.discount > 0) {
-                              return <span className="text-xs text-green-400 ml-2">({option.discount}% OFF)</span>;
-                            }
-                            return null;
-                          })()}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Lease Button */}
-                    {isAvailable && contractsReady && phraseValidation.valid && (
-                      <button
-                        onClick={handleMintClick}
-                        disabled={!price || isPriceLoading}
-                        className="w-full px-6 py-3 bg-white text-black font-bold rounded-full hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-                      >
-                        {isPriceLoading ? (
-                          <span className="flex items-center justify-center gap-2">
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Loading...
-                          </span>
-                        ) : (
-                          `Lease "${phrase}"`
-                        )}
-                      </button>
-                    )}
-
-                    {/* Taken message */}
-                    {!isAvailable && !isPriceLoading && !isAvailabilityLoading && phraseValidation.valid && (
-                      <p className="text-xs text-gray-500 text-center">
-                        This phrase is already registered. Try another word.
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Empty state hint */}
-                {!phrase.trim() && (
-                  <p className="text-xs text-gray-500 text-center">
-                    Enter a word or phrase to check availability
-                  </p>
-                )}
-              </div>
+              {/* Empty state hint */}
+              {!phrase.trim() && (
+                <p className="text-xs text-gray-500 text-center">
+                  Enter a word or phrase to check availability
+                </p>
+              )}
             </div>
-          </div>
 
-          {/* BOTTOM: Library Cards (horizontal scroll) */}
-          <div className="px-6 pb-6">
+            {/* Library Section */}
             <div className="border-t border-white/10 pt-4">
-              <h4 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4 px-2">My Library</h4>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">My Library</h4>
 
-              <div className="flex gap-3 overflow-x-auto pb-2 px-2">
+              <div className="flex gap-3 overflow-x-auto pb-2">
                 {/* Soulbound Identity */}
                 <div className="group relative w-20 h-20 flex-shrink-0 rounded-xl bg-gray-900/50 border border-blue-500/30 flex flex-col items-center justify-center cursor-pointer overflow-hidden hover:border-blue-500/60 transition-all">
                   <div className="absolute inset-0 bg-blue-500/10 group-hover:bg-blue-500/20 transition-colors" />
@@ -335,8 +349,8 @@ export default function MintLab() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        }
+      />
 
       {/* Registration Modal */}
       {price && (
@@ -348,6 +362,6 @@ export default function MintLab() {
           duration={BigInt(durationSeconds)}
         />
       )}
-    </div>
+    </>
   );
 }

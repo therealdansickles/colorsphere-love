@@ -8,6 +8,8 @@ import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import { useToast } from '@/hooks/use-toast';
 import { useParticles } from '@/contexts/ParticleContext';
+import TwoColumnLayout from '@/components/Layout/TwoColumnLayout';
+import ModeSwitcher from '@/components/UI/ModeSwitcher';
 
 export default function SoulboundMint() {
   const navigate = useNavigate();
@@ -93,15 +95,10 @@ export default function SoulboundMint() {
   }, [hasSoulbound, isCheckingOwnership, hasStartedMint, isSuccess, navigate]);
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex items-center">
-      {/* Side-by-side layout: Left = sphere (transparent), Right = panel */}
-      <div className="w-full flex items-center justify-end">
-
-        {/* Left side: Empty space for sphere to show through */}
-        <div className="flex-1" />
-
-        {/* Right side: Identity Card */}
-        <div className="w-full max-w-md mr-8 lg:mr-16">
+    <TwoColumnLayout
+      leftContent={<ModeSwitcher />}
+      rightContent={
+        <div className="w-full max-w-md">
           <div className="glass-panel p-8 rounded-3xl space-y-6 slide-up">
             <div className="space-y-2">
               <div className="text-[10px] font-mono text-blue-400 uppercase tracking-widest">
@@ -179,11 +176,11 @@ export default function SoulboundMint() {
 
             {/* Mode switcher hint */}
             <p className="text-[10px] font-mono text-gray-500 uppercase tracking-widest text-center">
-              Use mode switcher above to preview your identity
+              Use mode switcher on left to preview your identity
             </p>
           </div>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 }

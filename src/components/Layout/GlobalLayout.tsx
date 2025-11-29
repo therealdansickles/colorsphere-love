@@ -1,28 +1,17 @@
 import { Outlet, useLocation, Link } from 'react-router-dom';
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Globe, Disc, Aperture, Menu, Wallet } from 'lucide-react';
+import { Menu, Wallet } from 'lucide-react';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import { useAccount } from 'wagmi';
 import { usePrivy } from '@privy-io/react-auth';
 import { useParticles } from '@/contexts/ParticleContext';
-import { useToast } from '@/hooks/use-toast';
-import { VisualizationMode } from '@/components/ColorSphere/types';
-import PageTransition, { fadeVariants, fadeTransition } from './PageTransition';
-
-// Mode display names
-const MODE_NAMES: Record<VisualizationMode, string> = {
-  sphere: 'Sphere',
-  token: 'Token',
-  mandala: 'Mandala'
-};
+import PageTransition from './PageTransition';
 
 const GlobalLayout = () => {
   const location = useLocation();
-  const isInteractivePage = ['/', '/colorlab', '/smoke', '/foundry'].includes(location.pathname);
   const [showMenu, setShowMenu] = useState(false);
-  const { toast } = useToast();
 
   // Use global particle context
   const particles = useParticles();
@@ -31,17 +20,6 @@ const GlobalLayout = () => {
   const { ready: privyReady, authenticated } = useSafePrivy();
   const { address } = useAccount();
   const { logout } = usePrivy();
-
-  // Handle mode change with feedback
-  const handleModeChange = useCallback((mode: VisualizationMode) => {
-    if (particles.mode === mode) return; // Already active
-    particles.setMode(mode);
-    toast({
-      title: `${MODE_NAMES[mode]} Mode`,
-      description: `Visualization switched to ${MODE_NAMES[mode].toLowerCase()}`,
-      duration: 1500,
-    });
-  }, [particles, toast]);
 
   return (
     <div className="relative w-full min-h-screen overflow-hidden text-white selection:bg-white/20">
@@ -62,36 +40,6 @@ const GlobalLayout = () => {
 
         {/* RIGHT DOCK (Wallet + Menu) */}
         <div className="pointer-events-auto flex gap-1.5 sm:gap-2 items-center">
-          {/* Controls ONLY appear on interactive pages - hidden on very small screens */}
-          {isInteractivePage && (
-             <div className="glass-panel flex gap-1 sm:gap-2 p-1.5 sm:p-2 mr-1 sm:mr-4">
-               <button
-                 onClick={() => handleModeChange('sphere')}
-                 className={`mode-btn ${particles.mode === 'sphere' ? 'active' : ''}`}
-                 title="Sphere Mode"
-                 aria-label="Sphere visualization mode"
-               >
-                 <Globe className="w-3.5 sm:w-4 h-3.5 sm:h-4"/>
-               </button>
-               <button
-                 onClick={() => handleModeChange('token')}
-                 className={`mode-btn ${particles.mode === 'token' ? 'active' : ''}`}
-                 title="Token Mode"
-                 aria-label="Token visualization mode"
-               >
-                 <Disc className="w-3.5 sm:w-4 h-3.5 sm:h-4"/>
-               </button>
-               <button
-                 onClick={() => handleModeChange('mandala')}
-                 className={`mode-btn ${particles.mode === 'mandala' ? 'active' : ''}`}
-                 title="Mandala Mode"
-                 aria-label="Mandala visualization mode"
-               >
-                 <Aperture className="w-3.5 sm:w-4 h-3.5 sm:h-4"/>
-               </button>
-             </div>
-          )}
-
           {/* Wallet Connection - show abbreviated on mobile */}
           {!privyReady ? (
             <div className="glass-panel px-2 sm:px-4 py-2 text-[10px] sm:text-xs font-mono text-white/50">...</div>
