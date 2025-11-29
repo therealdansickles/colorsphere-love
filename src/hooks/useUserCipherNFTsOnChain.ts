@@ -3,6 +3,8 @@ import { usePublicClient, useAccount } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { parseAbiItem } from 'viem';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
+import CipherNFTABI from '@/lib/contracts/abis/CipherNFT.json';
+import CipherRegistryABI from '@/lib/contracts/abis/CipherRegistry.json';
 
 // CipherMinted event signature
 const CIPHER_MINTED_EVENT = parseAbiItem(
@@ -14,57 +16,8 @@ const TRANSFER_EVENT = parseAbiItem(
   'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'
 );
 
-// Simplified ABI for reading state
-const CIPHER_NFT_ABI = [
-  {
-    name: 'ownerOf',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'tokenId', type: 'uint256' }],
-    outputs: [{ name: '', type: 'address' }],
-  },
-  {
-    name: 'tokenData',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'tokenId', type: 'uint256' }],
-    outputs: [
-      { name: 'cipherId', type: 'uint32' },
-      { name: 'phraseId', type: 'bytes32' },
-      { name: 'isSoulbound', type: 'bool' },
-      { name: 'originalOwner', type: 'address' },
-    ],
-  },
-  {
-    name: 'nextTokenId',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-] as const;
-
-const CIPHER_REGISTRY_ABI = [
-  {
-    name: 'ciphers',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'id', type: 'uint32' }],
-    outputs: [
-      { name: 'id', type: 'uint32' },
-      { name: 'name', type: 'string' },
-      { name: 'artist', type: 'address' },
-      { name: 'maxClaimsPerPhrase', type: 'uint256' },
-      { name: 'maxClaimsPerAddress', type: 'uint256' },
-      { name: 'maxSupply', type: 'uint256' },
-      { name: 'totalSupply', type: 'uint256' },
-      { name: 'claimFee', type: 'uint256' },
-      { name: 'royaltyReceiver', type: 'address' },
-      { name: 'royaltyBps', type: 'uint96' },
-      { name: 'active', type: 'bool' },
-    ],
-  },
-] as const;
+const CIPHER_NFT_ABI = CipherNFTABI as const;
+const CIPHER_REGISTRY_ABI = CipherRegistryABI as const;
 
 export interface OwnedCipherNFT {
   tokenId: bigint;

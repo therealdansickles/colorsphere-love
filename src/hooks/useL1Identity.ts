@@ -2,69 +2,12 @@ import { useWriteContract, useReadContract, useAccount } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { useToast } from '@/hooks/use-toast';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
+import L1IdentityVerifierABI from '@/lib/contracts/abis/L1IdentityVerifier.json';
 
 // L1IdentityVerifier contract address (from addresses.ts)
 const L1_IDENTITY_VERIFIER_ADDRESS = CONTRACT_ADDRESSES.baseSepolia.l1IdentityVerifier;
 
-// ABI for L1IdentityVerifier
-const L1_IDENTITY_VERIFIER_ABI = [
-  {
-    name: 'verifyIdentity',
-    type: 'function',
-    stateMutability: 'nonpayable',
-    inputs: [{ name: 'proof', type: 'bytes32[]' }],
-    outputs: [],
-  },
-  {
-    name: 'hasVerifiedIdentity',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'account', type: 'address' }],
-    outputs: [{ name: '', type: 'bool' }],
-  },
-  {
-    name: 'isInMerkleTree',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { name: 'account', type: 'address' },
-      { name: 'proof', type: 'bytes32[]' }
-    ],
-    outputs: [{ name: '', type: 'bool' }],
-  },
-  {
-    name: 'getVerificationStatus',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'account', type: 'address' }],
-    outputs: [
-      { name: 'isVerified', type: 'bool' },
-      { name: 'rootVerifiedIn', type: 'bytes32' },
-      { name: 'needsReverification', type: 'bool' }
-    ],
-  },
-  {
-    name: 'merkleRoot',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'bytes32' }],
-  },
-  {
-    name: 'snapshotBlock',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-  {
-    name: 'lastUpdated',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-] as const;
+const L1_IDENTITY_VERIFIER_ABI = L1IdentityVerifierABI as const;
 
 /**
  * Hook to verify L1 identity using a merkle proof

@@ -3,6 +3,7 @@ import { usePublicClient, useAccount } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { parseAbiItem, type Log } from 'viem';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
+import PhraseRegistryABI from '@/lib/contracts/abis/ColorspherePhraseRegistry.json';
 
 // Event signatures
 const NAME_REGISTERED_EVENT = parseAbiItem(
@@ -13,23 +14,7 @@ const NAME_RENEWED_EVENT = parseAbiItem(
   'event NameRenewed(bytes32 indexed phraseId, uint256 newExpiry)'
 );
 
-// Simplified ABI for reading current state
-const PHRASE_REGISTRY_ABI = [
-  {
-    name: 'ownerOf',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'tokenId', type: 'uint256' }],
-    outputs: [{ name: '', type: 'address' }],
-  },
-  {
-    name: 'expiry',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'phraseId', type: 'bytes32' }],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-] as const;
+const PHRASE_REGISTRY_ABI = PhraseRegistryABI as const;
 
 export interface OwnedPhrase {
   phrase: string;

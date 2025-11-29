@@ -1,35 +1,8 @@
 import { useReadContract } from 'wagmi';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
+import CipherRegistryABI from '@/lib/contracts/abis/CipherRegistry.json';
 
-// Simplified ABI for the CipherRegistry
-const CIPHER_REGISTRY_ABI = [
-  {
-    name: 'ciphers',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'id', type: 'uint32' }],
-    outputs: [
-      { name: 'id', type: 'uint32' },
-      { name: 'name', type: 'string' },
-      { name: 'artist', type: 'address' },
-      { name: 'maxClaimsPerPhrase', type: 'uint256' },
-      { name: 'maxClaimsPerAddress', type: 'uint256' },
-      { name: 'maxSupply', type: 'uint256' },
-      { name: 'totalSupply', type: 'uint256' },
-      { name: 'claimFee', type: 'uint256' },
-      { name: 'royaltyReceiver', type: 'address' },
-      { name: 'royaltyBps', type: 'uint96' },
-      { name: 'active', type: 'bool' }
-    ],
-  },
-  {
-    name: 'nextCipherId',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint32' }],
-  },
-] as const;
+const CIPHER_REGISTRY_ABI = CipherRegistryABI as const;
 
 export interface CipherData {
   id: number;

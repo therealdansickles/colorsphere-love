@@ -758,8 +758,8 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 ### High Priority - Critical Bugs
 - [x] **🚨 FIX REGISTRATION FLOW** - ✅ FIXED (Nov 29) - Replaced wagmi hooks with direct viem implementation. See "Registration Flow Fix" section above.
 - [x] **Route guards** - ✅ ADDED (Nov 29) - ProtectedRoute component protects `/colorlab`, `/my-phrases`, `/foundry`
+- [x] **ABI cleanup** - ✅ DONE (Nov 29) - All hooks now import compiled ABIs from `@/lib/contracts/abis/`
 - [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
-- [ ] Price oracle uses placeholder ABI - should import actual compiled ABI
 - [ ] Fix RegistrationModal styling to match V3.3 glass aesthetic
 
 ### Medium Priority - Features
@@ -790,7 +790,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 
 ### Low Priority - Code Quality
 - [ ] Remove console.log statements for production
-- [ ] Import actual compiled ABIs instead of inline definitions
+- [x] Import actual compiled ABIs instead of inline definitions ✅ All hooks updated
 - [ ] Extract glass panel variants into reusable component
 - [ ] Create shared button component with V3.3 pill styling
 - [ ] Document GlobalLayout context API for future developers

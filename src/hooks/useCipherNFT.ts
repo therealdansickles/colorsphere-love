@@ -2,84 +2,12 @@ import { useWriteContract, useReadContract, useAccount, useWaitForTransactionRec
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
+import CipherNFTABI from '@/lib/contracts/abis/CipherNFT.json';
 
 // CipherNFT contract address from deployment
 const CIPHER_NFT_ADDRESS = CONTRACT_ADDRESSES.baseSepolia.cipherNFT;
 
-// Simplified ABI for the functions we need
-const CIPHER_NFT_ABI = [
-  {
-    name: 'mintPhraseCipher',
-    type: 'function',
-    stateMutability: 'payable',
-    inputs: [
-      { name: 'cipherId', type: 'uint32' },
-      { name: 'phraseId', type: 'bytes32' }
-    ],
-    outputs: [],
-  },
-  {
-    name: 'mintSoulboundCipher',
-    type: 'function',
-    stateMutability: 'payable',
-    inputs: [
-      { name: 'cipherId', type: 'uint32' }
-    ],
-    outputs: [],
-  },
-  {
-    name: 'getTokenCipher',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'tokenId', type: 'uint256' }],
-    outputs: [
-      { name: 'cipherId', type: 'uint32' },
-      { name: 'phraseId', type: 'bytes32' },
-      { name: 'isSoulbound', type: 'bool' },
-      { name: 'originalOwner', type: 'address' }
-    ],
-  },
-  {
-    name: 'remainingClaimsForPhrase',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { name: 'cipherId', type: 'uint32' },
-      { name: 'phraseId', type: 'bytes32' }
-    ],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-  {
-    name: 'remainingClaimsForAddress',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { name: 'cipherId', type: 'uint32' },
-      { name: 'user', type: 'address' }
-    ],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-  {
-    name: 'claimsPerPhrase',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { name: 'cipherId', type: 'uint32' },
-      { name: 'phraseId', type: 'bytes32' }
-    ],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-  {
-    name: 'claimsPerAddress',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { name: 'cipherId', type: 'uint32' },
-      { name: 'user', type: 'address' }
-    ],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-] as const;
+const CIPHER_NFT_ABI = CipherNFTABI as const;
 
 /**
  * Hook to mint a cipher-styled NFT of an owned phrase

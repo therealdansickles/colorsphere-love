@@ -3,53 +3,9 @@ import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
 import { keccak256, encodeAbiParameters, parseAbiParameters } from 'viem';
+import ControllerABI from '@/lib/contracts/abis/ColorsphereController.json';
 
-// ABI for ENS claiming functions
-const ENS_CLAIM_ABI = [
-  {
-    name: 'claimENS',
-    type: 'function',
-    stateMutability: 'payable',
-    inputs: [
-      { name: 'ensDomain', type: 'string' },
-      { name: 'attestationExpiry', type: 'uint256' },
-      { name: 'signature', type: 'bytes' }
-    ],
-    outputs: [],
-  },
-  {
-    name: 'ensClaimPrice',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-  {
-    name: 'ensClaimDuration',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'uint256' }],
-  },
-  {
-    name: 'ensSigner',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [],
-    outputs: [{ name: '', type: 'address' }],
-  },
-  {
-    name: 'isAttestationUsed',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [
-      { name: 'ensDomain', type: 'string' },
-      { name: 'owner_', type: 'address' },
-      { name: 'attestationExpiry', type: 'uint256' }
-    ],
-    outputs: [{ name: '', type: 'bool' }],
-  },
-] as const;
+const ENS_CLAIM_ABI = ControllerABI as const;
 
 /**
  * Hook to claim an ENS domain as a Colorsphere
