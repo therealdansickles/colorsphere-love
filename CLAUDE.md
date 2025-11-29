@@ -760,7 +760,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [x] **Route guards** - ✅ ADDED (Nov 29) - ProtectedRoute component protects `/colorlab`, `/my-phrases`, `/foundry`
 - [x] **ABI cleanup** - ✅ DONE (Nov 29) - All hooks now import compiled ABIs from `@/lib/contracts/abis/`
 - [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
-- [ ] Fix RegistrationModal styling to match V3.3 glass aesthetic
+- [x] **RegistrationModal V3.3 styling** - ✅ DONE (Nov 29) - Replaced Shadcn Dialog with custom glass modal, framer-motion animations, step indicator, animated progress bar
 
 ### Medium Priority - Features
 - [ ] Deploy SoulboundColorsphere on L1 Sepolia
