@@ -1,9 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
-import { CheckCircle2, Clock, Loader2, X } from 'lucide-react';
+import { CheckCircle2, Clock, Loader2, X, ExternalLink } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useCommitToRegister, useRegisterPhrase } from '@/hooks/useColorsphereController';
 import { useAccount, usePublicClient } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
@@ -179,11 +177,9 @@ export default function RegistrationModal({
         setSecret(randomSecret);
 
         // Generate commitment: keccak256(abi.encode(phraseId, owner, secret))
-        // This must match the contract's makeCommitment function
         const canonical = canonicalizePhrase(phrase);
         const phraseId = keccak256(toBytes(canonical));
 
-        // Use abi.encode to match Solidity's keccak256(abi.encode(...))
         const encoded = encodeAbiParameters(
           parseAbiParameters('bytes32, address, bytes32'),
           [phraseId, address, randomSecret]
@@ -207,14 +203,13 @@ export default function RegistrationModal({
     if (commitError) {
       const errorMessage = commitError.message || 'Unknown error';
 
-      // Check for user rejection
       if (errorMessage.toLowerCase().includes('rejected') ||
           errorMessage.toLowerCase().includes('denied') ||
           errorMessage.toLowerCase().includes('cancelled') ||
           errorMessage.toLowerCase().includes('user refused')) {
         toast({
           title: 'Transaction Cancelled',
-          description: 'You cancelled the transaction. Click "Commit Transaction" to try again.',
+          description: 'You cancelled the transaction. Click "Commit" to try again.',
         });
       } else {
         toast({
@@ -225,7 +220,6 @@ export default function RegistrationModal({
           variant: 'destructive',
         });
       }
-      // Reset all commit states so user can try again
       setIsCommitConfirming(false);
       setIsCommitSuccess(false);
       setIsCommitError(false);
@@ -233,7 +227,7 @@ export default function RegistrationModal({
     }
   }, [commitError, toast, resetCommit]);
 
-  // Handle on-chain commit failure (detected via event watching timeout or explicit error)
+  // Handle on-chain commit failure
   useEffect(() => {
     if (isCommitError) {
       toast({
@@ -254,7 +248,7 @@ export default function RegistrationModal({
       setConfirmationTimeout(false);
       const timer = setTimeout(() => {
         setConfirmationTimeout(true);
-      }, 30000); // 30 seconds
+      }, 30000);
       return () => clearTimeout(timer);
     }
   }, [commitHash, isCommitConfirming, step]);
@@ -265,19 +259,18 @@ export default function RegistrationModal({
       title: 'Proceeding to wait step',
       description: 'Please verify your transaction on BaseScan before completing registration.',
     });
-    // Reset commit confirmation state and proceed
     setIsCommitConfirming(false);
     setIsCommitSuccess(true);
     setStep('waiting');
   };
 
-  // Timeout for register confirmation - show manual complete option after 30 seconds
+  // Timeout for register confirmation
   useEffect(() => {
     if (registerHash && isRegisterConfirming && step === 'register') {
       setRegisterConfirmationTimeout(false);
       const timer = setTimeout(() => {
         setRegisterConfirmationTimeout(true);
-      }, 30000); // 30 seconds
+      }, 30000);
       return () => clearTimeout(timer);
     }
   }, [registerHash, isRegisterConfirming, step]);
@@ -288,10 +281,8 @@ export default function RegistrationModal({
       title: 'Registration likely complete!',
       description: 'Please check BaseScan to verify. Your phrase should appear in your library.',
     });
-    // Reset register confirmation state and mark as success
     setIsRegisterConfirming(false);
     setIsRegisterSuccess(true);
-    // Trigger burst animation
     particles.triggerBurst();
     setStep('success');
   };
@@ -304,14 +295,12 @@ export default function RegistrationModal({
   }, [isCommitSuccess, step]);
 
   // Start 60-second countdown when entering waiting step
-  // This runs whether triggered by isCommitSuccess OR manual proceed
   useEffect(() => {
     if (step === 'waiting') {
-      // Reset progress when entering waiting step
       setWaitProgress(0);
       let progress = 0;
       const interval = setInterval(() => {
-        progress += 100 / 60; // 60 seconds total
+        progress += 100 / 60;
         setWaitProgress(progress);
         if (progress >= 100) {
           clearInterval(interval);
@@ -322,18 +311,17 @@ export default function RegistrationModal({
     }
   }, [step]);
 
-  // Handle registration errors (e.g., phrase already claimed)
+  // Handle registration errors
   useEffect(() => {
     if (registerError || isRegisterError) {
       const errorMessage = registerError?.message || 'Registration failed';
 
-      // Check if error indicates phrase is already registered
       if (errorMessage.toLowerCase().includes('already') ||
           errorMessage.toLowerCase().includes('unavailable') ||
           errorMessage.toLowerCase().includes('exists') ||
           errorMessage.toLowerCase().includes('owned')) {
         toast({
-          title: 'Colorsphere Claimed',
+          title: 'Phrase Claimed',
           description: `"${phrase}" has already been registered by another user.`,
           variant: 'destructive',
         });
@@ -345,10 +333,8 @@ export default function RegistrationModal({
         });
       }
 
-      // Reset to commit step so user can try a different phrase
       setStep('commit');
       setWaitProgress(0);
-      // Reset event-based states
       setIsRegisterConfirming(false);
       setIsRegisterSuccess(false);
       setIsRegisterError(false);
@@ -357,16 +343,13 @@ export default function RegistrationModal({
 
   useEffect(() => {
     if (isRegisterSuccess && registerHash && address) {
-      // Trigger burst animation on success
       particles.triggerBurst();
 
-      // Save to database
       const canonical = canonicalizePhrase(phrase);
       const phraseHash = keccak256(toBytes(canonical));
       const colors = textToColors(phrase);
       const durationSeconds = Number(duration);
 
-      // Use event-based expiry if available, otherwise calculate from duration
       const expiryDate = registrationExpires
         ? new Date(Number(registrationExpires) * 1000)
         : new Date(Date.now() + durationSeconds * 1000);
@@ -387,14 +370,13 @@ export default function RegistrationModal({
       }).then(() => {
         setStep('success');
         toast({
-          title: 'Cipher Minted! 🎉',
+          title: 'Success!',
           description: `"${phrase}" is now in your collection`,
         });
       }).catch(() => {
-        // Still show success since blockchain tx succeeded
         setStep('success');
         toast({
-          title: 'Registration Successful! 🎉',
+          title: 'Registration Successful!',
           description: `"${phrase}" is now yours`,
         });
       });
@@ -413,7 +395,6 @@ export default function RegistrationModal({
   };
 
   const handleClose = () => {
-    // Reset all state when closing
     setStep('commit');
     setWaitProgress(0);
     setSecret(undefined);
@@ -421,7 +402,6 @@ export default function RegistrationModal({
     setCommitmentError(false);
     setConfirmationTimeout(false);
     setRegisterConfirmationTimeout(false);
-    // Reset event-based confirmation states
     setIsCommitConfirming(false);
     setIsCommitSuccess(false);
     setIsCommitError(false);
@@ -430,242 +410,280 @@ export default function RegistrationModal({
     setIsRegisterError(false);
     setRegistrationExpires(undefined);
     phraseIdRef.current = null;
-    resetCommit(); // Reset wagmi state
+    resetCommit();
     onOpenChange(false);
   };
 
-  // Check if user can cancel (not in middle of transaction)
   const canCancel = !isCommitting && !isCommitConfirming && !isRegistering && !isRegisterConfirming;
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={canCancel ? handleClose : undefined}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader className="relative">
-          <DialogTitle className="text-2xl">Register Phrase</DialogTitle>
-          {canCancel && step !== 'success' && (
-            <button
-              onClick={handleClose}
-              className="absolute right-0 top-0 p-1 rounded-full hover:bg-muted transition-colors"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4 text-muted-foreground" />
-            </button>
-          )}
-        </DialogHeader>
+    <AnimatePresence>
+      {open && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+            onClick={canCancel ? handleClose : undefined}
+          />
 
-        <div className="space-y-6 py-4">
-          <div className="p-4 rounded-lg bg-muted/50 border border-border">
-            <p className="text-lg font-medium mb-1">{phrase}</p>
-            <p className="text-sm text-muted-foreground">
-              Price: {formatEther(price)} ETH
-            </p>
-          </div>
+          {/* Modal */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+          >
+            <div className="glass-panel rounded-3xl w-full max-w-md p-6 pointer-events-auto">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <div className="text-[10px] font-mono text-blue-400 uppercase tracking-widest mb-1">
+                    {step === 'commit' && 'Step 1 of 3'}
+                    {step === 'waiting' && 'Step 2 of 3'}
+                    {step === 'register' && 'Step 3 of 3'}
+                    {step === 'success' && 'Complete'}
+                  </div>
+                  <h2 className="text-xl font-bold text-white">
+                    {step === 'commit' && 'Commit Phrase'}
+                    {step === 'waiting' && 'Waiting Period'}
+                    {step === 'register' && 'Complete Registration'}
+                    {step === 'success' && 'Registration Complete'}
+                  </h2>
+                </div>
+                {canCancel && step !== 'success' && (
+                  <button
+                    onClick={handleClose}
+                    className="p-2 rounded-full hover:bg-white/10 transition-colors"
+                    aria-label="Close"
+                  >
+                    <X className="w-5 h-5 text-gray-400" />
+                  </button>
+                )}
+              </div>
 
-          {step === 'commit' && (
-            <div className="space-y-4">
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
-                <Clock className="w-5 h-5 text-primary mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-medium mb-1">Step 1: Commit</p>
-                  <p className="text-sm text-muted-foreground">
-                    Submit your commitment to register this phrase. This prevents front-running.
-                  </p>
+              {/* Phrase Display */}
+              <div className="glass-panel rounded-2xl p-4 mb-6">
+                <div className="text-[10px] font-mono text-gray-500 uppercase tracking-widest mb-1">
+                  Phrase
+                </div>
+                <p className="text-lg font-bold text-white truncate">"{phrase}"</p>
+                <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/10">
+                  <span className="text-xs text-gray-400">Total Cost</span>
+                  <span className="text-sm font-bold text-white">{formatEther(price)} ETH</span>
                 </div>
               </div>
 
-              {/* Show transaction hash if submitted */}
-              {commitHash && (
-                <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                  <p className="text-xs text-blue-200 mb-1">Transaction submitted!</p>
-                  <a
-                    href={`https://sepolia.basescan.org/tx/${commitHash}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-blue-400 hover:underline font-mono break-all"
+              {/* Step Content */}
+              {step === 'commit' && (
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3 p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20">
+                    <Clock className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-gray-300">
+                      Submit your commitment to prevent front-running. This is the first of two transactions.
+                    </p>
+                  </div>
+
+                  {/* Transaction Status */}
+                  {commitHash && (
+                    <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Loader2 className="w-4 h-4 text-blue-400 animate-spin" />
+                        <span className="text-sm text-blue-300">Confirming on chain...</span>
+                      </div>
+                      <a
+                        href={`https://sepolia.basescan.org/tx/${commitHash}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 font-mono"
+                      >
+                        View on BaseScan <ExternalLink className="w-3 h-3" />
+                      </a>
+                      {confirmationTimeout && (
+                        <button
+                          onClick={handleManualProceed}
+                          className="mt-3 text-xs text-orange-400 hover:text-orange-300 underline"
+                        >
+                          Taking too long? Proceed anyway →
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Commit Button */}
+                  <button
+                    onClick={handleCommit}
+                    disabled={isCommitting || isCommitConfirming || !isConnected || !commitment || commitmentError}
+                    className="w-full py-4 bg-white text-black font-bold rounded-full hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                   >
-                    {commitHash.slice(0, 20)}...{commitHash.slice(-8)}
-                  </a>
-                  <p className="text-[10px] text-gray-400 mt-2">
-                    Waiting for blockchain confirmation...
-                  </p>
-                  {confirmationTimeout && (
+                    {commitHash && isCommitConfirming ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Confirming...
+                      </span>
+                    ) : isCommitting ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Approve in Wallet
+                      </span>
+                    ) : commitmentError ? (
+                      'Error - Close and Retry'
+                    ) : !commitment ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Preparing...
+                      </span>
+                    ) : (
+                      'Commit'
+                    )}
+                  </button>
+
+                  {canCancel && (
                     <button
-                      onClick={handleManualProceed}
-                      className="mt-2 text-xs text-orange-400 hover:text-orange-300 underline"
+                      onClick={handleClose}
+                      className="w-full py-3 text-gray-400 hover:text-white text-sm transition-colors"
                     >
-                      Taking too long? Proceed anyway →
+                      Cancel
                     </button>
                   )}
                 </div>
               )}
 
-              <Button
-                onClick={handleCommit}
-                disabled={isCommitting || isCommitConfirming || !isConnected || !commitment || commitmentError}
-                className="w-full"
-                size="lg"
-              >
-                {commitHash && isCommitConfirming ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Confirming on chain...
-                  </>
-                ) : isCommitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Approve in wallet...
-                  </>
-                ) : commitmentError ? (
-                  'Error - Close and try again'
-                ) : !commitment ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Preparing...
-                  </>
-                ) : (
-                  'Commit Transaction'
-                )}
-              </Button>
+              {step === 'waiting' && (
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3 p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20">
+                    <Clock className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-gray-300">
+                      Required 60-second waiting period for commit-reveal security.
+                    </p>
+                  </div>
 
-              {canCancel && (
-                <Button
-                  variant="ghost"
-                  onClick={handleClose}
-                  className="w-full"
-                  size="sm"
-                >
-                  Cancel
-                </Button>
-              )}
-            </div>
-          )}
+                  {/* Progress Bar */}
+                  <div className="space-y-2">
+                    <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                      <motion.div
+                        className="h-full bg-gradient-to-r from-blue-500 to-purple-500"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${waitProgress}%` }}
+                        transition={{ duration: 0.3 }}
+                      />
+                    </div>
+                    <p className="text-center text-sm text-gray-400 font-mono">
+                      {Math.ceil((100 - waitProgress) * 0.6)}s remaining
+                    </p>
+                  </div>
 
-          {step === 'waiting' && (
-            <div className="space-y-4">
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
-                <Clock className="w-5 h-5 text-primary mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-medium mb-1">Step 2: Wait 60 seconds</p>
-                  <p className="text-sm text-muted-foreground">
-                    Required waiting period for commit-reveal security.
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Progress value={waitProgress} className="h-2" />
-                <p className="text-center text-sm text-muted-foreground">
-                  {Math.ceil((100 - waitProgress) * 0.6)} seconds remaining
-                </p>
-              </div>
-
-              <Button
-                variant="ghost"
-                onClick={handleClose}
-                className="w-full"
-                size="sm"
-              >
-                Cancel (commitment will expire)
-              </Button>
-            </div>
-          )}
-
-          {step === 'register' && (
-            <div className="space-y-4">
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
-                <CheckCircle2 className="w-5 h-5 text-primary mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-medium mb-1">Step 3: Complete Registration</p>
-                  <p className="text-sm text-muted-foreground">
-                    Finalize your registration by confirming the transaction.
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-center">
-                <p className="text-sm text-yellow-200">
-                  You will pay <span className="font-bold">{formatEther(price)} ETH</span>
-                </p>
-              </div>
-
-              {/* Show register transaction hash if submitted */}
-              {registerHash && (
-                <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
-                  <p className="text-xs text-green-200 mb-1">Payment submitted!</p>
-                  <a
-                    href={`https://sepolia.basescan.org/tx/${registerHash}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-green-400 hover:underline font-mono break-all"
+                  <button
+                    onClick={handleClose}
+                    className="w-full py-3 text-gray-400 hover:text-white text-sm transition-colors"
                   >
-                    {registerHash.slice(0, 20)}...{registerHash.slice(-8)}
-                  </a>
-                  <p className="text-[10px] text-gray-400 mt-2">
-                    Waiting for blockchain confirmation...
-                  </p>
-                  {registerConfirmationTimeout && (
+                    Cancel (commitment will expire)
+                  </button>
+                </div>
+              )}
+
+              {step === 'register' && (
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3 p-4 rounded-2xl bg-green-500/10 border border-green-500/20">
+                    <CheckCircle2 className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-gray-300">
+                      Finalize your registration. This transaction will transfer ETH and register your phrase.
+                    </p>
+                  </div>
+
+                  {/* Payment Warning */}
+                  <div className="p-4 rounded-2xl bg-orange-500/10 border border-orange-500/20 text-center">
+                    <p className="text-sm text-orange-200">
+                      You will pay <span className="font-bold">{formatEther(price)} ETH</span>
+                    </p>
+                  </div>
+
+                  {/* Transaction Status */}
+                  {registerHash && (
+                    <div className="p-4 rounded-2xl bg-green-500/10 border border-green-500/20">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Loader2 className="w-4 h-4 text-green-400 animate-spin" />
+                        <span className="text-sm text-green-300">Confirming payment...</span>
+                      </div>
+                      <a
+                        href={`https://sepolia.basescan.org/tx/${registerHash}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 text-xs text-green-400 hover:text-green-300 font-mono"
+                      >
+                        View on BaseScan <ExternalLink className="w-3 h-3" />
+                      </a>
+                      {registerConfirmationTimeout && (
+                        <button
+                          onClick={handleManualComplete}
+                          className="mt-3 text-xs text-orange-400 hover:text-orange-300 underline"
+                        >
+                          Taking too long? Complete anyway →
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Register Button */}
+                  <button
+                    onClick={handleRegister}
+                    disabled={isRegistering || isRegisterConfirming}
+                    className="w-full py-4 bg-white text-black font-bold rounded-full hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                  >
+                    {registerHash && isRegisterConfirming ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Confirming Payment...
+                      </span>
+                    ) : isRegistering ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Approve in Wallet
+                      </span>
+                    ) : (
+                      `Pay ${formatEther(price)} ETH`
+                    )}
+                  </button>
+
+                  {canCancel && !registerHash && (
                     <button
-                      onClick={handleManualComplete}
-                      className="mt-2 text-xs text-orange-400 hover:text-orange-300 underline"
+                      onClick={handleClose}
+                      className="w-full py-3 text-gray-400 hover:text-white text-sm transition-colors"
                     >
-                      Taking too long? Complete anyway →
+                      Cancel
                     </button>
                   )}
                 </div>
               )}
 
-              <Button
-                onClick={handleRegister}
-                disabled={isRegistering || isRegisterConfirming}
-                className="w-full"
-                size="lg"
-              >
-                {registerHash && isRegisterConfirming ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Confirming payment...
-                  </>
-                ) : isRegistering ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Approve in wallet...
-                  </>
-                ) : (
-                  `Register & Pay ${formatEther(price)} ETH`
-                )}
-              </Button>
-
-              {canCancel && !registerHash && (
-                <Button
-                  variant="ghost"
-                  onClick={handleClose}
-                  className="w-full"
-                  size="sm"
-                >
-                  Cancel
-                </Button>
+              {step === 'success' && (
+                <div className="space-y-6 text-center">
+                  <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-10 h-10 text-green-400" />
+                  </div>
+                  <div>
+                    <p className="text-xl font-bold text-white mb-2">You own "{phrase}"</p>
+                    <p className="text-sm text-gray-400">
+                      Your phrase is now registered on the blockchain.
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleClose}
+                    className="w-full py-4 bg-white text-black font-bold rounded-full hover:scale-[1.02] transition-all"
+                  >
+                    Done
+                  </button>
+                </div>
               )}
             </div>
-          )}
-
-          {step === 'success' && (
-            <div className="space-y-4 text-center">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8 text-primary" />
-              </div>
-              <div>
-                <p className="font-medium text-lg mb-1">Registration Complete!</p>
-                <p className="text-sm text-muted-foreground">
-                  Your phrase is now registered on the blockchain.
-                </p>
-              </div>
-              <Button onClick={handleClose} className="w-full" size="lg">
-                Done
-              </Button>
-            </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }
