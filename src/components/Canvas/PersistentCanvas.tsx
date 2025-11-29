@@ -16,6 +16,10 @@ const PersistentCanvas = () => {
   const interactivePages = ['/', '/colorlab', '/smoke', '/foundry'];
   const isInteractive = interactivePages.includes(location.pathname);
 
+  // Pages with side panels need the sphere shifted left
+  const sidePanelPages = ['/colorlab', '/soulbound'];
+  const hasSidePanel = sidePanelPages.includes(location.pathname);
+
   // Auto-adjust rotation speed based on page type
   useEffect(() => {
     if (!isInteractive) {
@@ -53,8 +57,12 @@ const PersistentCanvas = () => {
 
   return (
     <div
-      className={`fixed inset-0 z-0 transition-opacity duration-1000 pointer-events-none`}
-      style={{ opacity: isInteractive ? particles.opacity : particles.opacity * 0.4 }}
+      className={`fixed inset-0 z-0 transition-all duration-1000 pointer-events-none`}
+      style={{
+        opacity: isInteractive ? particles.opacity : particles.opacity * 0.4,
+        // Shift sphere left on pages with side panels (roughly 20% of viewport)
+        transform: hasSidePanel ? 'translateX(-20%)' : 'translateX(0)',
+      }}
     >
       <ThreeCanvas
         text={particles.text}
