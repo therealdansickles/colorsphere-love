@@ -101,6 +101,7 @@ colorsphere-love/
 │   │   │   └── ThreeCanvas.tsx       # THREE.js particle visualization
 │   │   ├── Layout/
 │   │   │   └── GlobalLayout.tsx      # App shell with navigation
+│   │   ├── ProtectedRoute.tsx        # Route guard for authenticated pages
 │   │   └── Web3/
 │   │       ├── PrivyAuthButton.tsx   # Wallet connection button
 │   │       └── RegistrationModal.tsx # Phrase registration flow
@@ -367,6 +368,40 @@ Migrated from Supabase to blockchain-based data fetching for production readines
 - Blockchain events are the single source of truth
 
 **Note:** Supabase hooks (`useUserCiphers`, `useAllCiphers`) still exist for backward compatibility but are no longer used by main pages.
+
+### Route Guards & Mode Persistence (Nov 29, 2025)
+
+UX improvements for authentication flow and user preferences.
+
+**Route Guards:**
+- **ProtectedRoute Component** (`src/components/ProtectedRoute.tsx`)
+  - Wraps protected routes to check authentication
+  - `requireSoulbound` prop gates access to Soulbound token holders
+  - Redirects unauthenticated users to `/soulbound`
+  - Shows loading state while checking auth/ownership
+  - Stores intended destination in `sessionStorage` for post-auth redirect
+
+- **Protected Routes:**
+  - `/colorlab` - Phrase registration (requires Soulbound)
+  - `/my-phrases` - User's collection (requires Soulbound)
+  - `/foundry` - Cipher marketplace (requires Soulbound)
+
+- **Public Routes:**
+  - `/` - Landing page
+  - `/soulbound` - Soulbound minting
+  - `/explore` - Browse all phrases
+  - `/smoke` - Testing/debug page
+
+**Mode Persistence:**
+- Mode preference (sphere/token/mandala) saved to `localStorage`
+- Automatically restored on page load
+- Key: `colorsphere-mode`
+- Implemented in `ParticleContext.tsx`
+
+**Mode Switching Feedback:**
+- Toast notification on mode change (already implemented in ModeSwitcher.tsx)
+- Shows mode name and description
+- 1.5 second duration
 
 ### Phase 2.5: Mobile Optimization & CipherNFT Minting (Nov 26, 2025)
 
@@ -710,8 +745,9 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 ### High Priority - V3.3 UX Refinements
 - [x] **Menu overlay navigation** - Fixed with React Router Links ✅
 - [x] **MyPhrases card interactions** - Added click handlers and side panel ✅
+- [x] **Mode switching feedback** - ✅ Toast notification on mode change (ModeSwitcher.tsx)
+- [x] **Mode persistence** - ✅ Mode preference saved to localStorage (ParticleContext.tsx)
 - [ ] **GlobalLayout wallet connection** - Hidden PrivyAuthButton in Index needs proper integration in GlobalLayout
-- [ ] **Mode switching feedback** - Add visual feedback when mode changes (toast or subtle animation)
 - [ ] **Particle performance on mobile** - Test and optimize 8000-particle system for mobile devices
 - [ ] **Glass panel hierarchy** - Ensure proper z-index stacking for overlays, modals, and menus
 - [ ] **Responsive breakpoints** - Test all pages on mobile/tablet, adjust spacing and font sizes
@@ -721,8 +757,8 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 
 ### High Priority - Critical Bugs
 - [x] **🚨 FIX REGISTRATION FLOW** - ✅ FIXED (Nov 29) - Replaced wagmi hooks with direct viem implementation. See "Registration Flow Fix" section above.
+- [x] **Route guards** - ✅ ADDED (Nov 29) - ProtectedRoute component protects `/colorlab`, `/my-phrases`, `/foundry`
 - [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
-- [ ] Add route guards for authenticated pages (`/soulbound`, `/my-phrases`, `/colorlab`)
 - [ ] Price oracle uses placeholder ABI - should import actual compiled ABI
 - [ ] Fix RegistrationModal styling to match V3.3 glass aesthetic
 
@@ -732,7 +768,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [x] Create merkle-proof Supabase function ✅ `supabase/functions/merkle-proof/index.ts`
 - [ ] Add renewal flow for expiring phrases
 - [x] Implement CipherNFT minting UI ✅ Foundry page with cipher styles
-- [ ] Persist visual mode preference in localStorage and sync with GlobalLayout
+- [x] Persist visual mode preference in localStorage ✅ ParticleContext + ModeSwitcher
 - [ ] Add particle text animation when typing in MintLab search
 - [ ] Implement cipher detail modal/page from MyPhrases cards
 

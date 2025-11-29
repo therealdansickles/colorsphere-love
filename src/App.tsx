@@ -23,6 +23,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import Smoke from './pages/Smoke';
 import NotFound from './pages/NotFound';
 import AdminRoute from './components/AdminRoute';
+import ProtectedRoute from './components/ProtectedRoute';
 import GlobalLayout from './components/Layout/GlobalLayout';
 
 const queryClient = new QueryClient({
@@ -45,14 +46,29 @@ const App = () => (
                   <Routes>
                     {/* Main app routes wrapped in GlobalLayout */}
                     <Route element={<GlobalLayout />}>
+                      {/* Public routes */}
                       <Route path="/" element={<Index />} />
                       <Route path="/soulbound" element={<SoulboundMint />} />
-                      <Route path="/colorlab" element={<MintLab />} />
-                      <Route path="/my-phrases" element={<MyPhrases />} />
                       <Route path="/explore" element={<Explore />} />
-                      <Route path="/foundry" element={<Foundry />} />
                       <Route path="/smoke" element={<Smoke />} />
                       <Route path="*" element={<NotFound />} />
+
+                      {/* Protected routes - require Soulbound token */}
+                      <Route path="/colorlab" element={
+                        <ProtectedRoute requireSoulbound>
+                          <MintLab />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/my-phrases" element={
+                        <ProtectedRoute requireSoulbound>
+                          <MyPhrases />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/foundry" element={
+                        <ProtectedRoute requireSoulbound>
+                          <Foundry />
+                        </ProtectedRoute>
+                      } />
                     </Route>
 
                     {/* Admin routes without GlobalLayout */}

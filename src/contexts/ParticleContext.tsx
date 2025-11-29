@@ -1,6 +1,30 @@
-import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect, ReactNode } from 'react';
 import { VisualizationMode } from '@/components/ColorSphere/types';
 import { CipherStyleDefinition, getCipherStyle } from '@/lib/cipherStyles';
+
+// localStorage keys
+const STORAGE_KEY_MODE = 'colorsphere-mode';
+
+// Safe localStorage access (handles SSR and privacy mode)
+const getStoredMode = (): VisualizationMode | null => {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY_MODE);
+    if (stored && ['sphere', 'token', 'mandala'].includes(stored)) {
+      return stored as VisualizationMode;
+    }
+  } catch {
+    // localStorage not available (SSR or privacy mode)
+  }
+  return null;
+};
+
+const saveMode = (mode: VisualizationMode): void => {
+  try {
+    localStorage.setItem(STORAGE_KEY_MODE, mode);
+  } catch {
+    // localStorage not available
+  }
+};
 
 // Particle shape targets
 export type ParticleShape = 'dust' | 'sphere' | 'token' | 'mandala' | 'text';
@@ -60,10 +84,10 @@ interface ParticleContextType extends ParticleState {
 
 const ParticleContext = createContext<ParticleContextType | undefined>(undefined);
 
-// Default state
-const defaultState: ParticleState = {
+// Default state (mode loaded from localStorage if available)
+const getDefaultState = (): ParticleState => ({
   text: 'Colorsphere',
-  mode: 'sphere',
+  mode: getStoredMode() || 'sphere',
   rotationSpeed: 1.0,
   opacity: 1.0,
   decay: false,
@@ -74,22 +98,23 @@ const defaultState: ParticleState = {
   searching: false,
   cipherStyle: null,
   targetShape: 'dust',
-};
+});
 
 interface ParticleProviderProps {
   children: ReactNode;
 }
 
 export function ParticleProvider({ children }: ParticleProviderProps) {
-  const [state, setState] = useState<ParticleState>(defaultState);
+  const [state, setState] = useState<ParticleState>(getDefaultState);
 
   // Text setter
   const setText = useCallback((text: string) => {
     setState(prev => ({ ...prev, text }));
   }, []);
 
-  // Mode setter
+  // Mode setter (persists to localStorage)
   const setMode = useCallback((mode: VisualizationMode) => {
+    saveMode(mode);
     setState(prev => ({ ...prev, mode }));
   }, []);
 
@@ -158,9 +183,9 @@ export function ParticleProvider({ children }: ParticleProviderProps) {
     setState(prev => ({ ...prev, targetShape: shape }));
   }, []);
 
-  // Reset to defaults
+  // Reset to defaults (preserves stored mode preference)
   const reset = useCallback(() => {
-    setState(defaultState);
+    setState(getDefaultState());
   }, []);
 
   // Memoize context value to prevent unnecessary re-renders
