@@ -4,8 +4,6 @@ import ThreeCanvas from './ThreeCanvas';
 import { VisualizationMode, VisualizationSettings } from './types';
 import { useAnalytics } from '@/hooks/useAnalytics';
 
-console.log('[ColorSphere] component loaded');
-
 const ColorSphere = () => {
   // -- STATE --
   const [text, setText] = useState('Colorsphere');

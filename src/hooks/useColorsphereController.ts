@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { useWriteContract, useAccount, useSwitchChain, useChainId } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
@@ -15,8 +14,6 @@ export function useCommitToRegister() {
   const { writeContract, data: hash, isPending, error, reset } = useWriteContract();
 
   const commit = async (commitment: `0x${string}`) => {
-    console.log('[Commit] Starting commit with:', { commitment, address, chainId });
-
     if (!isConnected || !address) {
       toast({
         title: 'Wallet Required',
@@ -34,8 +31,7 @@ export function useCommitToRegister() {
           description: 'Please approve switching to Base Sepolia in your wallet',
         });
         await switchChainAsync({ chainId: baseSepolia.id });
-      } catch (err) {
-        console.error('[Commit] Network switch failed:', err);
+      } catch {
         toast({
           title: 'Wrong Network',
           description: 'Please switch to Base Sepolia network to continue',
@@ -49,7 +45,6 @@ export function useCommitToRegister() {
     reset();
 
     const controllerAddress = CONTRACT_ADDRESSES.baseSepolia.controller;
-    console.log('[Commit] Calling contract:', { controllerAddress, commitment });
 
     try {
       writeContract({
@@ -60,9 +55,7 @@ export function useCommitToRegister() {
         chain: baseSepolia,
         account: address,
       });
-      console.log('[Commit] writeContract called, waiting for wallet popup...');
     } catch (err) {
-      console.error('[Commit] writeContract error:', err);
       toast({
         title: 'Commit Failed',
         description: err instanceof Error ? err.message : 'Failed to commit registration',
@@ -70,22 +63,6 @@ export function useCommitToRegister() {
       });
     }
   };
-
-  // Track if we've logged this hash already to prevent duplicate logs
-  const loggedHashRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (hash && hash !== loggedHashRef.current) {
-      console.log('[Commit] Transaction hash:', hash);
-      loggedHashRef.current = hash;
-    }
-  }, [hash]);
-
-  useEffect(() => {
-    if (error) {
-      console.error('[Commit] Error state:', error);
-    }
-  }, [error]);
 
   return { commit, hash, isPending, error, reset };
 }
@@ -142,7 +119,6 @@ export function useRegisterPhrase() {
         account: address,
       });
     } catch (err) {
-      console.error('Register error:', err);
       toast({
         title: 'Registration Failed',
         description: err instanceof Error ? err.message : 'Failed to register phrase',
@@ -179,7 +155,7 @@ export function useRenewPhrase() {
           description: 'Please approve switching to Base Sepolia in your wallet',
         });
         await switchChainAsync({ chainId: baseSepolia.id });
-      } catch (err) {
+      } catch {
         toast({
           title: 'Wrong Network',
           description: 'Please switch to Base Sepolia network to continue',
@@ -200,7 +176,6 @@ export function useRenewPhrase() {
         account: address,
       });
     } catch (err) {
-      console.error('Renew error:', err);
       toast({
         title: 'Renewal Failed',
         description: err instanceof Error ? err.message : 'Failed to renew phrase',

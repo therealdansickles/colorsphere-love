@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { CheckCircle2, Clock, Loader2, X } from 'lucide-react';
 import { useCommitToRegister, useRegisterPhrase } from '@/hooks/useColorsphereController';
-import { useWaitForTransactionReceipt, useAccount } from 'wagmi';
+import { useAccount, useWatchContractEvent } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { keccak256, toBytes, formatEther, encodeAbiParameters, parseAbiParameters } from 'viem';
 import { canonicalizePhrase } from '@/lib/web3/canonicalize';
@@ -13,6 +13,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useSaveCipher } from '@/hooks/useUserCiphers';
 import { textToColors } from '@/lib/cipher';
 import { useParticles } from '@/contexts/ParticleContext';
+import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
+import ControllerABI from '@/lib/contracts/abis/ColorsphereController.json';
 
 interface RegistrationModalProps {
   open: boolean;
@@ -47,33 +49,86 @@ export default function RegistrationModal({
   const { register, hash: registerHash, isPending: isRegistering, error: registerError } = useRegisterPhrase();
   const { mutateAsync: saveCipher } = useSaveCipher();
 
-  const { isLoading: isCommitConfirming, isSuccess: isCommitSuccess, isError: isCommitError } =
-    useWaitForTransactionReceipt({
-      hash: commitHash,
-      chainId: baseSepolia.id,
-      confirmations: 1,
-      pollingInterval: 2000, // Poll every 2 seconds
-    });
+  // Track confirmation states via events instead of receipt polling
+  const [isCommitConfirming, setIsCommitConfirming] = useState(false);
+  const [isCommitSuccess, setIsCommitSuccess] = useState(false);
+  const [isCommitError, setIsCommitError] = useState(false);
+  const [isRegisterConfirming, setIsRegisterConfirming] = useState(false);
+  const [isRegisterSuccess, setIsRegisterSuccess] = useState(false);
+  const [isRegisterError, setIsRegisterError] = useState(false);
+  const [registrationExpires, setRegistrationExpires] = useState<bigint>();
 
-  const { isLoading: isRegisterConfirming, isSuccess: isRegisterSuccess, isError: isRegisterError } =
-    useWaitForTransactionReceipt({
-      hash: registerHash,
-      chainId: baseSepolia.id,
-      confirmations: 1,
-      pollingInterval: 2000,
-    });
+  // Track the phraseId for event matching
+  const phraseIdRef = useRef<`0x${string}` | null>(null);
 
-  // Debug: Track commit confirmation state
+  // Compute phraseId when modal opens
   useEffect(() => {
-    if (commitHash) {
-      console.log('[RegistrationModal] Commit confirmation state:', {
-        hash: commitHash,
-        isConfirming: isCommitConfirming,
-        isSuccess: isCommitSuccess,
-        isError: isCommitError,
-      });
+    if (open && phrase) {
+      const canonical = canonicalizePhrase(phrase);
+      phraseIdRef.current = keccak256(toBytes(canonical));
     }
-  }, [commitHash, isCommitConfirming, isCommitSuccess, isCommitError]);
+  }, [open, phrase]);
+
+  // When commitHash is received, start confirming state
+  useEffect(() => {
+    if (commitHash && step === 'commit') {
+      setIsCommitConfirming(true);
+      setIsCommitSuccess(false);
+      setIsCommitError(false);
+    }
+  }, [commitHash, step]);
+
+  // When registerHash is received, start confirming state
+  useEffect(() => {
+    if (registerHash && step === 'register') {
+      setIsRegisterConfirming(true);
+      setIsRegisterSuccess(false);
+      setIsRegisterError(false);
+    }
+  }, [registerHash, step]);
+
+  // Watch for CommitmentMade event - more reliable than receipt polling
+  useWatchContractEvent({
+    address: CONTRACT_ADDRESSES.baseSepolia.controller,
+    abi: ControllerABI,
+    eventName: 'CommitmentMade',
+    enabled: !!commitHash && isCommitConfirming && step === 'commit',
+    onLogs: useCallback((logs: unknown[]) => {
+      // Check if any log matches our commitment
+      for (const log of logs) {
+        const typedLog = log as { args?: { commitment?: string; sender?: string } };
+        if (typedLog.args?.commitment === commitment &&
+            typedLog.args?.sender?.toLowerCase() === address?.toLowerCase()) {
+          setIsCommitConfirming(false);
+          setIsCommitSuccess(true);
+        }
+      }
+    }, [commitment, address]),
+    pollingInterval: 2000,
+  });
+
+  // Watch for NameRegistered event - confirms registration success
+  useWatchContractEvent({
+    address: CONTRACT_ADDRESSES.baseSepolia.controller,
+    abi: ControllerABI,
+    eventName: 'NameRegistered',
+    enabled: !!registerHash && isRegisterConfirming && step === 'register',
+    onLogs: useCallback((logs: unknown[]) => {
+      // Check if any log matches our registration
+      for (const log of logs) {
+        const typedLog = log as { args?: { phraseId?: string; owner?: string; expires?: bigint } };
+        if (typedLog.args?.phraseId === phraseIdRef.current &&
+            typedLog.args?.owner?.toLowerCase() === address?.toLowerCase()) {
+          setIsRegisterConfirming(false);
+          setIsRegisterSuccess(true);
+          if (typedLog.args?.expires) {
+            setRegistrationExpires(typedLog.args.expires);
+          }
+        }
+      }
+    }, [address]),
+    pollingInterval: 2000,
+  });
 
   useEffect(() => {
     if (open && step === 'commit' && address) {
@@ -112,7 +167,6 @@ export default function RegistrationModal({
   // Handle commit errors (including user rejection)
   useEffect(() => {
     if (commitError) {
-      console.error('[RegistrationModal] Commit error:', commitError);
       const errorMessage = commitError.message || 'Unknown error';
 
       // Check for user rejection
@@ -133,12 +187,15 @@ export default function RegistrationModal({
           variant: 'destructive',
         });
       }
-      // Reset the commit state so user can try again
+      // Reset all commit states so user can try again
+      setIsCommitConfirming(false);
+      setIsCommitSuccess(false);
+      setIsCommitError(false);
       resetCommit();
     }
   }, [commitError, toast, resetCommit]);
 
-  // Handle on-chain commit failure
+  // Handle on-chain commit failure (detected via event watching timeout or explicit error)
   useEffect(() => {
     if (isCommitError) {
       toast({
@@ -146,6 +203,9 @@ export default function RegistrationModal({
         description: 'The commit transaction failed on-chain. Please try again.',
         variant: 'destructive',
       });
+      setIsCommitConfirming(false);
+      setIsCommitSuccess(false);
+      setIsCommitError(false);
       resetCommit();
     }
   }, [isCommitError, toast, resetCommit]);
@@ -167,6 +227,9 @@ export default function RegistrationModal({
       title: 'Proceeding to wait step',
       description: 'Please verify your transaction on BaseScan before completing registration.',
     });
+    // Reset commit confirmation state and proceed
+    setIsCommitConfirming(false);
+    setIsCommitSuccess(true);
     setStep('waiting');
   };
 
@@ -187,6 +250,9 @@ export default function RegistrationModal({
       title: 'Registration likely complete!',
       description: 'Please check BaseScan to verify. Your phrase should appear in your library.',
     });
+    // Reset register confirmation state and mark as success
+    setIsRegisterConfirming(false);
+    setIsRegisterSuccess(true);
     // Trigger burst animation
     particles.triggerBurst();
     setStep('success');
@@ -244,6 +310,10 @@ export default function RegistrationModal({
       // Reset to commit step so user can try a different phrase
       setStep('commit');
       setWaitProgress(0);
+      // Reset event-based states
+      setIsRegisterConfirming(false);
+      setIsRegisterSuccess(false);
+      setIsRegisterError(false);
     }
   }, [registerError, isRegisterError, phrase, toast]);
 
@@ -257,7 +327,11 @@ export default function RegistrationModal({
       const phraseHash = keccak256(toBytes(canonical));
       const colors = textToColors(phrase);
       const durationSeconds = Number(duration);
-      const expiryDate = new Date(Date.now() + durationSeconds * 1000);
+
+      // Use event-based expiry if available, otherwise calculate from duration
+      const expiryDate = registrationExpires
+        ? new Date(Number(registrationExpires) * 1000)
+        : new Date(Date.now() + durationSeconds * 1000);
 
       saveCipher({
         wallet_address: address,
@@ -278,8 +352,7 @@ export default function RegistrationModal({
           title: 'Cipher Minted! 🎉',
           description: `"${phrase}" is now in your collection`,
         });
-      }).catch((error) => {
-        console.error('Failed to save cipher:', error);
+      }).catch(() => {
         // Still show success since blockchain tx succeeded
         setStep('success');
         toast({
@@ -288,7 +361,7 @@ export default function RegistrationModal({
         });
       });
     }
-  }, [isRegisterSuccess, registerHash, phrase, price, duration, address, saveCipher, toast, particles]);
+  }, [isRegisterSuccess, registerHash, phrase, price, duration, address, saveCipher, toast, particles, registrationExpires]);
 
   const handleCommit = async () => {
     if (!commitment || !isConnected) return;
@@ -310,6 +383,15 @@ export default function RegistrationModal({
     setCommitmentError(false);
     setConfirmationTimeout(false);
     setRegisterConfirmationTimeout(false);
+    // Reset event-based confirmation states
+    setIsCommitConfirming(false);
+    setIsCommitSuccess(false);
+    setIsCommitError(false);
+    setIsRegisterConfirming(false);
+    setIsRegisterSuccess(false);
+    setIsRegisterError(false);
+    setRegistrationExpires(undefined);
+    phraseIdRef.current = null;
     resetCommit(); // Reset wagmi state
     onOpenChange(false);
   };

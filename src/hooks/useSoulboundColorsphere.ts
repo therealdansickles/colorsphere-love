@@ -63,8 +63,7 @@ export function useMintSoulbound() {
           description: 'Please approve switching to Base Sepolia in your wallet',
         });
         await switchChainAsync({ chainId: baseSepolia.id });
-      } catch (err) {
-        console.error('[Colorsphere] Chain switch error:', err);
+      } catch {
         toast({
           title: 'Wrong Network',
           description: 'Please switch to Base Sepolia network in your wallet to continue',
@@ -75,8 +74,6 @@ export function useMintSoulbound() {
     }
 
     try {
-      console.log('[Colorsphere] Starting mint with connector:', connector?.name);
-      console.log('[Colorsphere] Current chain:', chainId, 'Target chain:', baseSepolia.id);
       const txHash = await writeContractAsync({
         address: CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere,
         abi: SOULBOUND_ABI,
@@ -84,10 +81,8 @@ export function useMintSoulbound() {
         args: [],
         connector,
       });
-      console.log('[Colorsphere] Transaction submitted, hash:', txHash);
       setHash(txHash);
     } catch (err: any) {
-      console.error('[Colorsphere] Mint error:', err);
 
       // User rejected transaction
       if (err?.code === 4001 || err?.message?.includes('rejected')) {
@@ -149,11 +144,8 @@ export function useSoulboundMintFlow() {
 
   useEffect(() => {
     if (hash && !mintSuccess && !receiptSuccess && !isTimedOut) {
-      console.log('[Colorsphere] Starting balance polling, hash:', hash);
-
       // Set a 60-second timeout
       timeoutRef.current = setTimeout(() => {
-        console.log('[Colorsphere] Polling timed out after 60 seconds');
         setIsTimedOut(true);
         if (pollingRef.current) {
           clearInterval(pollingRef.current);
@@ -169,15 +161,11 @@ export function useSoulboundMintFlow() {
       // Start polling for balance changes using refetch
       pollingRef.current = setInterval(async () => {
         try {
-          console.log('[Colorsphere] Polling for balance change...');
           const result = await refetch();
           const balance = result.data;
 
-          console.log('[Colorsphere] Poll result - balance:', balance?.toString(), 'hasSoulbound:', hasSoulbound);
-
           // If balance > 0, mint succeeded
           if (balance && (balance as bigint) > 0n) {
-            console.log('[Colorsphere] Balance detected! Setting success.');
             setMintSuccess(true);
             if (pollingRef.current) {
               clearInterval(pollingRef.current);
@@ -188,8 +176,8 @@ export function useSoulboundMintFlow() {
               timeoutRef.current = null;
             }
           }
-        } catch (err) {
-          console.error('[Colorsphere] Polling error:', err);
+        } catch {
+          // Ignore polling errors - will retry
         }
       }, 2000); // Poll every 2 seconds
 
@@ -204,12 +192,11 @@ export function useSoulboundMintFlow() {
         }
       };
     }
-  }, [hash, mintSuccess, receiptSuccess, isTimedOut, refetch, hasSoulbound, toast]);
+  }, [hash, mintSuccess, receiptSuccess, isTimedOut, refetch, toast]);
 
   // Also watch hasSoulbound directly - if it becomes true, we succeeded
   useEffect(() => {
     if (hash && hasSoulbound && !mintSuccess) {
-      console.log('[Colorsphere] hasSoulbound changed to true! Setting success.');
       setMintSuccess(true);
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
