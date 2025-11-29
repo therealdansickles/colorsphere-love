@@ -125,7 +125,8 @@ colorsphere-love/
 │   │   ├── web3/
 │   │   │   ├── canonicalize.ts       # Phrase normalization
 │   │   │   ├── privy-config.ts       # Privy wallet configuration
-│   │   │   └── wagmi-config.ts       # wagmi chain configuration
+│   │   │   ├── wagmi-config.ts       # wagmi chain configuration
+│   │   │   └── waitForTransaction.ts # Viem-based tx confirmation utilities
 │   │   ├── cipherStyles.ts           # Visual cipher style definitions
 │   │   └── legacyCipher.ts           # Original 2021 character-to-color mapping
 │   │
@@ -236,11 +237,42 @@ Comprehensive security improvements and resolution of all outstanding TODO items
 
 ---
 
-### 🚨 CRITICAL: Registration Flow Issues (Nov 27, 2025)
+### 🚨 Registration Flow Fix (Nov 29, 2025)
 
-**Status:** UNRESOLVED - Transaction receipt detection unreliable on Base Sepolia
+**Status:** FIXED - Replaced unreliable wagmi hooks with direct viem implementation
 
-The phrase registration flow (commit → wait → reveal) has persistent issues with transaction receipt detection. Despite multiple fix attempts, the modal gets stuck at "Committing..." or "Registering..." even when transactions complete successfully in the wallet.
+**Previous Issue:**
+The phrase registration flow (commit → wait → reveal) had persistent issues with transaction receipt detection. The modal got stuck at "Committing..." or "Registering..." even when transactions completed successfully.
+
+**Root Cause:**
+- `useWatchContractEvent` from wagmi v2 has a race condition - events may fire before the watcher is enabled
+- HTTP polling with 2-second intervals missed fast confirmations
+- No historical event query to catch missed events
+
+**Solution Implemented:**
+Created `src/lib/web3/waitForTransaction.ts` - a reliable transaction confirmation utility using viem directly:
+
+1. **`waitForReceipt()`** - Polls for transaction receipt with configurable retries and timeout
+2. **`waitForCommitConfirmation()`** - Waits for commit tx and extracts `CommitmentMade` event from receipt logs
+3. **`waitForRegisterConfirmation()`** - Waits for register tx and extracts `NameRegistered` event from receipt logs
+
+**Key Changes:**
+- Replaced `useWatchContractEvent` with direct viem calls via `usePublicClient`
+- Parse transaction receipt logs to verify events (more reliable than polling)
+- Added proper error handling and timeouts
+- Kept manual "Proceed anyway" / "Complete anyway" buttons as fallback
+
+**Files Modified:**
+- `src/lib/web3/waitForTransaction.ts` - NEW: Viem-based transaction confirmation utilities
+- `src/components/Web3/RegistrationModal.tsx` - Uses new utility functions
+
+---
+
+### Previous: Registration Flow Issues (Nov 27, 2025)
+
+**Historical context - now resolved:**
+
+The original issue was with transaction receipt detection on Base Sepolia. Previous fix attempts:
 
 **Symptoms:**
 1. User clicks "Lease" → Commit transaction sent
@@ -688,7 +720,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [ ] **Ambient vs Interactive transition** - Smooth fade animation when changing routes
 
 ### High Priority - Critical Bugs
-- [ ] **🚨 FIX REGISTRATION FLOW** - `useWaitForTransactionReceipt` not detecting confirmations on Base Sepolia. See "CRITICAL: Registration Flow Issues" section above. Current workaround: 30-second timeout buttons.
+- [x] **🚨 FIX REGISTRATION FLOW** - ✅ FIXED (Nov 29) - Replaced wagmi hooks with direct viem implementation. See "Registration Flow Fix" section above.
 - [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
 - [ ] Add route guards for authenticated pages (`/soulbound`, `/my-phrases`, `/colorlab`)
 - [ ] Price oracle uses placeholder ABI - should import actual compiled ABI
