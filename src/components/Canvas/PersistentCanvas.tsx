@@ -76,6 +76,8 @@ const PersistentCanvas = () => {
         flicker={particles.flicker}
         burst={particles.burst}
         searching={particles.searching}
+        // Cipher styling
+        cipherStyle={particles.cipherStyle}
       />
     </div>
   );

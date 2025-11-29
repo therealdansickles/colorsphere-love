@@ -1,9 +1,10 @@
 import { useWriteContract, useReadContract, useAccount } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { useToast } from '@/hooks/use-toast';
+import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 
-// L1IdentityVerifier contract address (update after deployment)
-const L1_IDENTITY_VERIFIER_ADDRESS = '0x0000000000000000000000000000000000000000' as `0x${string}`;
+// L1IdentityVerifier contract address (from addresses.ts)
+const L1_IDENTITY_VERIFIER_ADDRESS = CONTRACT_ADDRESSES.baseSepolia.l1IdentityVerifier;
 
 // ABI for L1IdentityVerifier
 const L1_IDENTITY_VERIFIER_ABI = [
@@ -193,9 +194,10 @@ export function useMerkleRootInfo() {
 
 /**
  * Fetch merkle proof for an address from the API
+ * Returns the proof array for L1 identity verification
  */
 export async function fetchMerkleProof(address: `0x${string}`): Promise<`0x${string}`[]> {
-  // TODO: Replace with actual API endpoint that serves proofs
+  // Use the merkle-proof Edge Function to get the proof
   const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://delyvpewxnxfhkystmfi.supabase.co';
 
   const response = await fetch(`${SUPABASE_URL}/functions/v1/merkle-proof`, {

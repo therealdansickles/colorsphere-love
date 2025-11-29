@@ -1,11 +1,69 @@
-import { useReadContract, useWriteContract, useAccount, useWaitForTransactionReceipt, useSwitchChain, useChainId } from 'wagmi';
+import { useReadContract, useWriteContract, useAccount, useWaitForTransactionReceipt, useSwitchChain, useChainId, usePublicClient } from 'wagmi';
 import { baseSepolia } from 'wagmi/chains';
 import { CONTRACT_ADDRESSES } from '@/lib/contracts/addresses';
 import { useToast } from '@/hooks/use-toast';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import SoulboundABI from '@/lib/contracts/abis/SoulboundColorsphere.json';
+import { parseAbiItem } from 'viem';
 
 const SOULBOUND_ABI = SoulboundABI as const;
+
+// Transfer event signature for ERC721
+const TRANSFER_EVENT = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)');
+
+/**
+ * Hook to get the mint date for a user's Soulbound Colorsphere
+ * Queries Transfer events where from=0x0 (mint) and to=user
+ */
+export function useSoulboundMintDate() {
+  const { address } = useAccount();
+  const publicClient = usePublicClient({ chainId: baseSepolia.id });
+  const [mintDate, setMintDate] = useState<Date | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const isContractDeployed = CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere !== '0x0000000000000000000000000000000000000000';
+
+  useEffect(() => {
+    async function fetchMintDate() {
+      if (!address || !publicClient || !isContractDeployed) {
+        setMintDate(null);
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        // Query Transfer events from zero address (mints) to this user
+        const logs = await publicClient.getLogs({
+          address: CONTRACT_ADDRESSES.baseSepolia.soulboundColorsphere,
+          event: TRANSFER_EVENT,
+          args: {
+            from: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+            to: address,
+          },
+          fromBlock: 'earliest',
+          toBlock: 'latest',
+        });
+
+        if (logs.length > 0) {
+          // Get the first mint event (should only be one for Soulbound)
+          const mintLog = logs[0];
+          const block = await publicClient.getBlock({ blockNumber: mintLog.blockNumber });
+          setMintDate(new Date(Number(block.timestamp) * 1000));
+        } else {
+          setMintDate(null);
+        }
+      } catch (error) {
+        console.error('Error fetching mint date:', error);
+        setMintDate(null);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchMintDate();
+  }, [address, publicClient, isContractDeployed]);
+
+  return { mintDate, isLoading };
+}
 
 /**
  * Hook to check if user owns a Soulbound Colorsphere

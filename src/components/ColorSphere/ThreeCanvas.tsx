@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { getColorForChar } from '@/lib/legacyCipher';
 import { VisualizationMode, VisualizationSettings } from './types';
 import { getOptimalParticleCount, getOptimalPixelRatio, isMobile, getPerformanceTier } from '@/lib/utils/device';
+import { CipherStyleDefinition, getCipherColor } from '@/lib/cipherStyles';
 
 interface ThreeCanvasProps {
   text: string;
@@ -17,6 +18,8 @@ interface ThreeCanvasProps {
   flicker?: boolean; // Opacity oscillation (expiry < 1 day)
   burst?: boolean;   // Explosion effect on success
   searching?: boolean; // Subtle shimmer while loading/searching
+  // Cipher styling (null = use legacy character-based coloring)
+  cipherStyle?: CipherStyleDefinition | null;
 }
 
 // V3.3 CONFIGURATION - Dynamic based on device
@@ -38,7 +41,7 @@ const getConfig = () => {
   };
 };
 
-const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker = false, burst = false, searching = false }: ThreeCanvasProps) => {
+const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker = false, burst = false, searching = false, cipherStyle = null }: ThreeCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -328,22 +331,31 @@ const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker 
   }, []); // Run once on mount
 
 
-  // 2. HANDLE UPDATES (Text, Mode, Settings)
+  // 2. HANDLE UPDATES (Text, Mode, Settings, CipherStyle)
   useEffect(() => {
     if (!particleSystemRef.current || !targetsRef.current) return;
 
     const cleanText = text || "Colorsphere";
     const len = cleanText.length;
 
-    // Pre-calculate colors for the string
-    const stringColors = cleanText.split('').map(char => getColorForChar(char));
+    // Pre-calculate colors for the string (legacy cipher)
+    const legacyColors = cleanText.split('').map(char => getColorForChar(char));
 
     const colorAttr = particleSystemRef.current.geometry.attributes.color;
     const targets = targetsRef.current;
 
     for (let i = 0; i < CONFIG.particleCount; i++) {
       const charIndex = i % len;
-      const color = stringColors[charIndex];
+
+      // Determine color based on cipher style or legacy
+      let color: THREE.Color;
+      if (cipherStyle && cipherStyle.colors && cipherStyle.colors.length > 0) {
+        // Use cipher style colors
+        color = getCipherColor(cipherStyle, charIndex, len, i, CONFIG.particleCount);
+      } else {
+        // Use legacy character-based coloring
+        color = legacyColors[charIndex];
+      }
 
       // Update Color
       colorAttr.setXYZ(i, color.r, color.g, color.b);
@@ -389,7 +401,7 @@ const ThreeCanvas = ({ text, mode, settings, decay = 0, glitch = false, flicker 
 
     particleSystemRef.current.geometry.attributes.color.needsUpdate = true;
 
-  }, [text, mode]); // Re-run when text or mode changes
+  }, [text, mode, cipherStyle]); // Re-run when text, mode, or cipher style changes
 
 
   // 3. HANDLE SETTINGS (Inspection Mode Check)

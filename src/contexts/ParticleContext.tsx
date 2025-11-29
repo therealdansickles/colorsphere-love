@@ -1,17 +1,15 @@
 import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
 import { VisualizationMode } from '@/components/ColorSphere/types';
+import { CipherStyleDefinition, getCipherStyle } from '@/lib/cipherStyles';
 
 // Particle shape targets
 export type ParticleShape = 'dust' | 'sphere' | 'token' | 'mandala' | 'text';
 
-// Cipher style data structure
-export interface CipherStyle {
-  id: number;
-  name: string;
-  shader?: string;
-  geometry?: string;
-  colors?: string[];
-}
+// Re-export CipherStyleDefinition for convenience
+export type { CipherStyleDefinition };
+
+// Cipher style data structure (alias for CipherStyleDefinition)
+export type CipherStyle = CipherStyleDefinition | null;
 
 // Global particle state
 interface ParticleState {
@@ -29,8 +27,8 @@ interface ParticleState {
   burst: boolean; // Explosion effect on success
   searching: boolean; // Subtle shimmer while loading/searching
 
-  // Cipher styling
-  cipherStyle: CipherStyle | null;
+  // Cipher styling (null = use legacy cipher)
+  cipherStyle: CipherStyleDefinition | null;
 
   // Target shape for morphing
   targetShape: ParticleShape;
@@ -50,8 +48,8 @@ interface ParticleContextType extends ParticleState {
   triggerBurst: () => void; // Explosion effect on success
   setSearching: (searching: boolean) => void; // Loading/searching indicator
 
-  // Cipher styling
-  applyCipherStyle: (style: CipherStyle | null) => void;
+  // Cipher styling (accepts full definition or just { id, name } for lookup)
+  applyCipherStyle: (style: CipherStyleDefinition | { id: number; name?: string } | null) => void;
 
   // Shape morphing
   morphTo: (shape: ParticleShape) => void;
@@ -138,9 +136,21 @@ export function ParticleProvider({ children }: ParticleProviderProps) {
     setState(prev => ({ ...prev, searching }));
   }, []);
 
-  // Apply cipher style
-  const applyCipherStyle = useCallback((style: CipherStyle | null) => {
-    setState(prev => ({ ...prev, cipherStyle: style }));
+  // Apply cipher style (accepts full definition or ID for lookup)
+  const applyCipherStyle = useCallback((style: CipherStyleDefinition | { id: number; name?: string } | null) => {
+    if (style === null) {
+      setState(prev => ({ ...prev, cipherStyle: null }));
+      return;
+    }
+
+    // If it's a full CipherStyleDefinition (has colors array), use it directly
+    if ('colors' in style && 'colorMode' in style) {
+      setState(prev => ({ ...prev, cipherStyle: style as CipherStyleDefinition }));
+    } else {
+      // It's just { id, name }, look up the full definition
+      const fullStyle = getCipherStyle(style.id);
+      setState(prev => ({ ...prev, cipherStyle: fullStyle }));
+    }
   }, []);
 
   // Morph to shape

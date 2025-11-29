@@ -4,7 +4,7 @@ import { useAccount } from 'wagmi';
 import { motion } from 'framer-motion';
 import { Loader2, Lock, Plus } from 'lucide-react';
 import { useUserPhrasesOnChain, type OwnedPhrase } from '@/hooks/useUserPhrasesOnChain';
-import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
+import { useHasSoulbound, useSoulboundMintDate } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import ThreeCanvas from '@/components/ColorSphere/ThreeCanvas';
@@ -90,6 +90,7 @@ export default function MyPhrases() {
   // Use blockchain data instead of Supabase
   const { data: phrases, isLoading: isLoadingPhrases } = useUserPhrasesOnChain();
   const { hasSoulbound, isLoading: isLoadingSoulbound } = useHasSoulbound();
+  const { mintDate: soulboundMintDate } = useSoulboundMintDate();
 
   const isLoading = isLoadingPhrases || isLoadingSoulbound;
 
@@ -369,7 +370,7 @@ export default function MyPhrases() {
           cipher={{
             id: 'soulbound',
             phrase: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : 'Identity',
-            minted_at: new Date().toISOString(), // TODO: Get actual mint date from contract
+            minted_at: soulboundMintDate?.toISOString() || new Date().toISOString(),
             owner: address,
           }}
           actions={

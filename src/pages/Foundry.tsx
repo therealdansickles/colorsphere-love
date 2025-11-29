@@ -7,6 +7,8 @@ import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
 import { useParticles } from '@/contexts/ParticleContext';
 import { useAllCiphers, useCipherData } from '@/hooks/useCipherRegistry';
+import { useCipherStyle } from '@/hooks/useCipherStyles';
+import { getCipherStyle } from '@/lib/cipherStyles';
 import CipherStyleOrb from '@/components/Cipher/CipherStyleOrb';
 import CipherDetailPanel from '@/components/Cipher/CipherDetailPanel';
 import CipherMintPanel from '@/components/Cipher/CipherMintPanel';
@@ -78,12 +80,9 @@ export default function Foundry() {
   const handleTryOn = (cipherId: number) => {
     setActiveCipherId(cipherId);
 
-    // Apply cipher style to particles
-    // TODO: Load actual cipher data and apply shader/geometry
-    particles.applyCipherStyle({
-      id: cipherId,
-      name: `Cipher #${cipherId}`,
-    });
+    // Load and apply the full cipher style definition
+    const styleDefinition = getCipherStyle(cipherId);
+    particles.applyCipherStyle(styleDefinition);
   };
 
   // Handle minting the selected cipher

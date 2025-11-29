@@ -2,7 +2,7 @@ import { baseSepolia, mainnet, base } from 'viem/chains';
 import type { PrivyClientConfig } from '@privy-io/react-auth';
 
 export const privyConfig = {
-  appId: 'cmi122xjy02g3k00cs85flcr9',
+  appId: import.meta.env.VITE_PRIVY_APP_ID || '',
   config: {
     loginMethods: ['email', 'wallet'],
     appearance: {

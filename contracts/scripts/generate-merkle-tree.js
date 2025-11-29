@@ -150,13 +150,73 @@ async function generateProof(address, treeDataPath) {
   };
 }
 
+// Upload merkle tree data to Supabase
+async function uploadToSupabase(treeData) {
+  const SUPABASE_URL = process.env.SUPABASE_URL;
+  const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
+    console.log("\n⚠️  Supabase credentials not found. Skipping upload.");
+    console.log("   Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to enable automatic upload.");
+    return false;
+  }
+
+  try {
+    const { createClient } = require("@supabase/supabase-js");
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+
+    // Deactivate any existing active trees
+    await supabase
+      .from("merkle_trees")
+      .update({ active: false })
+      .eq("active", true);
+
+    // Insert new tree
+    const { data, error } = await supabase
+      .from("merkle_trees")
+      .insert({
+        root: treeData.root,
+        snapshot_block: treeData.snapshotBlock,
+        holder_count: treeData.holderCount,
+        holders: treeData.holders,
+        active: true,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Supabase upload error:", error);
+      return false;
+    }
+
+    console.log("\n✅ Merkle tree uploaded to Supabase");
+    console.log(`   ID: ${data.id}`);
+    return true;
+
+  } catch (err) {
+    console.error("Failed to upload to Supabase:", err.message);
+    return false;
+  }
+}
+
 // Export for use in other scripts
-module.exports = { main, generateProof };
+module.exports = { main, generateProof, uploadToSupabase };
 
 // Run if called directly
 if (require.main === module) {
   main()
-    .then(() => process.exit(0))
+    .then(async (result) => {
+      if (result && result.holders && result.holders.length > 0) {
+        // Try to upload to Supabase
+        await uploadToSupabase({
+          root: result.root,
+          snapshotBlock: result.snapshotBlock,
+          holderCount: result.holders.length,
+          holders: result.holders,
+        });
+      }
+      process.exit(0);
+    })
     .catch((error) => {
       console.error(error);
       process.exit(1);

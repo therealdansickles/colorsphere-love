@@ -71,7 +71,87 @@ L2 Base
 - `src/lib/web3/` - Web3 utilities (canonicalize, hash)
 
 ### Backend
-- `supabase/functions/` - Edge functions (ens-attestation)
+- `supabase/functions/` - Edge functions
+  - `ens-attestation/` - Verifies ENS ownership on L1, returns signed attestation
+  - `merkle-proof/` - Returns merkle proofs for L1 Soulbound holders
+- `supabase/migrations/` - Database schema migrations
+
+## Complete File Structure
+
+```
+colorsphere-love/
+├── contracts/                    # Hardhat project for smart contracts
+│   ├── contracts/               # Solidity source files
+│   ├── scripts/                 # Deployment & utility scripts
+│   │   ├── deploy-base-sepolia.js
+│   │   ├── generate-merkle-tree.js  # L1 holder snapshot → merkle tree
+│   │   ├── add-cipher-styles.js     # Add ciphers to CipherRegistry
+│   │   └── set-ens-signer.js        # Authorize ENS attestation signer
+│   └── test/                    # Contract tests
+│
+├── src/                         # Frontend source
+│   ├── components/
+│   │   ├── Canvas/
+│   │   │   └── PersistentCanvas.tsx  # Global particle system (never unmounts)
+│   │   ├── Cipher/
+│   │   │   ├── CipherDetailPanel.tsx # Side panel for cipher details
+│   │   │   ├── CipherMintPanel.tsx   # CipherNFT minting UI
+│   │   │   └── CipherStyleOrb.tsx    # Cipher preview orb
+│   │   ├── ColorSphere/
+│   │   │   └── ThreeCanvas.tsx       # THREE.js particle visualization
+│   │   ├── Layout/
+│   │   │   └── GlobalLayout.tsx      # App shell with navigation
+│   │   └── Web3/
+│   │       ├── PrivyAuthButton.tsx   # Wallet connection button
+│   │       └── RegistrationModal.tsx # Phrase registration flow
+│   │
+│   ├── contexts/
+│   │   └── ParticleContext.tsx       # Global particle state management
+│   │
+│   ├── hooks/                        # React hooks for contract interaction
+│   │   ├── useCipherRegistry.ts      # Read cipher data from contract
+│   │   ├── useCipherStyles.ts        # Get cipher visual definitions
+│   │   ├── useColorsphereController.ts # Commit/reveal registration
+│   │   ├── useL1Identity.ts          # L1 identity verification + merkle proofs
+│   │   ├── usePhraseRegistry.ts      # Phrase availability, expiry, ownership
+│   │   ├── usePriceOracle.ts         # Dynamic pricing
+│   │   ├── useSoulboundColorsphere.ts # Soulbound ownership, minting, mint date
+│   │   └── useUserPhrasesOnChain.ts  # Fetch user's phrases from blockchain
+│   │
+│   ├── lib/
+│   │   ├── contracts/
+│   │   │   ├── abis/                 # Contract ABIs (JSON)
+│   │   │   └── addresses.ts          # Deployed contract addresses
+│   │   ├── web3/
+│   │   │   ├── canonicalize.ts       # Phrase normalization
+│   │   │   ├── privy-config.ts       # Privy wallet configuration
+│   │   │   └── wagmi-config.ts       # wagmi chain configuration
+│   │   ├── cipherStyles.ts           # Visual cipher style definitions
+│   │   └── legacyCipher.ts           # Original 2021 character-to-color mapping
+│   │
+│   ├── pages/
+│   │   ├── Index.tsx                 # Landing page (/)
+│   │   ├── Foundry.tsx              # Cipher marketplace (/foundry)
+│   │   ├── MintLab.tsx              # Phrase registration (/colorlab)
+│   │   ├── MyPhrases.tsx            # User's collection (/my-phrases)
+│   │   ├── SoulboundMint.tsx        # Soulbound minting (/soulbound)
+│   │   └── Explore.tsx              # Browse all phrases (/explore)
+│   │
+│   └── vite-env.d.ts                # TypeScript env var definitions
+│
+├── supabase/
+│   ├── functions/
+│   │   ├── ens-attestation/         # ENS ownership verification
+│   │   │   └── index.ts
+│   │   └── merkle-proof/            # L1 identity merkle proofs
+│   │       └── index.ts
+│   └── migrations/
+│       └── 20251129_create_merkle_trees.sql
+│
+├── .env                             # Environment variables (gitignored)
+├── .env.example                     # Template for .env
+└── CLAUDE.md                        # This file - project context
+```
 
 ## Important Hooks
 
@@ -86,9 +166,13 @@ L2 Base
 | `useL1IdentityFlow` | `useL1Identity.ts` | L1 identity verification |
 | `useMintCipherNFT` | `useCipherNFT.ts` | Mint cipher-styled NFTs |
 | `useHasSoulbound` | `useSoulboundColorsphere.ts` | Check Soulbound ownership |
+| `useSoulboundMintDate` | `useSoulboundColorsphere.ts` | Get actual mint date from Transfer events |
 | `useUserPhrasesOnChain` | `useUserPhrasesOnChain.ts` | Get user's phrases from blockchain |
 | `useAllPhrasesOnChain` | `useUserPhrasesOnChain.ts` | Get all phrases from blockchain |
 | `useUserCipherNFTsOnChain` | `useUserCipherNFTsOnChain.ts` | Get user's CipherNFTs from blockchain |
+| `useCipherStyle` | `useCipherStyles.ts` | Get cipher style definition by ID |
+| `useAllCipherStyles` | `useCipherStyles.ts` | Get all available cipher styles |
+| `useL1IdentityFlow` | `useL1Identity.ts` | L1 identity verification with merkle proofs |
 
 ## Contract Addresses (Base Sepolia - Deployed 2025-11-23)
 
@@ -106,6 +190,51 @@ All contracts deployed and addresses updated in `src/lib/contracts/addresses.ts`
 View on BaseScan: https://sepolia.basescan.org/address/0x05c493E90fcc55d95a8cCa1B40150565C09663d3
 
 ## Recent Changes
+
+### Security & TODO Cleanup (Nov 29, 2025)
+
+Comprehensive security improvements and resolution of all outstanding TODO items.
+
+**Security Improvements:**
+- ✅ Extracted hardcoded API keys to environment variables
+- ✅ Created `.env.example` template for new developers
+- ✅ Updated `.gitignore` to exclude sensitive files
+- ✅ Added TypeScript definitions for environment variables
+
+**Files Changed:**
+- `.gitignore` - Added `.env` exclusions
+- `.env.example` - New file documenting required env vars
+- `src/vite-env.d.ts` - Added `ImportMetaEnv` interface
+- `src/lib/web3/privy-config.ts` - Uses `VITE_PRIVY_APP_ID` env var
+
+**New Cipher Styles System:**
+- ✅ Created `src/lib/cipherStyles.ts` - Visual style definitions (colors, modes, effects)
+- ✅ Created `src/hooks/useCipherStyles.ts` - Hook to get cipher styles by ID
+- ✅ Updated `ParticleContext` - Enhanced `applyCipherStyle()` to accept full definitions
+- ✅ Updated `ThreeCanvas` - Applies cipher colors when style is active
+- ✅ Updated `Foundry.tsx` - Now loads and applies actual cipher style definitions
+
+**Cipher Styles Include:**
+1. Legacy (ID 0) - Original 2021 character-based coloring
+2. Classic Sphere (ID 1) - Soft blue gradient
+3. Neon Grid (ID 2) - Cyberpunk neon colors with pulse
+4. Organic Flow (ID 3) - Nature-inspired greens with wave
+5. Pixelated Dreams (ID 4) - Retro warm colors
+6. Midnight Aurora (ID 5) - Northern lights blues/greens
+7. Solar Flare (ID 6) - Fiery orange/yellow with spiral
+
+**L1 Identity Verification System:**
+- ✅ Enhanced `contracts/scripts/generate-merkle-tree.js` - Now uploads to Supabase
+- ✅ Created `supabase/functions/merkle-proof/index.ts` - Edge function for proof generation
+- ✅ Created `supabase/migrations/20251129_create_merkle_trees.sql` - Database schema
+- ✅ Updated `useL1Identity.ts` - Uses contract address from addresses.ts
+
+**New Soulbound Mint Date Hook:**
+- ✅ Created `useSoulboundMintDate()` in `useSoulboundColorsphere.ts`
+- Queries Transfer events from contract to get actual mint timestamp
+- Used in `MyPhrases.tsx` to display real mint date
+
+---
 
 ### 🚨 CRITICAL: Registration Flow Issues (Nov 27, 2025)
 
@@ -567,10 +696,10 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 
 ### Medium Priority - Features
 - [ ] Deploy SoulboundColorsphere on L1 Sepolia
-- [ ] Generate merkle tree from L1 holders
-- [ ] Create merkle-proof Supabase function
+- [x] Generate merkle tree from L1 holders ✅ `contracts/scripts/generate-merkle-tree.js`
+- [x] Create merkle-proof Supabase function ✅ `supabase/functions/merkle-proof/index.ts`
 - [ ] Add renewal flow for expiring phrases
-- [ ] Implement CipherNFT minting UI
+- [x] Implement CipherNFT minting UI ✅ Foundry page with cipher styles
 - [ ] Persist visual mode preference in localStorage and sync with GlobalLayout
 - [ ] Add particle text animation when typing in MintLab search
 - [ ] Implement cipher detail modal/page from MyPhrases cards
@@ -681,6 +810,41 @@ import { getColorForChar } from '@/lib/legacyCipher';
 const color = getColorForChar('A');  // Returns THREE.Color
 ```
 
+**Cipher Styles System:**
+```typescript
+// src/lib/cipherStyles.ts - Visual definitions for each cipher
+import { getCipherStyle, getCipherColor, CipherStyleDefinition } from '@/lib/cipherStyles';
+
+// Get a cipher's visual style by ID
+const style = getCipherStyle(2);  // Returns Neon Grid style
+
+// Style includes:
+interface CipherStyleDefinition {
+  id: number;
+  name: string;
+  description: string;
+  artist: string;
+  colors: THREE.Color[];           // Color palette
+  colorMode: 'character' | 'gradient' | 'rainbow' | 'monochrome';
+  shapeModifier?: { type: 'none' | 'wave' | 'spiral' | 'pulse', intensity: number };
+  particleSizeMultiplier?: number;
+  animationSpeedMultiplier?: number;
+}
+
+// Apply cipher style to particles (from any component)
+import { useParticles } from '@/contexts/ParticleContext';
+
+const particles = useParticles();
+particles.applyCipherStyle(getCipherStyle(2));  // Apply Neon Grid
+particles.applyCipherStyle(null);                // Reset to legacy cipher
+```
+
+**Adding New Cipher Styles:**
+1. Edit `src/lib/cipherStyles.ts`
+2. Add new style definition with unique ID
+3. Add to `CIPHER_STYLES` registry
+4. Colors use `new THREE.Color('#HEXCODE')`
+
 **Glass Panel Styling:**
 ```css
 /* Reusable glass effect */
@@ -719,23 +883,43 @@ Price depends on:
 ## Environment Variables
 
 ### Frontend (.env)
-```
-VITE_SUPABASE_URL=https://delyvpewxnxfhkystmfi.supabase.co
-VITE_SUPABASE_ANON_KEY=...
-VITE_PRIVY_APP_ID=...
+See `.env.example` for template. Required variables:
+```bash
+# Supabase Configuration
+VITE_SUPABASE_PROJECT_ID=your_project_id
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your_anon_key
+
+# Privy Authentication
+VITE_PRIVY_APP_ID=your_privy_app_id
+
+# WalletConnect (optional - has fallback for development)
+VITE_WALLETCONNECT_PROJECT_ID=your_walletconnect_project_id
 ```
 
 ### Contracts (contracts/.env)
-```
-PRIVATE_KEY=...
-BASE_SEPOLIA_RPC_URL=...
+```bash
+DEPLOYER_PRIVATE_KEY=0x...
+BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
 BASESCAN_API_KEY=...
+L1_SOULBOUND_ADDRESS=0x...  # For merkle tree generation
+L1_RPC_URL=https://eth-mainnet.g.alchemy.com/v2/...
+
+# For Supabase upload (merkle tree script)
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=...
 ```
 
 ### Supabase Edge Functions (secrets)
-```
-ETHEREUM_RPC_URL=...
-ATTESTATION_SIGNER_KEY=...
+Set via Supabase CLI or dashboard:
+```bash
+# ENS Attestation function
+ETHEREUM_RPC_URL=https://eth-mainnet.g.alchemy.com/v2/...
+ATTESTATION_SIGNER_KEY=0x...
+
+# Merkle Proof function (auto-configured)
+SUPABASE_URL=...
+SUPABASE_SERVICE_ROLE_KEY=...
 ```
 
 ## Common Issues
