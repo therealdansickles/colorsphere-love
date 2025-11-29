@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
-import ModeSwitcher from '@/components/UI/ModeSwitcher';
+import ModeSwitcher from '@/components/ui/ModeSwitcher';
 
 export default function Index() {
   const navigate = useNavigate();

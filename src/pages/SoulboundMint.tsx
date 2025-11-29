@@ -9,7 +9,7 @@ import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import { useToast } from '@/hooks/use-toast';
 import { useParticles } from '@/contexts/ParticleContext';
 import TwoColumnLayout from '@/components/Layout/TwoColumnLayout';
-import ModeSwitcher from '@/components/UI/ModeSwitcher';
+import ModeSwitcher from '@/components/ui/ModeSwitcher';
 
 export default function SoulboundMint() {
   const navigate = useNavigate();

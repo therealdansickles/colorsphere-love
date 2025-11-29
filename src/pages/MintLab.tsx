@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { GlassButtonGroup } from '@/components/ui/GlassButtonGroup';
 import { useParticles } from '@/contexts/ParticleContext';
 import TwoColumnLayout from '@/components/Layout/TwoColumnLayout';
-import ModeSwitcher from '@/components/UI/ModeSwitcher';
+import ModeSwitcher from '@/components/ui/ModeSwitcher';
 
 type GlobalContext = {
   setText: (text: string) => void;
