@@ -203,6 +203,67 @@ View on Etherscan: https://sepolia.etherscan.io/address/0x743477d49ADA4342772228
 
 ## Recent Changes
 
+### Mobile Layout Optimization (Nov 29, 2025)
+
+Optimized TwoColumnLayout for mobile devices based on user feedback from live testing.
+
+**Issues Identified:**
+- Mode switcher awkwardly positioned at bottom-left on mobile (overlapping particles)
+- Text saying "USE MODE SWITCHER ON LEFT" doesn't make sense on mobile (vertical stack)
+- Panel content not aligned properly for mobile viewport
+
+**Fixes Implemented:**
+
+1. **TwoColumnLayout** (`src/components/Layout/TwoColumnLayout.tsx`):
+   - Mobile: Mode switcher now floats at bottom-center (45% from bottom) above the panel
+   - Mobile: Panel content aligns to bottom with `justify-end` for cleaner card appearance
+   - Mobile: Responsive padding `pt-16` → `pt-20` (sm) → `pt-24` (lg)
+   - Desktop: Unchanged - keeps 60/40 split with mode switcher at bottom-left
+
+2. **SoulboundMint** (`src/pages/SoulboundMint.tsx`):
+   - Responsive hint text: "on left" (desktop) vs "above" (mobile)
+   - Uses `hidden lg:inline` / `lg:hidden` classes for breakpoint-aware text
+
+**Result:** Particle sphere has more room on mobile, mode switcher is centered and accessible, text is contextually correct.
+
+---
+
+### L1 Sepolia Deployment Complete (Nov 29, 2025)
+
+Successfully deployed SoulboundColorsphere to Ethereum Sepolia L1 testnet.
+
+**Contract Address:** `0x743477d49ADA434277222809F2bEDc7397be990A`
+**View on Etherscan:** https://sepolia.etherscan.io/address/0x743477d49ADA434277222809F2bEDc7397be990A
+
+**Files Created/Modified:**
+- `contracts/hardhat.config.js` - Added Sepolia network configuration
+- `contracts/scripts/deploy-l1-sepolia.js` - New L1 deployment script
+- `contracts/.env.example` - Added `SEPOLIA_RPC_URL` and `ETHERSCAN_API_KEY` vars
+- `src/lib/contracts/addresses.ts` - Added `L1_CONTRACT_ADDRESSES` with deployed address
+
+**Cross-Chain Flow Now Possible:**
+1. User mints Soulbound on L1 Sepolia
+2. Generate merkle tree snapshot with `contracts/scripts/generate-merkle-tree.js`
+3. Upload merkle tree to Supabase
+4. User proves L1 identity on L2 Base Sepolia via merkle proof
+
+---
+
+### Keyboard Shortcuts (Nov 29, 2025)
+
+Added global keyboard shortcuts in `GlobalLayout.tsx`:
+- **Esc**: Close menu (works even when typing in inputs)
+- **/**: Focus search input (navigates to /colorlab if not there)
+- **M**: Toggle menu
+
+---
+
+### Smooth Scroll (Nov 29, 2025)
+
+Added `scroll-behavior: smooth` to html element in `src/index.css` with `prefers-reduced-motion` respect for accessibility.
+
+---
+
 ### Security & TODO Cleanup (Nov 29, 2025)
 
 Comprehensive security improvements and resolution of all outstanding TODO items.
@@ -674,80 +735,49 @@ All Phase 1 tasks from UNIFIED_IMPLEMENTATION_PLAN.md have been implemented:
 - [x] Function URL: `https://bpvxupgoaxpncgxrabkx.supabase.co/functions/v1/ens-attestation`
 - [x] Created authorization script: `contracts/scripts/set-ens-signer.js`
 
-### 🔄 Next Steps - Resume From Home
+### 🔄 Next Steps - Resume Tomorrow (Nov 30, 2025)
 
-#### 1. Set Up Environment on Home Computer
+#### What's Done (Nov 29 Session)
+- ✅ L1 Sepolia deployment complete (`0x743477d49ADA434277222809F2bEDc7397be990A`)
+- ✅ Mobile layout optimization (TwoColumnLayout + responsive text)
+- ✅ Keyboard shortcuts (Esc, /, M)
+- ✅ Smooth scroll with reduced-motion respect
+- ✅ All changes pushed to main
+
+#### 1. Pull Latest Changes
 ```bash
-# Pull latest changes
 git pull origin main
-
-# Install Hardhat dependencies
-cd contracts
 npm install
 ```
 
-#### 2. Configure Deployer Private Key
-Edit `contracts/.env` and add your deployer wallet private key:
-```bash
-DEPLOYER_PRIVATE_KEY=0xYOUR_PRIVATE_KEY_HERE
-BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
-```
+#### 2. Remaining Contract Tasks (Optional)
+These tasks require the deployer wallet private key in `contracts/.env`:
 
-**Important:** This should be the private key for the deployer address: `0x0a1EBA507A2583AC2f1f0192f12b7c5d07faA880`
-
-#### 3. Authorize ENS Attestation Signer
+**Authorize ENS Attestation Signer:**
 ```bash
-# From contracts directory
+cd contracts
 npx hardhat run scripts/set-ens-signer.js --network baseSepolia
 ```
+This authorizes `0x2feca0c433eb4b70fe0f3ab8567c6c66c9ea0835` to sign ENS attestations.
 
-This authorizes `0x2feca0c433eb4b70fe0f3ab8567c6c66c9ea0835` to sign ENS attestations in the ENSBridge contract.
-
-#### 4. Add Cipher Styles to CipherRegistry
+**Add Cipher Styles to CipherRegistry:**
 ```bash
-# From contracts directory
 npx hardhat run scripts/add-cipher-styles.js --network baseSepolia
 ```
 
-This will add 4 initial cipher styles:
-- Classic Sphere (free, unlimited)
-- Neon Grid (0.001 ETH, limited supply)
-- Organic Flow (0.0005 ETH, 1 per phrase)
-- Pixelated Dreams (0.002 ETH, 500 max supply)
+#### 3. Test Mobile Experience
+Visit https://colorsphere.xyz on mobile to verify:
+- Mode switcher centered above panel on Soulbound page
+- Text says "above" not "on left" on mobile
+- Particle sphere has breathing room
 
-You can edit `contracts/scripts/add-cipher-styles.js` to customize these or add your own.
-
-#### 5. Test Full Workflow on Testnet
-1. Visit https://colorsphere.xyz
-2. Connect wallet on Base Sepolia (need Base Sepolia ETH from faucet)
-3. Test phrase registration flow (commit → wait → reveal)
-4. Test Soulbound minting at `/soulbound`
-5. Test The Foundry page at `/foundry` (cipher try-on experience)
-6. Test CipherNFT minting with the newly added cipher styles
-
-#### 6. Deploy L1 Soulbound (Ethereum Sepolia)
-The L1 Soulbound contract enables cross-chain identity verification. Users who mint on L1 can prove ownership on L2 via merkle proofs.
-
-**Prerequisites:**
-- Sepolia ETH in deployer wallet (get from [Sepolia faucet](https://sepoliafaucet.com/))
-- `ETHERSCAN_API_KEY` in `.env` for verification (get from [etherscan.io](https://etherscan.io/apis))
-
-```bash
-# From contracts directory
-cd contracts
-
-# Add to .env:
-# SEPOLIA_RPC_URL=https://rpc.sepolia.org
-# ETHERSCAN_API_KEY=your_key_here
-
-# Deploy SoulboundColorsphere to L1 Sepolia
-npx hardhat run scripts/deploy-l1-sepolia.js --network sepolia
-```
-
-After deployment:
-1. Copy the deployed address from console output
-2. Update `src/lib/contracts/addresses.ts` → `L1_CONTRACT_ADDRESSES.sepolia.soulboundColorsphere`
-3. Users can mint on L1, then generate merkle tree and upload to L2
+#### 4. Suggested Next Features
+Based on remaining roadmap items:
+- [ ] Add "Back to Top" button on long scrolling pages
+- [ ] Create loading animation using particles (replace generic spinners)
+- [ ] Accessibility improvements (aria labels, keyboard nav, focus states)
+- [ ] Error boundaries for WebGL failures
+- [ ] Verify L1 contract on Etherscan (needs `ETHERSCAN_API_KEY`)
 
 ## Remaining Work
 
@@ -781,10 +811,10 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [x] **MyPhrases card interactions** - Added click handlers and side panel ✅
 - [x] **Mode switching feedback** - ✅ Toast notification on mode change (ModeSwitcher.tsx)
 - [x] **Mode persistence** - ✅ Mode preference saved to localStorage (ParticleContext.tsx)
+- [x] **Mobile layout optimization** - ✅ TwoColumnLayout mobile-optimized (Nov 29)
 - [ ] **GlobalLayout wallet connection** - Hidden PrivyAuthButton in Index needs proper integration in GlobalLayout
 - [ ] **Particle performance on mobile** - Test and optimize 8000-particle system for mobile devices
 - [ ] **Glass panel hierarchy** - Ensure proper z-index stacking for overlays, modals, and menus
-- [ ] **Responsive breakpoints** - Test all pages on mobile/tablet, adjust spacing and font sizes
 - [ ] **Loading states** - Add skeleton loaders for ThreeCanvas initialization on slow connections
 - [ ] **Error boundaries** - Add fallback UI for ThreeCanvas/WebGL failures
 - [ ] **Ambient vs Interactive transition** - Smooth fade animation when changing routes
@@ -797,7 +827,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [x] **RegistrationModal V3.3 styling** - ✅ DONE (Nov 29) - Replaced Shadcn Dialog with custom glass modal, framer-motion animations, step indicator, animated progress bar
 
 ### Medium Priority - Features
-- [x] Deploy SoulboundColorsphere on L1 Sepolia - ✅ Scripts ready, see instructions below
+- [x] Deploy SoulboundColorsphere on L1 Sepolia - ✅ DEPLOYED (Nov 29) `0x743477d49ADA434277222809F2bEDc7397be990A`
 - [x] Generate merkle tree from L1 holders ✅ `contracts/scripts/generate-merkle-tree.js`
 - [x] Create merkle-proof Supabase function ✅ `supabase/functions/merkle-proof/index.ts`
 - [x] Add renewal flow for expiring phrases ✅ RenewalPanel + MyPhrases integration
