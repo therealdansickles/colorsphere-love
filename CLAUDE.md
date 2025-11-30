@@ -768,11 +768,11 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [ ] Deploy SoulboundColorsphere on L1 Sepolia
 - [x] Generate merkle tree from L1 holders ✅ `contracts/scripts/generate-merkle-tree.js`
 - [x] Create merkle-proof Supabase function ✅ `supabase/functions/merkle-proof/index.ts`
-- [ ] Add renewal flow for expiring phrases
+- [x] Add renewal flow for expiring phrases ✅ RenewalPanel + MyPhrases integration
 - [x] Implement CipherNFT minting UI ✅ Foundry page with cipher styles
 - [x] Persist visual mode preference in localStorage ✅ ParticleContext + ModeSwitcher
 - [ ] Add particle text animation when typing in MintLab search
-- [ ] Implement cipher detail modal/page from MyPhrases cards
+- [x] Implement cipher detail modal/page from MyPhrases cards ✅ CipherDetailPanel integrated
 
 ### Medium Priority - V3.3 Enhancements
 - [ ] Add custom favicon matching V3.3 aesthetic (colored sphere or abstract logo)
