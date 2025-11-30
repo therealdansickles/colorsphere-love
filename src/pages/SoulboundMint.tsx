@@ -177,9 +177,10 @@ export default function SoulboundMint() {
               )}
             </div>
 
-            {/* Mode switcher hint */}
+            {/* Mode switcher hint - responsive text */}
             <p className="text-[10px] font-mono text-gray-500 uppercase tracking-widest text-center">
-              Use mode switcher on left to preview your identity
+              <span className="hidden lg:inline">Use mode switcher on left to preview your identity</span>
+              <span className="lg:hidden">Use mode switcher above to preview your identity</span>
             </p>
           </div>
         </div>
