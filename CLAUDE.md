@@ -776,7 +776,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 
 ### Medium Priority - V3.3 Enhancements
 - [x] Add custom favicon matching V3.3 aesthetic ✅ Gradient sphere with particle dots in public/favicon.svg
-- [ ] Implement smooth scroll on Explore and MyPhrases pages
+- [x] Implement smooth scroll ✅ Added scroll-behavior: smooth with prefers-reduced-motion respect
 - [ ] Add "Back to Top" button on long scrolling pages
 - [ ] Create loading animation using particles (replace generic spinners)
 - [ ] Add particle trail effect on cursor movement (optional, user preference)
