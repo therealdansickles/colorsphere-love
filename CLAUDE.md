@@ -178,9 +178,11 @@ colorsphere-love/
 | `useAutoConnectWallet` | `useAutoConnectWallet.ts` | Auto-connect Privy embedded wallets to wagmi for email users |
 | `useL1IdentityFlow` | `useL1Identity.ts` | L1 identity verification with merkle proofs |
 
-## Contract Addresses (Base Sepolia - Deployed 2025-11-23)
+## Contract Addresses
 
-All contracts deployed and addresses updated in `src/lib/contracts/addresses.ts`:
+### L2 Base Sepolia (Deployed 2025-11-23)
+
+All L2 contracts deployed and addresses in `src/lib/contracts/addresses.ts`:
 
 - **PriceOracle**: `0xA16C1F19fE92cdB7f7FBd0a2CEbc6dA11F2Ea34e`
 - **PhraseRegistry**: `0x2F43817eD96Bf18eDa00Aa5e33f341B759568DCE`
@@ -192,6 +194,12 @@ All contracts deployed and addresses updated in `src/lib/contracts/addresses.ts`
 - **L1IdentityVerifier**: `0xDFfAadAbF10Ca3Ac8B313f5628534155c3522FaD`
 
 View on BaseScan: https://sepolia.basescan.org/address/0x05c493E90fcc55d95a8cCa1B40150565C09663d3
+
+### L1 Ethereum Sepolia (Deployed 2025-11-29)
+
+- **SoulboundColorsphere**: `0x743477d49ADA434277222809F2bEDc7397be990A`
+
+View on Etherscan: https://sepolia.etherscan.io/address/0x743477d49ADA434277222809F2bEDc7397be990A
 
 ## Recent Changes
 

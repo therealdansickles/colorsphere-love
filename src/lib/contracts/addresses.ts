@@ -20,10 +20,9 @@ export interface L1ContractAddresses {
 
 // L1 Ethereum contract addresses
 export const L1_CONTRACT_ADDRESSES = {
-  // Ethereum Sepolia (L1 testnet)
+  // Ethereum Sepolia (L1 testnet) - Deployed Nov 29, 2025
   sepolia: {
-    // TODO: Deploy and update this address
-    soulboundColorsphere: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+    soulboundColorsphere: '0x743477d49ADA434277222809F2bEDc7397be990A' as `0x${string}`,
   },
   // Ethereum Mainnet (L1)
   mainnet: {

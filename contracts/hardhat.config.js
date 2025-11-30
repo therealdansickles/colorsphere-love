@@ -33,10 +33,11 @@ module.exports = {
     },
     // Ethereum Sepolia Testnet (L1)
     sepolia: {
-      url: process.env.SEPOLIA_RPC_URL || 'https://rpc.sepolia.org',
+      url: process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
       accounts: process.env.DEPLOYER_PRIVATE_KEY ? [process.env.DEPLOYER_PRIVATE_KEY] : [],
       chainId: 11155111,
-      gasPrice: 'auto'
+      gasPrice: 'auto',
+      timeout: 60000
     }
   },
   etherscan: {
