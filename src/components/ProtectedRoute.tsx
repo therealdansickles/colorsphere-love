@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
 import { useHasSoulbound } from '@/hooks/useSoulboundColorsphere';
+import { useAutoConnectWallet } from '@/hooks/useAutoConnectWallet';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -12,6 +13,7 @@ interface ProtectedRouteProps {
 /**
  * Route guard component that protects authenticated routes.
  *
+ * - Auto-connects embedded wallets for email users
  * - Redirects unauthenticated users to /soulbound
  * - Optionally requires Soulbound token ownership
  * - Shows loading state while checking auth status
@@ -23,6 +25,10 @@ export default function ProtectedRoute({
   const navigate = useNavigate();
   const location = useLocation();
   const { ready: privyReady, authenticated } = useSafePrivy();
+
+  // Auto-connect embedded wallet for email users
+  const { isReady: isWalletReady, isConnecting } = useAutoConnectWallet();
+
   const { hasSoulbound, isLoading: isCheckingSoulbound } = useHasSoulbound();
 
   // Redirect if not authenticated
@@ -55,8 +61,21 @@ export default function ProtectedRoute({
     );
   }
 
+  // Show loading while connecting wallet (for email users)
+  if (authenticated && isConnecting) {
+    return (
+      <div className="fixed inset-0 z-10 flex items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-gray-500">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          Connecting wallet...
+        </div>
+      </div>
+    );
+  }
+
   // Show loading while checking soulbound (if required)
-  if (requireSoulbound && isCheckingSoulbound) {
+  // Wait for wallet to be ready before checking soulbound
+  if (requireSoulbound && (isCheckingSoulbound || !isWalletReady)) {
     return (
       <div className="fixed inset-0 z-10 flex items-center justify-center">
         <div className="flex items-center gap-2 text-sm text-gray-500">

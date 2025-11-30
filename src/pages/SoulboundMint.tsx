@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Loader2, CheckCircle2 } from 'lucide-react';
-import { useAccount } from 'wagmi';
-import { usePrivy, useWallets } from '@privy-io/react-auth';
+import { usePrivy } from '@privy-io/react-auth';
 import { useSoulboundMintFlow } from '@/hooks/useSoulboundColorsphere';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
+import { useAutoConnectWallet } from '@/hooks/useAutoConnectWallet';
 import PrivyAuthButton from '@/components/Web3/PrivyAuthButton';
 import { useToast } from '@/hooks/use-toast';
 import { useParticles } from '@/contexts/ParticleContext';
@@ -15,22 +15,20 @@ export default function SoulboundMint() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const particles = useParticles();
-  const { address } = useAccount();
   const { ready: privyReady, authenticated } = useSafePrivy();
   const { logout } = usePrivy();
-  const { wallets, ready: walletsReady } = useWallets();
 
-  // Get wallet address from either wagmi or Privy wallets
-  const walletAddress = address || wallets?.[0]?.address;
-  const isWalletReady = walletsReady && (!!address || wallets.length > 0);
+  // Auto-connect embedded wallet for email users
+  const { effectiveAddress, isReady: isWalletReady, isConnecting } = useAutoConnectWallet();
+
   const [hasStartedMint, setHasStartedMint] = useState(false);
   const [walletSetupTimeout, setWalletSetupTimeout] = useState(false);
 
-  // Detect stuck wallet setup state
+  // Detect stuck wallet setup state (only if not actively connecting)
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
 
-    if (authenticated && !isWalletReady) {
+    if (authenticated && !isWalletReady && !isConnecting) {
       timeoutId = setTimeout(() => {
         setWalletSetupTimeout(true);
       }, 10000);
@@ -41,7 +39,7 @@ export default function SoulboundMint() {
     return () => {
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [authenticated, isWalletReady]);
+  }, [authenticated, isWalletReady, isConnecting]);
 
   const {
     hasSoulbound,
@@ -116,6 +114,11 @@ export default function SoulboundMint() {
                 <div className="text-sm text-gray-500">Loading...</div>
               ) : !authenticated ? (
                 <PrivyAuthButton />
+              ) : isConnecting ? (
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Connecting wallet...
+                </div>
               ) : !isWalletReady ? (
                 <div className="flex flex-col items-center gap-3">
                   <div className="flex items-center gap-2 text-sm text-gray-500">
