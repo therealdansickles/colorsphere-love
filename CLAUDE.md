@@ -117,7 +117,8 @@ colorsphere-love/
 │   │   ├── usePhraseRegistry.ts      # Phrase availability, expiry, ownership
 │   │   ├── usePriceOracle.ts         # Dynamic pricing
 │   │   ├── useSoulboundColorsphere.ts # Soulbound ownership, minting, mint date
-│   │   └── useUserPhrasesOnChain.ts  # Fetch user's phrases from blockchain
+│   │   ├── useUserPhrasesOnChain.ts  # Fetch user's phrases from blockchain
+│   │   └── useAutoConnectWallet.ts   # Auto-connect embedded wallets for email users
 │   │
 │   ├── lib/
 │   │   ├── contracts/
@@ -174,6 +175,7 @@ colorsphere-love/
 | `useUserCipherNFTsOnChain` | `useUserCipherNFTsOnChain.ts` | Get user's CipherNFTs from blockchain |
 | `useCipherStyle` | `useCipherStyles.ts` | Get cipher style definition by ID |
 | `useAllCipherStyles` | `useCipherStyles.ts` | Get all available cipher styles |
+| `useAutoConnectWallet` | `useAutoConnectWallet.ts` | Auto-connect Privy embedded wallets to wagmi for email users |
 | `useL1IdentityFlow` | `useL1Identity.ts` | L1 identity verification with merkle proofs |
 
 ## Contract Addresses (Base Sepolia - Deployed 2025-11-23)
@@ -759,7 +761,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [x] **🚨 FIX REGISTRATION FLOW** - ✅ FIXED (Nov 29) - Replaced wagmi hooks with direct viem implementation. See "Registration Flow Fix" section above.
 - [x] **Route guards** - ✅ ADDED (Nov 29) - ProtectedRoute component protects `/colorlab`, `/my-phrases`, `/foundry`
 - [x] **ABI cleanup** - ✅ DONE (Nov 29) - All hooks now import compiled ABIs from `@/lib/contracts/abis/`
-- [ ] **Investigate email login embedded wallet issue** - Root cause of "Setting up wallet..." infinite spinner on mobile. Check Privy/wagmi integration.
+- [x] **Email login embedded wallet fix** - ✅ FIXED (Nov 29) - Created `useAutoConnectWallet` hook that uses `useSetActiveWallet` from `@privy-io/wagmi` to connect embedded wallets to wagmi for email users
 - [x] **RegistrationModal V3.3 styling** - ✅ DONE (Nov 29) - Replaced Shadcn Dialog with custom glass modal, framer-motion animations, step indicator, animated progress bar
 
 ### Medium Priority - Features
@@ -1011,16 +1013,18 @@ SUPABASE_SERVICE_ROLE_KEY=...
 - **Fix**: Added mainnet and base to `supportedChains` in `src/lib/web3/privy-config.ts`
 - Wallets need mainnet in the WalletConnect namespace to connect properly
 
-### Email login stuck on "Setting up wallet..."
-- **Issue**: Infinite spinner after email authentication on mobile
-- **Cause**: Privy's embedded wallet not properly connecting to wagmi
-- **Current workaround**: Added 10-second timeout with "Sign out and try again" option
-- **Root cause investigation needed**:
-  - Check `@privy-io/wagmi` configuration
-  - May need to explicitly connect embedded wallet to wagmi
-  - Check Privy dashboard embedded wallet settings
-  - Test if issue is mobile-specific or affects all platforms
-- See `SoulboundMint.tsx` lines 25-43 for timeout implementation
+### Email login stuck on "Setting up wallet..." - ✅ FIXED
+- **Issue**: Infinite spinner after email authentication
+- **Root Cause**: Privy creates an embedded wallet for email users, but wagmi's `useAccount` hook doesn't automatically see it because the wallet needs to be explicitly set as "active"
+- **Fix**: Created `useAutoConnectWallet` hook (`src/hooks/useAutoConnectWallet.ts`) that:
+  1. Detects when user is authenticated but wagmi has no address
+  2. Finds the embedded wallet using `wallets.find(w => w.walletClientType === 'privy')`
+  3. Calls `setActiveWallet(embeddedWallet)` from `@privy-io/wagmi` to connect it
+- **Files Updated**:
+  - `src/hooks/useAutoConnectWallet.ts` (new) - Auto-connect hook
+  - `src/pages/SoulboundMint.tsx` - Uses new hook, shows "Connecting wallet..." state
+  - `src/components/ProtectedRoute.tsx` - Waits for wallet connection before Soulbound check
+- **Reference**: [Privy wagmi integration docs](https://docs.privy.io/wallets/connectors/ethereum/integrations/wagmi)
 
 ### Registration modal won't close
 - **Issue**: Modal stuck open after errors or during waiting
