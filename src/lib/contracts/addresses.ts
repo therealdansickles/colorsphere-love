@@ -1,6 +1,7 @@
 // Contract addresses for different networks
 // Auto-generated from deployment data
 
+// L2 contracts (Base)
 export interface ContractAddresses {
   priceOracle: `0x${string}`;
   phraseRegistry: `0x${string}`;
@@ -12,7 +13,25 @@ export interface ContractAddresses {
   l1IdentityVerifier: `0x${string}`;
 }
 
-// Deployed contract addresses
+// L1 contracts (Ethereum) - only SoulboundColorsphere for identity anchor
+export interface L1ContractAddresses {
+  soulboundColorsphere: `0x${string}`;
+}
+
+// L1 Ethereum contract addresses
+export const L1_CONTRACT_ADDRESSES = {
+  // Ethereum Sepolia (L1 testnet)
+  sepolia: {
+    // TODO: Deploy and update this address
+    soulboundColorsphere: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+  },
+  // Ethereum Mainnet (L1)
+  mainnet: {
+    soulboundColorsphere: '0x0000000000000000000000000000000000000000' as `0x${string}`,
+  },
+} as const;
+
+// L2 Base contract addresses
 export const CONTRACT_ADDRESSES = {
   baseSepolia: {
     priceOracle: '0xA16C1F19fE92cdB7f7FBd0a2CEbc6dA11F2Ea34e' as `0x${string}`,
@@ -36,8 +55,16 @@ export const CONTRACT_ADDRESSES = {
   },
 } as const;
 
+// Get L2 contract addresses by chain ID
 export function getContractAddresses(chainId: number): ContractAddresses | null {
   if (chainId === 84532) return CONTRACT_ADDRESSES.baseSepolia;
   if (chainId === 8453) return CONTRACT_ADDRESSES.base;
+  return null;
+}
+
+// Get L1 contract addresses by chain ID
+export function getL1ContractAddresses(chainId: number): L1ContractAddresses | null {
+  if (chainId === 11155111) return L1_CONTRACT_ADDRESSES.sepolia;
+  if (chainId === 1) return L1_CONTRACT_ADDRESSES.mainnet;
   return null;
 }

@@ -717,6 +717,30 @@ You can edit `contracts/scripts/add-cipher-styles.js` to customize these or add 
 5. Test The Foundry page at `/foundry` (cipher try-on experience)
 6. Test CipherNFT minting with the newly added cipher styles
 
+#### 6. Deploy L1 Soulbound (Ethereum Sepolia)
+The L1 Soulbound contract enables cross-chain identity verification. Users who mint on L1 can prove ownership on L2 via merkle proofs.
+
+**Prerequisites:**
+- Sepolia ETH in deployer wallet (get from [Sepolia faucet](https://sepoliafaucet.com/))
+- `ETHERSCAN_API_KEY` in `.env` for verification (get from [etherscan.io](https://etherscan.io/apis))
+
+```bash
+# From contracts directory
+cd contracts
+
+# Add to .env:
+# SEPOLIA_RPC_URL=https://rpc.sepolia.org
+# ETHERSCAN_API_KEY=your_key_here
+
+# Deploy SoulboundColorsphere to L1 Sepolia
+npx hardhat run scripts/deploy-l1-sepolia.js --network sepolia
+```
+
+After deployment:
+1. Copy the deployed address from console output
+2. Update `src/lib/contracts/addresses.ts` → `L1_CONTRACT_ADDRESSES.sepolia.soulboundColorsphere`
+3. Users can mint on L1, then generate merkle tree and upload to L2
+
 ## Remaining Work
 
 ### 🚀 Phase 2 (In Progress) - Visual Decay & Renewal Flow
@@ -765,7 +789,7 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [x] **RegistrationModal V3.3 styling** - ✅ DONE (Nov 29) - Replaced Shadcn Dialog with custom glass modal, framer-motion animations, step indicator, animated progress bar
 
 ### Medium Priority - Features
-- [ ] Deploy SoulboundColorsphere on L1 Sepolia
+- [x] Deploy SoulboundColorsphere on L1 Sepolia - ✅ Scripts ready, see instructions below
 - [x] Generate merkle tree from L1 holders ✅ `contracts/scripts/generate-merkle-tree.js`
 - [x] Create merkle-proof Supabase function ✅ `supabase/functions/merkle-proof/index.ts`
 - [x] Add renewal flow for expiring phrases ✅ RenewalPanel + MyPhrases integration

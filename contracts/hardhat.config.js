@@ -24,17 +24,25 @@ module.exports = {
   },
   networks: {
     hardhat: {},
-    // Base Sepolia Testnet
+    // Base Sepolia Testnet (L2)
     baseSepolia: {
       url: process.env.BASE_SEPOLIA_RPC_URL || 'https://sepolia.base.org',
       accounts: process.env.DEPLOYER_PRIVATE_KEY ? [process.env.DEPLOYER_PRIVATE_KEY] : [],
       chainId: 84532,
       gasPrice: 'auto'
+    },
+    // Ethereum Sepolia Testnet (L1)
+    sepolia: {
+      url: process.env.SEPOLIA_RPC_URL || 'https://rpc.sepolia.org',
+      accounts: process.env.DEPLOYER_PRIVATE_KEY ? [process.env.DEPLOYER_PRIVATE_KEY] : [],
+      chainId: 11155111,
+      gasPrice: 'auto'
     }
   },
   etherscan: {
     apiKey: {
-      baseSepolia: process.env.BASESCAN_API_KEY || ''
+      baseSepolia: process.env.BASESCAN_API_KEY || '',
+      sepolia: process.env.ETHERSCAN_API_KEY || ''
     },
     customChains: [
       {
