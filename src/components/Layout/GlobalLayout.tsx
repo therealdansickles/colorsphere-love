@@ -1,5 +1,5 @@
-import { Outlet, useLocation, Link } from 'react-router-dom';
-import { useState } from 'react';
+import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, Wallet } from 'lucide-react';
 import { useSafePrivy } from '@/components/Web3/useSafePrivy';
@@ -11,7 +11,56 @@ import PageTransition from './PageTransition';
 
 const GlobalLayout = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
+
+  // Keyboard shortcuts
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    // Don't trigger shortcuts when typing in inputs
+    const target = e.target as HTMLElement;
+    const isTyping = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+
+    // Esc - Close menu (works even when typing)
+    if (e.key === 'Escape') {
+      if (showMenu) {
+        setShowMenu(false);
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // Don't process other shortcuts while typing
+    if (isTyping) return;
+
+    // / - Focus search (go to MintLab if not there)
+    if (e.key === '/') {
+      e.preventDefault();
+      if (location.pathname !== '/colorlab') {
+        navigate('/colorlab');
+        // Focus will happen after navigation via autoFocus or timeout
+        setTimeout(() => {
+          const input = document.querySelector('input[type="text"]') as HTMLInputElement;
+          input?.focus();
+        }, 100);
+      } else {
+        const input = document.querySelector('input[type="text"]') as HTMLInputElement;
+        input?.focus();
+      }
+      return;
+    }
+
+    // M - Toggle menu
+    if (e.key === 'm' || e.key === 'M') {
+      setShowMenu(prev => !prev);
+      e.preventDefault();
+      return;
+    }
+  }, [showMenu, location.pathname, navigate]);
+
+  useEffect(() => {
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleKeyDown]);
 
   // Use global particle context
   const particles = useParticles();

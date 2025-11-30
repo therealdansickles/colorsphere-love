@@ -771,16 +771,16 @@ Per UNIFIED_IMPLEMENTATION_PLAN.md, implement visual urgency system for expiring
 - [x] Add renewal flow for expiring phrases ✅ RenewalPanel + MyPhrases integration
 - [x] Implement CipherNFT minting UI ✅ Foundry page with cipher styles
 - [x] Persist visual mode preference in localStorage ✅ ParticleContext + ModeSwitcher
-- [ ] Add particle text animation when typing in MintLab search
+- [x] Add particle text animation when typing in MintLab search ✅ setText + setSearching shimmer effect
 - [x] Implement cipher detail modal/page from MyPhrases cards ✅ CipherDetailPanel integrated
 
 ### Medium Priority - V3.3 Enhancements
-- [ ] Add custom favicon matching V3.3 aesthetic (colored sphere or abstract logo)
+- [x] Add custom favicon matching V3.3 aesthetic ✅ Gradient sphere with particle dots in public/favicon.svg
 - [ ] Implement smooth scroll on Explore and MyPhrases pages
 - [ ] Add "Back to Top" button on long scrolling pages
 - [ ] Create loading animation using particles (replace generic spinners)
 - [ ] Add particle trail effect on cursor movement (optional, user preference)
-- [ ] Implement keyboard shortcuts (Esc to close menu, / to focus search, etc.)
+- [x] Implement keyboard shortcuts ✅ Esc (close menu), / (focus search), M (toggle menu)
 
 ### Medium Priority - Accessibility
 - [ ] Add aria labels to visual mode buttons in GlobalLayout
