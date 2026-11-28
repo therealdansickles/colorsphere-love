@@ -1,14 +1,12 @@
-# Colorsphere
+# Colorsphere · 2025 prototype
 
-**An immersive Web3 art platform for owning and transforming words into living visualizations**
+The current [Colorsphere by Dan Sickles](https://colorsphere.io/) turns names and phrases into interactive color sculptures using Daniel Darwin’s color cipher. [Color Lab](https://colorsphere.io/colorlab) is free to explore without a wallet. You can [make a color art gift](https://colorsphere.io/color-art-gift) and [read an original gift file](https://colorsphere.io/decode). The [Foundry](https://colorsphere.io/foundry) lists the current status and terms of artist editions. As of November 28, 2026, collecting is an invitation-only Sepolia test-network beta.
 
-![Colorsphere](https://colorsphere.xyz/og-image.png)
+## Historical prototype documentation
 
-**Live Site:** [https://colorsphere.xyz](https://colorsphere.xyz)
+The sections below describe this repository’s 2025 Base prototype. For current availability and pricing, use the live links above.
 
----
-
-## 🌟 What is Colorsphere?
+### Prototype design
 
 Colorsphere is a Web3 application that transforms words and phrases into dynamic 3D particle visualizations. Users can:
 
